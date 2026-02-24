@@ -1,53 +1,54 @@
-import { BarChart3, Download, Eye } from "lucide-react";
-
-const reports = [
-  { candidate: "Ankit Verma", jd: "Sr. React Developer", score: 85, date: "Feb 15, 2026", engines: { skill: 88, auth: 82, risk: 90, salary: 78, compat: 85 } },
-  { candidate: "Lisa Chen", jd: "Backend Engineer", score: 72, date: "Feb 14, 2026", engines: { skill: 75, auth: 70, risk: 65, salary: 80, compat: 68 } },
-  { candidate: "James Wilson", jd: "DevOps Lead", score: 91, date: "Feb 14, 2026", engines: { skill: 92, auth: 95, risk: 88, salary: 85, compat: 90 } },
-  { candidate: "Priya Nair", jd: "Sr. React Developer", score: 58, date: "Feb 13, 2026", engines: { skill: 55, auth: 48, risk: 70, salary: 60, compat: 52 } },
-];
+import { BarChart3, Download, Eye, ArrowRight } from "lucide-react";
+import { useNavigate } from "react-router-dom";
+import { mockCandidates } from "@/data/mockCandidateData";
+import HiringClassificationBadge from "@/components/charts/HiringClassificationBadge";
+import ConfidenceBadge from "@/components/charts/ConfidenceBadge";
 
 export default function ReportsPage() {
+  const navigate = useNavigate();
+
   return (
     <div className="p-8 animate-fade-in">
       <div className="mb-8">
-        <h1 className="text-3xl font-bold text-foreground">Reports</h1>
-        <p className="text-muted-foreground mt-1">Detailed hiring intelligence reports</p>
+        <h1 className="text-3xl font-bold text-foreground">Intelligence Reports</h1>
+        <p className="text-muted-foreground mt-1">Deep hiring intelligence reports with AI decision support</p>
       </div>
 
       <div className="space-y-4">
-        {reports.map((r, i) => (
-          <div key={i} className="rounded-xl bg-card border border-border p-6 hover:border-primary/20 transition-all">
+        {mockCandidates.map((r) => (
+          <div
+            key={r.id}
+            onClick={() => navigate(`/admin/report/${r.id}`)}
+            className="rounded-xl bg-card border border-border p-6 hover:border-primary/20 transition-all cursor-pointer group"
+          >
             <div className="flex items-center justify-between mb-4">
               <div>
-                <h3 className="font-semibold text-foreground">{r.candidate}</h3>
-                <p className="text-sm text-muted-foreground">{r.jd} · {r.date}</p>
+                <div className="flex items-center gap-3">
+                  <h3 className="font-semibold text-foreground">{r.candidate}</h3>
+                  <HiringClassificationBadge classification={r.hiringDecision.classification} />
+                  <ConfidenceBadge confidence={r.overallConfidence} />
+                </div>
+                <p className="text-sm text-muted-foreground mt-1">{r.jd} · {r.date}</p>
               </div>
               <div className="flex items-center gap-3">
-                <div className={`text-2xl font-bold ${
-                  r.score >= 80 ? "text-success" : r.score >= 65 ? "text-primary" : "text-destructive"
+                <div className={`text-3xl font-bold ${
+                  r.overallScore >= 80 ? "text-success" : r.overallScore >= 65 ? "text-primary" : "text-destructive"
                 }`}>
-                  {r.score}
+                  {r.overallScore}
                 </div>
-                <div className="flex gap-2">
-                  <button className="p-2 rounded-lg bg-secondary hover:bg-secondary/80 transition-colors">
-                    <Eye className="h-4 w-4 text-muted-foreground" />
-                  </button>
-                  <button className="p-2 rounded-lg bg-secondary hover:bg-secondary/80 transition-colors">
-                    <Download className="h-4 w-4 text-muted-foreground" />
-                  </button>
-                </div>
+                <ArrowRight className="h-4 w-4 text-muted-foreground opacity-0 group-hover:opacity-100 transition-opacity" />
               </div>
             </div>
 
             {/* Engine scores */}
-            <div className="grid grid-cols-5 gap-3">
+            <div className="grid grid-cols-6 gap-3">
               {[
-                { label: "Skill Match", val: r.engines.skill },
-                { label: "Authenticity", val: r.engines.auth },
-                { label: "Stability", val: r.engines.risk },
-                { label: "Salary Fit", val: r.engines.salary },
-                { label: "Compatibility", val: r.engines.compat },
+                { label: "Skill Intel", val: r.skillIntelligence.score },
+                { label: "Authenticity", val: r.authenticity.score },
+                { label: "Risk/Stability", val: r.riskPrediction.score },
+                { label: "Negotiation", val: r.negotiation.score },
+                { label: "Market Intel", val: r.market.score },
+                { label: "Role Fit", val: r.roleCompatibility.score },
               ].map((e) => (
                 <div key={e.label} className="text-center">
                   <div className="h-2 rounded-full bg-secondary overflow-hidden mb-1">
@@ -62,6 +63,14 @@ export default function ReportsPage() {
                   <p className="text-xs font-medium text-foreground">{e.val}%</p>
                 </div>
               ))}
+            </div>
+
+            {/* Decision summary */}
+            <div className="mt-3 pt-3 border-t border-border flex items-center gap-6 text-xs text-muted-foreground">
+              <span>Success: <strong className="text-foreground">{r.hiringDecision.successProbability}%</strong></span>
+              <span>Performance: <strong className="text-foreground">{r.hiringDecision.performanceBand}</strong></span>
+              <span>Ramp-Up: <strong className="text-foreground">{r.hiringDecision.rampUpWeeks}w</strong></span>
+              <span>Retention: <strong className="text-foreground">{r.hiringDecision.retentionProbability}%</strong></span>
             </div>
           </div>
         ))}

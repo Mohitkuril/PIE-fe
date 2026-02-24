@@ -1,19 +1,16 @@
 import { Users, Search } from "lucide-react";
-
-const candidates = [
-  { name: "Ankit Verma", email: "ankit@gmail.com", role: "Sr. React Developer", score: 85, analyses: 2 },
-  { name: "Lisa Chen", email: "lisa@gmail.com", role: "Backend Engineer", score: 72, analyses: 1 },
-  { name: "James Wilson", email: "james@outlook.com", role: "DevOps Lead", score: 91, analyses: 3 },
-  { name: "Priya Nair", email: "priya@yahoo.com", role: "Sr. React Developer", score: 58, analyses: 1 },
-  { name: "Tom Baker", email: "tom@gmail.com", role: "Data Scientist", score: 78, analyses: 2 },
-];
+import { useNavigate } from "react-router-dom";
+import { mockCandidates } from "@/data/mockCandidateData";
+import HiringClassificationBadge from "@/components/charts/HiringClassificationBadge";
 
 export default function CandidatesPage() {
+  const navigate = useNavigate();
+
   return (
     <div className="p-8 animate-fade-in">
       <div className="mb-8">
         <h1 className="text-3xl font-bold text-foreground">Candidates</h1>
-        <p className="text-muted-foreground mt-1">All analyzed candidates</p>
+        <p className="text-muted-foreground mt-1">All analyzed candidates with hiring intelligence</p>
       </div>
 
       <div className="mb-6">
@@ -31,32 +28,46 @@ export default function CandidatesPage() {
           <thead>
             <tr className="border-b border-border">
               <th className="text-left px-6 py-3 text-xs font-medium text-muted-foreground uppercase tracking-wider">Candidate</th>
-              <th className="text-left px-6 py-3 text-xs font-medium text-muted-foreground uppercase tracking-wider">Last Role</th>
-              <th className="text-left px-6 py-3 text-xs font-medium text-muted-foreground uppercase tracking-wider">Best Score</th>
-              <th className="text-left px-6 py-3 text-xs font-medium text-muted-foreground uppercase tracking-wider">Analyses</th>
+              <th className="text-left px-6 py-3 text-xs font-medium text-muted-foreground uppercase tracking-wider">Role</th>
+              <th className="text-left px-6 py-3 text-xs font-medium text-muted-foreground uppercase tracking-wider">Score</th>
+              <th className="text-left px-6 py-3 text-xs font-medium text-muted-foreground uppercase tracking-wider">Decision</th>
+              <th className="text-left px-6 py-3 text-xs font-medium text-muted-foreground uppercase tracking-wider">Success %</th>
+              <th className="text-left px-6 py-3 text-xs font-medium text-muted-foreground uppercase tracking-wider">Authenticity</th>
             </tr>
           </thead>
           <tbody>
-            {candidates.map((c, i) => (
-              <tr key={i} className="border-b border-border last:border-0 hover:bg-secondary/50 transition-colors cursor-pointer">
+            {mockCandidates.map((c) => (
+              <tr
+                key={c.id}
+                onClick={() => navigate(`/admin/report/${c.id}`)}
+                className="border-b border-border last:border-0 hover:bg-secondary/50 transition-colors cursor-pointer"
+              >
                 <td className="px-6 py-4">
                   <div className="flex items-center gap-3">
                     <div className="h-8 w-8 rounded-full bg-secondary flex items-center justify-center">
                       <Users className="h-4 w-4 text-primary" />
                     </div>
                     <div>
-                      <p className="text-sm font-medium text-foreground">{c.name}</p>
+                      <p className="text-sm font-medium text-foreground">{c.candidate}</p>
                       <p className="text-xs text-muted-foreground">{c.email}</p>
                     </div>
                   </div>
                 </td>
-                <td className="px-6 py-4 text-sm text-muted-foreground">{c.role}</td>
+                <td className="px-6 py-4 text-sm text-muted-foreground">{c.jd}</td>
                 <td className="px-6 py-4">
                   <span className={`text-sm font-bold ${
-                    c.score >= 80 ? "text-success" : c.score >= 65 ? "text-primary" : "text-destructive"
-                  }`}>{c.score}</span>
+                    c.overallScore >= 80 ? "text-success" : c.overallScore >= 65 ? "text-primary" : "text-destructive"
+                  }`}>{c.overallScore}</span>
                 </td>
-                <td className="px-6 py-4 text-sm text-muted-foreground">{c.analyses}</td>
+                <td className="px-6 py-4">
+                  <HiringClassificationBadge classification={c.hiringDecision.classification} />
+                </td>
+                <td className="px-6 py-4 text-sm font-medium text-foreground">{c.hiringDecision.successProbability}%</td>
+                <td className="px-6 py-4">
+                  <span className={`text-sm font-bold ${
+                    c.authenticity.truthfulness >= 80 ? "text-success" : c.authenticity.truthfulness >= 60 ? "text-warning" : "text-destructive"
+                  }`}>{c.authenticity.truthfulness}%</span>
+                </td>
               </tr>
             ))}
           </tbody>

@@ -24,6 +24,8 @@ import AdminDashboard from "./pages/admin/Dashboard";
 import JobsPage from "./pages/admin/Jobs";
 import AnalysisPage from "./pages/admin/Analysis";
 import ReportsPage from "./pages/admin/Reports";
+import AnalysisReportPage from "./pages/admin/AnalysisReport";
+import ComparisonPage from "./pages/admin/Comparison";
 import CandidatesPage from "./pages/admin/Candidates";
 import AdminSettings from "./pages/admin/Settings";
 
@@ -61,6 +63,8 @@ const App = () => (
               <Route path="jobs" element={<JobsPage />} />
               <Route path="analysis" element={<AnalysisPage />} />
               <Route path="reports" element={<ReportsPage />} />
+              <Route path="report/:id" element={<AnalysisReportPage />} />
+              <Route path="compare" element={<ComparisonPage />} />
               <Route path="candidates" element={<CandidatesPage />} />
               <Route path="subscription" element={<SASubscriptions />} />
               <Route path="settings" element={<AdminSettings />} />
