@@ -2,7 +2,7 @@ import { Outlet, useNavigate, useLocation } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
 import {
   LayoutDashboard, FileText, Upload, BarChart3, Settings, LogOut,
-  Brain, CreditCard, Users
+  Brain, CreditCard, Users, GitCompare
 } from "lucide-react";
 
 const navItems = [
@@ -10,6 +10,7 @@ const navItems = [
   { title: "Job Descriptions", path: "/admin/jobs", icon: FileText },
   { title: "CV Analysis", path: "/admin/analysis", icon: Upload },
   { title: "Reports", path: "/admin/reports", icon: BarChart3 },
+  { title: "Compare", path: "/admin/compare", icon: GitCompare },
   { title: "Candidates", path: "/admin/candidates", icon: Users },
   { title: "Subscription", path: "/admin/subscription", icon: CreditCard },
   { title: "Settings", path: "/admin/settings", icon: Settings },
