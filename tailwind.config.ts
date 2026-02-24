@@ -90,8 +90,8 @@ export default {
           to: { height: "0" },
         },
         "pulse-gold": {
-          "0%, 100%": { boxShadow: "0 0 0 0 hsl(40 85% 55% / 0.4)" },
-          "50%": { boxShadow: "0 0 0 8px hsl(40 85% 55% / 0)" },
+          "0%, 100%": { boxShadow: "0 0 0 0 hsl(42 80% 56% / 0.3)" },
+          "50%": { boxShadow: "0 0 0 6px hsl(42 80% 56% / 0)" },
         },
       },
       animation: {

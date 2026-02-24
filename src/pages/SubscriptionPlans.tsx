@@ -1,4 +1,6 @@
 import { Check, Zap, Crown, Building2 } from "lucide-react";
+import { toast } from "sonner";
+import { useState } from "react";
 
 const plans = [
   {
@@ -54,59 +56,70 @@ const plans = [
 ];
 
 export default function SubscriptionPlans() {
+  const [selected, setSelected] = useState("Professional");
+
+  const handleSelect = (name: string) => {
+    setSelected(name);
+    toast.success(`${name} plan selected`);
+  };
+
   return (
-    <div className="p-8 animate-fade-in">
-      <div className="mb-8 text-center">
-        <h1 className="text-3xl font-bold text-foreground">Subscription Plans</h1>
-        <p className="text-muted-foreground mt-2">Choose the right plan for your hiring needs</p>
+    <div className="p-6 lg:p-8 animate-fade-in">
+      <div className="mb-6 text-center">
+        <h1 className="text-2xl font-bold text-foreground">Subscription Plans</h1>
+        <p className="text-sm text-muted-foreground mt-1">Choose the right plan for your hiring needs</p>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6 max-w-5xl mx-auto">
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4 max-w-4xl mx-auto">
         {plans.map((plan) => (
           <div
             key={plan.name}
-            className={`relative rounded-2xl p-6 border transition-all
-              ${plan.popular
-                ? "bg-card border-primary/40 glow-gold scale-[1.02]"
-                : "bg-card border-border hover:border-primary/20"
+            className={`relative rounded-xl p-5 border transition-all cursor-pointer
+              ${plan.name === selected
+                ? "bg-card border-primary/30 glow-gold"
+                : "bg-card border-border hover:border-primary/15"
               }`}
+            onClick={() => handleSelect(plan.name)}
           >
             {plan.popular && (
-              <div className="absolute -top-3 left-1/2 -translate-x-1/2 px-4 py-1 rounded-full bg-gradient-gold text-primary-foreground text-xs font-bold">
+              <div className="absolute -top-2.5 left-1/2 -translate-x-1/2 px-3 py-0.5 rounded-full bg-gradient-gold text-primary-foreground text-[10px] font-bold">
                 Most Popular
               </div>
             )}
 
-            <div className="flex items-center gap-3 mb-4 mt-2">
-              <div className={`h-10 w-10 rounded-xl flex items-center justify-center ${
-                plan.popular ? "bg-gradient-gold" : "bg-secondary"
+            <div className="flex items-center gap-2 mb-3 mt-1">
+              <div className={`h-8 w-8 rounded-lg flex items-center justify-center ${
+                plan.name === selected ? "bg-gradient-gold" : "bg-secondary"
               }`}>
-                <plan.icon className={`h-5 w-5 ${plan.popular ? "text-primary-foreground" : "text-primary"}`} />
+                <plan.icon className={`h-4 w-4 ${plan.name === selected ? "text-primary-foreground" : "text-primary"}`} />
               </div>
-              <h3 className="text-lg font-bold text-foreground">{plan.name}</h3>
+              <h3 className="text-sm font-bold text-foreground">{plan.name}</h3>
             </div>
 
-            <div className="mb-2">
-              <span className="text-3xl font-bold text-foreground">{plan.price}</span>
-              <span className="text-muted-foreground">{plan.period}</span>
+            <div className="mb-1.5">
+              <span className="text-2xl font-bold text-foreground">{plan.price}</span>
+              <span className="text-muted-foreground text-xs">{plan.period}</span>
             </div>
-            <p className="text-sm text-muted-foreground mb-6">{plan.desc}</p>
+            <p className="text-xs text-muted-foreground mb-4">{plan.desc}</p>
 
-            <ul className="space-y-3 mb-6">
+            <ul className="space-y-2 mb-4">
               {plan.features.map((f) => (
-                <li key={f} className="flex items-start gap-2 text-sm">
-                  <Check className="h-4 w-4 text-success mt-0.5 shrink-0" />
+                <li key={f} className="flex items-start gap-2 text-xs">
+                  <Check className="h-3.5 w-3.5 text-success mt-0.5 shrink-0" />
                   <span className="text-foreground">{f}</span>
                 </li>
               ))}
             </ul>
 
-            <button className={`w-full py-3 rounded-lg font-semibold text-sm transition-all
-              ${plan.popular
-                ? "bg-gradient-gold text-primary-foreground hover:opacity-90"
-                : "bg-secondary text-foreground hover:bg-secondary/80 border border-border"
-              }`}>
-              {plan.popular ? "Get Started" : "Choose Plan"}
+            <button
+              onClick={(e) => { e.stopPropagation(); handleSelect(plan.name); }}
+              className={`w-full py-2.5 rounded-lg font-semibold text-sm transition-all
+                ${plan.name === selected
+                  ? "bg-gradient-gold text-primary-foreground hover:opacity-90"
+                  : "bg-secondary text-foreground hover:bg-secondary/80 border border-border"
+                }`}
+            >
+              {plan.name === selected ? "Current Plan" : "Choose Plan"}
             </button>
           </div>
         ))}
