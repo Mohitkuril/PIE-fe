@@ -2,6 +2,9 @@ import { Building2, Search, Plus, X } from "lucide-react";
 import { useState } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { toast } from "sonner";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 
 const initialCompanies = [
   { id: 1, name: "TechCorp", admins: 3, plan: "Enterprise", cvAnalyses: 1240, active: true },
@@ -39,22 +42,22 @@ export default function CompaniesPage() {
           <h1 className="text-2xl font-bold text-foreground">Companies</h1>
           <p className="text-sm text-muted-foreground mt-0.5">Manage registered companies</p>
         </div>
-        <button onClick={() => setShowAdd(true)} className="flex items-center gap-2 px-4 py-2 rounded-lg bg-gradient-gold text-primary-foreground font-semibold text-sm hover:opacity-90 transition-all">
+        <Button onClick={() => setShowAdd(true)} size="sm" className="gap-2">
           <Plus className="h-4 w-4" /> Add Company
-        </button>
+        </Button>
       </div>
 
       <div className="mb-5">
         <div className="relative max-w-xs">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-          <input value={search} onChange={e => setSearch(e.target.value)} placeholder="Search companies..." className="w-full pl-9 pr-4 py-2 rounded-lg bg-secondary border border-border text-foreground placeholder:text-muted-foreground focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20 text-sm transition-all" />
+          <Input value={search} onChange={e => setSearch(e.target.value)} placeholder="Search companies..." className="pl-9" />
           {search && <button onClick={() => setSearch("")} className="absolute right-3 top-1/2 -translate-y-1/2"><X className="h-3.5 w-3.5 text-muted-foreground" /></button>}
         </div>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
         {filtered.map((c) => (
-          <div key={c.id} className="p-5 rounded-lg bg-card border border-border hover:border-primary/15 transition-all">
+          <div key={c.id} className="p-5 rounded-lg bg-card border border-border hover:shadow-sm transition-all">
             <div className="flex items-center gap-3 mb-3">
               <div className="h-9 w-9 rounded-lg bg-secondary flex items-center justify-center">
                 <Building2 className="h-4 w-4 text-primary" />
@@ -77,12 +80,12 @@ export default function CompaniesPage() {
       </div>
 
       <Dialog open={showAdd} onOpenChange={setShowAdd}>
-        <DialogContent className="bg-card border-border">
+        <DialogContent>
           <DialogHeader><DialogTitle>Add Company</DialogTitle></DialogHeader>
           <div className="space-y-3 mt-2">
-            <div><label className="text-xs font-medium text-muted-foreground mb-1 block">Company Name</label>
-            <input value={newCompany} onChange={e => setNewCompany(e.target.value)} className="w-full px-3.5 py-2.5 rounded-lg bg-secondary border border-border text-foreground text-sm focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20 transition-all" placeholder="Company name" /></div>
-            <button onClick={handleAdd} className="w-full py-2.5 rounded-lg bg-gradient-gold text-primary-foreground font-semibold text-sm hover:opacity-90 transition-all">Add Company</button>
+            <div><Label className="text-xs mb-1 block">Company Name</Label>
+            <Input value={newCompany} onChange={e => setNewCompany(e.target.value)} placeholder="Company name" /></div>
+            <Button onClick={handleAdd} className="w-full">Add Company</Button>
           </div>
         </DialogContent>
       </Dialog>

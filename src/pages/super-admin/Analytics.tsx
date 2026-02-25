@@ -21,14 +21,6 @@ const performanceData = [
   { metric: "AI Accuracy", value: 92 }, { metric: "User Sat.", value: 88 },
 ];
 
-const chartTheme = {
-  grid: "hsl(225 12% 16%)",
-  text: "hsl(220 10% 50%)",
-  gold: "hsl(42 80% 56%)",
-  info: "hsl(215 70% 55%)",
-  success: "hsl(152 60% 42%)",
-};
-
 export default function AnalyticsPage() {
   return (
     <div className="p-6 lg:p-8 animate-fade-in">
@@ -38,7 +30,6 @@ export default function AnalyticsPage() {
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-        {/* Revenue */}
         <div className="rounded-lg bg-card border border-border p-5">
           <div className="flex items-center gap-2 mb-4">
             <CreditCard className="h-4 w-4 text-primary" />
@@ -46,16 +37,15 @@ export default function AnalyticsPage() {
           </div>
           <ResponsiveContainer width="100%" height={200}>
             <AreaChart data={revenueData}>
-              <CartesianGrid strokeDasharray="3 3" stroke={chartTheme.grid} />
-              <XAxis dataKey="month" tick={{ fill: chartTheme.text, fontSize: 11 }} axisLine={false} tickLine={false} />
-              <YAxis tick={{ fill: chartTheme.text, fontSize: 11 }} axisLine={false} tickLine={false} tickFormatter={v => `$${(v / 1000).toFixed(0)}k`} />
-              <Tooltip contentStyle={{ background: "hsl(225 18% 10%)", border: "1px solid hsl(225 12% 16%)", borderRadius: 8, fontSize: 12 }} />
-              <Area type="monotone" dataKey="value" stroke={chartTheme.gold} fill={chartTheme.gold} fillOpacity={0.1} strokeWidth={2} />
+              <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
+              <XAxis dataKey="month" tick={{ fill: "hsl(var(--muted-foreground))", fontSize: 11 }} axisLine={false} tickLine={false} />
+              <YAxis tick={{ fill: "hsl(var(--muted-foreground))", fontSize: 11 }} axisLine={false} tickLine={false} tickFormatter={v => `$${(v / 1000).toFixed(0)}k`} />
+              <Tooltip contentStyle={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))", borderRadius: 8, fontSize: 12 }} />
+              <Area type="monotone" dataKey="value" stroke="hsl(var(--primary))" fill="hsl(var(--primary))" fillOpacity={0.1} strokeWidth={2} />
             </AreaChart>
           </ResponsiveContainer>
         </div>
 
-        {/* User Growth */}
         <div className="rounded-lg bg-card border border-border p-5">
           <div className="flex items-center gap-2 mb-4">
             <Users className="h-4 w-4 text-primary" />
@@ -63,16 +53,15 @@ export default function AnalyticsPage() {
           </div>
           <ResponsiveContainer width="100%" height={200}>
             <AreaChart data={usersData}>
-              <CartesianGrid strokeDasharray="3 3" stroke={chartTheme.grid} />
-              <XAxis dataKey="month" tick={{ fill: chartTheme.text, fontSize: 11 }} axisLine={false} tickLine={false} />
-              <YAxis tick={{ fill: chartTheme.text, fontSize: 11 }} axisLine={false} tickLine={false} />
-              <Tooltip contentStyle={{ background: "hsl(225 18% 10%)", border: "1px solid hsl(225 12% 16%)", borderRadius: 8, fontSize: 12 }} />
-              <Area type="monotone" dataKey="value" stroke={chartTheme.info} fill={chartTheme.info} fillOpacity={0.1} strokeWidth={2} />
+              <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
+              <XAxis dataKey="month" tick={{ fill: "hsl(var(--muted-foreground))", fontSize: 11 }} axisLine={false} tickLine={false} />
+              <YAxis tick={{ fill: "hsl(var(--muted-foreground))", fontSize: 11 }} axisLine={false} tickLine={false} />
+              <Tooltip contentStyle={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))", borderRadius: 8, fontSize: 12 }} />
+              <Area type="monotone" dataKey="value" stroke="hsl(var(--info))" fill="hsl(var(--info))" fillOpacity={0.1} strokeWidth={2} />
             </AreaChart>
           </ResponsiveContainer>
         </div>
 
-        {/* CV Analyses */}
         <div className="rounded-lg bg-card border border-border p-5">
           <div className="flex items-center gap-2 mb-4">
             <BarChart3 className="h-4 w-4 text-primary" />
@@ -80,16 +69,15 @@ export default function AnalyticsPage() {
           </div>
           <ResponsiveContainer width="100%" height={200}>
             <BarChart data={analysesData}>
-              <CartesianGrid strokeDasharray="3 3" stroke={chartTheme.grid} />
-              <XAxis dataKey="month" tick={{ fill: chartTheme.text, fontSize: 11 }} axisLine={false} tickLine={false} />
-              <YAxis tick={{ fill: chartTheme.text, fontSize: 11 }} axisLine={false} tickLine={false} />
-              <Tooltip contentStyle={{ background: "hsl(225 18% 10%)", border: "1px solid hsl(225 12% 16%)", borderRadius: 8, fontSize: 12 }} />
-              <Bar dataKey="value" fill={chartTheme.gold} radius={[4, 4, 0, 0]} />
+              <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
+              <XAxis dataKey="month" tick={{ fill: "hsl(var(--muted-foreground))", fontSize: 11 }} axisLine={false} tickLine={false} />
+              <YAxis tick={{ fill: "hsl(var(--muted-foreground))", fontSize: 11 }} axisLine={false} tickLine={false} />
+              <Tooltip contentStyle={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))", borderRadius: 8, fontSize: 12 }} />
+              <Bar dataKey="value" fill="hsl(var(--primary))" radius={[4, 4, 0, 0]} />
             </BarChart>
           </ResponsiveContainer>
         </div>
 
-        {/* Performance */}
         <div className="rounded-lg bg-card border border-border p-5">
           <div className="flex items-center gap-2 mb-4">
             <TrendingUp className="h-4 w-4 text-primary" />

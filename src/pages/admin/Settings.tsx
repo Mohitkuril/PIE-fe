@@ -3,6 +3,9 @@ import { useAuth } from "@/contexts/AuthContext";
 import { useState } from "react";
 import { toast } from "sonner";
 import { Switch } from "@/components/ui/switch";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 
 export default function AdminSettings() {
   const { user } = useAuth();
@@ -22,7 +25,6 @@ export default function AdminSettings() {
       </div>
 
       <div className="max-w-xl space-y-4">
-        {/* Profile */}
         <div className="p-5 rounded-lg bg-card border border-border">
           <div className="flex items-center gap-2 mb-4">
             <User className="h-4 w-4 text-primary" />
@@ -30,39 +32,23 @@ export default function AdminSettings() {
           </div>
           <div className="space-y-3">
             <div>
-              <label className="text-xs font-medium text-muted-foreground mb-1 block">Name</label>
-              <input
-                value={name}
-                onChange={e => setName(e.target.value)}
-                className="w-full px-3.5 py-2.5 rounded-lg bg-secondary border border-border text-foreground text-sm focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20 transition-all"
-              />
+              <Label className="text-xs mb-1 block">Name</Label>
+              <Input value={name} onChange={e => setName(e.target.value)} />
             </div>
             <div>
-              <label className="text-xs font-medium text-muted-foreground mb-1 block">Email</label>
-              <input
-                defaultValue={user?.email}
-                className="w-full px-3.5 py-2.5 rounded-lg bg-secondary border border-border text-foreground text-sm transition-all opacity-60"
-                readOnly
-              />
+              <Label className="text-xs mb-1 block">Email</Label>
+              <Input defaultValue={user?.email} readOnly className="opacity-60" />
             </div>
             <div>
-              <label className="text-xs font-medium text-muted-foreground mb-1 block">Company</label>
-              <input
-                value={company}
-                onChange={e => setCompany(e.target.value)}
-                className="w-full px-3.5 py-2.5 rounded-lg bg-secondary border border-border text-foreground text-sm focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20 transition-all"
-              />
+              <Label className="text-xs mb-1 block">Company</Label>
+              <Input value={company} onChange={e => setCompany(e.target.value)} />
             </div>
-            <button
-              onClick={handleSave}
-              className="flex items-center gap-2 px-4 py-2 rounded-lg bg-gradient-gold text-primary-foreground font-semibold text-sm hover:opacity-90 transition-all"
-            >
+            <Button onClick={handleSave} size="sm" className="gap-2">
               <Save className="h-3.5 w-3.5" /> Save Changes
-            </button>
+            </Button>
           </div>
         </div>
 
-        {/* Notifications */}
         <div className="p-5 rounded-lg bg-card border border-border">
           <div className="flex items-center gap-2 mb-4">
             <Bell className="h-4 w-4 text-primary" />
@@ -91,7 +77,6 @@ export default function AdminSettings() {
           </div>
         </div>
 
-        {/* Security */}
         <div className="p-5 rounded-lg bg-card border border-border">
           <div className="flex items-center gap-2 mb-4">
             <Lock className="h-4 w-4 text-primary" />

@@ -2,6 +2,9 @@ import { FileText, Plus, Search, X, Check } from "lucide-react";
 import { useState } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { toast } from "sonner";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 
 const initialJobs = [
   { id: 1, title: "Sr. React Developer", department: "Engineering", skills: "React, TypeScript, Node.js", candidates: 12, status: "Active" },
@@ -28,12 +31,7 @@ export default function JobsPage() {
       toast.error("Please fill in required fields");
       return;
     }
-    setJobs(prev => [...prev, {
-      id: prev.length + 1,
-      ...newJob,
-      candidates: 0,
-      status: "Draft",
-    }]);
+    setJobs(prev => [...prev, { id: prev.length + 1, ...newJob, candidates: 0, status: "Draft" }]);
     setNewJob({ title: "", department: "", skills: "" });
     setShowAdd(false);
     toast.success(`JD "${newJob.title}" created`);
@@ -41,8 +39,7 @@ export default function JobsPage() {
 
   const toggleStatus = (id: number) => {
     setJobs(prev => prev.map(j => j.id === id ? {
-      ...j,
-      status: j.status === "Active" ? "Closed" : j.status === "Draft" ? "Active" : "Active"
+      ...j, status: j.status === "Active" ? "Closed" : j.status === "Draft" ? "Active" : "Active"
     } : j));
     toast.success("Status updated");
   };
@@ -54,23 +51,15 @@ export default function JobsPage() {
           <h1 className="text-2xl font-bold text-foreground">Job Descriptions</h1>
           <p className="text-sm text-muted-foreground mt-0.5">Manage JDs for candidate analysis</p>
         </div>
-        <button
-          onClick={() => setShowAdd(true)}
-          className="flex items-center gap-2 px-4 py-2 rounded-lg bg-gradient-gold text-primary-foreground font-semibold text-sm hover:opacity-90 transition-all"
-        >
+        <Button onClick={() => setShowAdd(true)} className="gap-2" size="sm">
           <Plus className="h-4 w-4" /> Upload JD
-        </button>
+        </Button>
       </div>
 
       <div className="mb-5">
         <div className="relative max-w-xs">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-          <input
-            placeholder="Search jobs..."
-            value={search}
-            onChange={e => setSearch(e.target.value)}
-            className="w-full pl-9 pr-4 py-2 rounded-lg bg-secondary border border-border text-foreground placeholder:text-muted-foreground focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20 text-sm transition-all"
-          />
+          <Input placeholder="Search jobs..." value={search} onChange={e => setSearch(e.target.value)} className="pl-9" />
           {search && (
             <button onClick={() => setSearch("")} className="absolute right-3 top-1/2 -translate-y-1/2">
               <X className="h-3.5 w-3.5 text-muted-foreground" />
@@ -83,7 +72,7 @@ export default function JobsPage() {
         {filtered.length === 0 ? (
           <div className="text-center py-12 text-muted-foreground text-sm">No jobs found</div>
         ) : filtered.map((j) => (
-          <div key={j.id} className="p-4 rounded-lg bg-card border border-border hover:border-primary/15 transition-all">
+          <div key={j.id} className="p-4 rounded-lg bg-card border border-border hover:shadow-sm transition-all">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-3">
                 <div className="h-9 w-9 rounded-lg bg-secondary flex items-center justify-center">
@@ -112,44 +101,26 @@ export default function JobsPage() {
       </div>
 
       <Dialog open={showAdd} onOpenChange={setShowAdd}>
-        <DialogContent className="bg-card border-border">
+        <DialogContent>
           <DialogHeader>
             <DialogTitle>Create Job Description</DialogTitle>
           </DialogHeader>
           <div className="space-y-3 mt-2">
             <div>
-              <label className="text-xs font-medium text-muted-foreground mb-1 block">Job Title *</label>
-              <input
-                value={newJob.title}
-                onChange={e => setNewJob(p => ({ ...p, title: e.target.value }))}
-                className="w-full px-3.5 py-2.5 rounded-lg bg-secondary border border-border text-foreground text-sm focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20 transition-all"
-                placeholder="e.g. Sr. React Developer"
-              />
+              <Label className="text-xs mb-1 block">Job Title *</Label>
+              <Input value={newJob.title} onChange={e => setNewJob(p => ({ ...p, title: e.target.value }))} placeholder="e.g. Sr. React Developer" />
             </div>
             <div>
-              <label className="text-xs font-medium text-muted-foreground mb-1 block">Department *</label>
-              <input
-                value={newJob.department}
-                onChange={e => setNewJob(p => ({ ...p, department: e.target.value }))}
-                className="w-full px-3.5 py-2.5 rounded-lg bg-secondary border border-border text-foreground text-sm focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20 transition-all"
-                placeholder="e.g. Engineering"
-              />
+              <Label className="text-xs mb-1 block">Department *</Label>
+              <Input value={newJob.department} onChange={e => setNewJob(p => ({ ...p, department: e.target.value }))} placeholder="e.g. Engineering" />
             </div>
             <div>
-              <label className="text-xs font-medium text-muted-foreground mb-1 block">Required Skills</label>
-              <input
-                value={newJob.skills}
-                onChange={e => setNewJob(p => ({ ...p, skills: e.target.value }))}
-                className="w-full px-3.5 py-2.5 rounded-lg bg-secondary border border-border text-foreground text-sm focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20 transition-all"
-                placeholder="e.g. React, TypeScript, Node.js"
-              />
+              <Label className="text-xs mb-1 block">Required Skills</Label>
+              <Input value={newJob.skills} onChange={e => setNewJob(p => ({ ...p, skills: e.target.value }))} placeholder="e.g. React, TypeScript, Node.js" />
             </div>
-            <button
-              onClick={handleAdd}
-              className="w-full py-2.5 rounded-lg bg-gradient-gold text-primary-foreground font-semibold text-sm hover:opacity-90 transition-all flex items-center justify-center gap-2"
-            >
+            <Button onClick={handleAdd} className="w-full gap-2">
               <Check className="h-4 w-4" /> Create JD
-            </button>
+            </Button>
           </div>
         </DialogContent>
       </Dialog>

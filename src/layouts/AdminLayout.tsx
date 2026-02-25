@@ -4,6 +4,7 @@ import {
   LayoutDashboard, FileText, Upload, BarChart3, Settings, LogOut,
   Brain, CreditCard, Users, GitCompare
 } from "lucide-react";
+import { Button } from "@/components/ui/button";
 
 const navItems = [
   { title: "Dashboard", path: "/admin", icon: LayoutDashboard },
@@ -31,11 +32,11 @@ export default function AdminLayout() {
       <aside className="w-56 bg-card border-r border-border flex flex-col shrink-0">
         <div className="p-4 border-b border-border">
           <div className="flex items-center gap-2.5">
-            <div className="h-8 w-8 rounded-lg bg-gradient-gold flex items-center justify-center">
+            <div className="h-8 w-8 rounded-lg bg-primary flex items-center justify-center">
               <Brain className="h-4 w-4 text-primary-foreground" />
             </div>
             <div>
-              <span className="font-bold text-gradient-gold text-sm">PIE</span>
+              <span className="font-bold text-foreground text-sm">PIE</span>
               <p className="text-[9px] text-muted-foreground font-medium uppercase tracking-wider mt-0.5">
                 {user?.company || "Admin"}
               </p>
@@ -52,7 +53,7 @@ export default function AdminLayout() {
                 onClick={() => navigate(item.path)}
                 className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm transition-all
                   ${isActive
-                    ? "bg-primary/10 text-primary font-medium"
+                    ? "bg-primary text-primary-foreground font-medium"
                     : "text-muted-foreground hover:text-foreground hover:bg-secondary"
                   }`}
               >
@@ -65,7 +66,7 @@ export default function AdminLayout() {
 
         <div className="p-3 border-t border-border">
           <div className="flex items-center gap-2 mb-3 px-1">
-            <div className="h-7 w-7 rounded-full bg-info/20 flex items-center justify-center text-info text-[10px] font-bold">
+            <div className="h-7 w-7 rounded-full bg-secondary flex items-center justify-center text-foreground text-[10px] font-bold">
               {user?.name?.charAt(0) || "A"}
             </div>
             <div className="text-xs min-w-0">

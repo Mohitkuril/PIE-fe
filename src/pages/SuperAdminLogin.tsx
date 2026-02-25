@@ -3,8 +3,11 @@ import { useNavigate } from "react-router-dom";
 import { useAuth, DEMO_USERS, DEFAULT_OTP } from "@/contexts/AuthContext";
 import { DemoCredentials } from "@/components/DemoCredentials";
 import { OTPInput } from "@/components/OTPInput";
-import { Shield, ArrowLeft, Loader2, Brain } from "lucide-react";
+import { Shield, ArrowLeft, Loader2 } from "lucide-react";
 import { toast } from "sonner";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 
 type Step = "login" | "otp";
 
@@ -49,10 +52,6 @@ export default function SuperAdminLogin() {
 
   return (
     <div className="min-h-screen flex items-center justify-center bg-background p-4">
-      <div className="fixed inset-0 overflow-hidden pointer-events-none">
-        <div className="absolute top-1/4 left-1/3 w-72 h-72 rounded-full bg-primary/3 blur-[80px]" />
-      </div>
-
       <div className="w-full max-w-sm relative">
         <button
           onClick={() => navigate("/")}
@@ -62,9 +61,9 @@ export default function SuperAdminLogin() {
           Home
         </button>
 
-        <div className="bg-card rounded-xl border border-border p-7 shadow-card animate-scale-in">
+        <div className="bg-card rounded-xl border border-border p-7 shadow-sm animate-scale-in">
           <div className="flex items-center justify-center mb-5">
-            <div className="h-12 w-12 rounded-xl bg-gradient-gold flex items-center justify-center shadow-gold">
+            <div className="h-12 w-12 rounded-xl bg-primary flex items-center justify-center">
               <Shield className="h-6 w-6 text-primary-foreground" />
             </div>
           </div>
@@ -76,38 +75,29 @@ export default function SuperAdminLogin() {
           {step === "login" ? (
             <form onSubmit={handleLogin} className="space-y-3.5">
               <div>
-                <label className="text-xs font-medium text-muted-foreground mb-1 block">Email</label>
-                <input
+                <Label className="text-xs mb-1 block">Email</Label>
+                <Input
                   type="email"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  className="w-full px-3.5 py-2.5 rounded-lg bg-secondary border border-border text-foreground text-sm
-                             placeholder:text-muted-foreground focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20 transition-all"
                   placeholder="superadmin@plutus.ai"
                   required
                 />
               </div>
               <div>
-                <label className="text-xs font-medium text-muted-foreground mb-1 block">Password</label>
-                <input
+                <Label className="text-xs mb-1 block">Password</Label>
+                <Input
                   type="password"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  className="w-full px-3.5 py-2.5 rounded-lg bg-secondary border border-border text-foreground text-sm
-                             placeholder:text-muted-foreground focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20 transition-all"
                   placeholder="••••••••"
                   required
                 />
               </div>
-              <button
-                type="submit"
-                disabled={loading}
-                className="w-full py-2.5 rounded-lg bg-gradient-gold text-primary-foreground font-semibold text-sm
-                           hover:opacity-90 transition-all disabled:opacity-50 flex items-center justify-center gap-2"
-              >
+              <Button type="submit" disabled={loading} className="w-full gap-2">
                 {loading && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
                 {loading ? "Verifying..." : "Continue"}
-              </button>
+              </Button>
             </form>
           ) : (
             <div className="space-y-5">

@@ -1,6 +1,7 @@
 import { useLocation, useNavigate } from "react-router-dom";
 import { useEffect } from "react";
 import { Brain, ArrowLeft } from "lucide-react";
+import { Button } from "@/components/ui/button";
 
 const NotFound = () => {
   const location = useLocation();
@@ -13,18 +14,15 @@ const NotFound = () => {
   return (
     <div className="flex min-h-screen items-center justify-center bg-background p-4">
       <div className="text-center animate-fade-in">
-        <div className="h-16 w-16 rounded-xl bg-gradient-gold flex items-center justify-center mx-auto mb-6 shadow-gold">
+        <div className="h-16 w-16 rounded-xl bg-primary flex items-center justify-center mx-auto mb-6">
           <Brain className="h-8 w-8 text-primary-foreground" />
         </div>
         <h1 className="text-5xl font-extrabold text-foreground mb-2">404</h1>
         <p className="text-muted-foreground mb-6">This page doesn't exist</p>
-        <button
-          onClick={() => navigate("/")}
-          className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-secondary border border-border text-foreground text-sm font-medium hover:bg-secondary/80 transition-all"
-        >
+        <Button variant="outline" onClick={() => navigate("/")} className="gap-2">
           <ArrowLeft className="h-4 w-4" />
           Go Home
-        </button>
+        </Button>
       </div>
     </div>
   );
