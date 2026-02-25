@@ -2,6 +2,7 @@ import { Upload, FileText, BarChart3, TrendingUp, ArrowUpRight, Brain, ArrowRigh
 import { useNavigate } from "react-router-dom";
 import { mockCandidates } from "@/data/mockCandidateData";
 import HiringClassificationBadge from "@/components/charts/HiringClassificationBadge";
+import { Button } from "@/components/ui/button";
 
 const stats = [
   { title: "JDs Uploaded", value: "24", change: "+3", up: true, icon: FileText },
@@ -20,10 +21,9 @@ export default function AdminDashboard() {
         <p className="text-muted-foreground mt-1">AI-powered hiring decisions, not just scoring</p>
       </div>
 
-      {/* Stats */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
         {stats.map((s) => (
-          <div key={s.title} className="p-6 rounded-xl bg-card border border-border hover:border-primary/20 transition-all">
+          <div key={s.title} className="p-6 rounded-xl bg-card border border-border hover:shadow-sm transition-all">
             <div className="flex items-center justify-between mb-4">
               <s.icon className="h-5 w-5 text-primary" />
               <span className={`flex items-center gap-1 text-xs font-medium ${s.up ? "text-success" : "text-muted-foreground"}`}>
@@ -38,21 +38,18 @@ export default function AdminDashboard() {
       </div>
 
       {/* Quick action */}
-      <div className="mb-8 p-6 rounded-xl bg-gradient-card border border-primary/20 glow-gold">
+      <div className="mb-8 p-6 rounded-xl bg-secondary border border-border">
         <div className="flex items-center gap-4">
-          <div className="h-12 w-12 rounded-xl bg-gradient-gold flex items-center justify-center">
+          <div className="h-12 w-12 rounded-xl bg-primary flex items-center justify-center">
             <Brain className="h-6 w-6 text-primary-foreground" />
           </div>
           <div className="flex-1">
             <h3 className="font-semibold text-foreground">Start New Analysis</h3>
             <p className="text-sm text-muted-foreground">Upload a JD and CV to get deep hiring intelligence — not just scores</p>
           </div>
-          <button
-            onClick={() => navigate("/admin/analysis")}
-            className="px-6 py-2.5 rounded-lg bg-gradient-gold text-primary-foreground font-semibold text-sm hover:opacity-90 transition-all"
-          >
+          <Button onClick={() => navigate("/admin/analysis")}>
             Analyze Now
-          </button>
+          </Button>
         </div>
       </div>
 
@@ -81,7 +78,7 @@ export default function AdminDashboard() {
                 <tr
                   key={a.id}
                   onClick={() => navigate(`/admin/report/${a.id}`)}
-                  className="border-b border-border last:border-0 hover:bg-secondary/50 transition-colors cursor-pointer"
+                  className="border-b border-border last:border-0 hover:bg-muted/50 transition-colors cursor-pointer"
                 >
                   <td className="px-6 py-4 text-sm font-medium text-foreground">{a.candidate}</td>
                   <td className="px-6 py-4 text-sm text-muted-foreground">{a.jd}</td>

@@ -25,7 +25,7 @@ export default function SuperAdminDashboard() {
 
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 mb-6">
         {stats.map((s) => (
-          <div key={s.title} className="p-4 rounded-lg bg-card border border-border hover:border-primary/15 transition-all">
+          <div key={s.title} className="p-4 rounded-lg bg-card border border-border hover:shadow-sm transition-all">
             <div className="flex items-center justify-between mb-3">
               <s.icon className="h-4 w-4 text-primary" />
               <span className="flex items-center gap-1 text-xs font-medium text-success">
@@ -54,7 +54,7 @@ export default function SuperAdminDashboard() {
             </thead>
             <tbody>
               {recentAdmins.map((a, i) => (
-                <tr key={i} className="border-b border-border last:border-0 hover:bg-secondary/30 transition-colors">
+                <tr key={i} className="border-b border-border last:border-0 hover:bg-muted/50 transition-colors">
                   <td className="px-4 py-3 text-sm font-medium text-foreground">{a.name}</td>
                   <td className="px-4 py-3 text-sm text-muted-foreground">{a.company}</td>
                   <td className="px-4 py-3 text-sm text-muted-foreground">{a.plan}</td>

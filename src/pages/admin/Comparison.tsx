@@ -1,13 +1,12 @@
 import { useState } from "react";
 import { mockCandidates } from "@/data/mockCandidateData";
 import RadarChart from "@/components/charts/RadarChart";
-import GaugeChart from "@/components/charts/GaugeChart";
 import HiringClassificationBadge from "@/components/charts/HiringClassificationBadge";
 import ConfidenceBadge from "@/components/charts/ConfidenceBadge";
-import { Users, GitCompare, ArrowRight } from "lucide-react";
+import { GitCompare, ArrowRight } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 
-const COLORS = ["hsl(40 85% 55%)", "hsl(210 80% 55%)", "hsl(142 70% 45%)", "hsl(0 72% 51%)"];
+const COLORS = ["hsl(222 47% 11%)", "hsl(217 91% 60%)", "hsl(142 71% 45%)", "hsl(0 84% 60%)"];
 
 export default function ComparisonPage() {
   const [selected, setSelected] = useState<string[]>(["c1", "c3"]);
@@ -53,7 +52,6 @@ export default function ComparisonPage() {
         <p className="text-muted-foreground mt-1">Scientific side-by-side hiring intelligence</p>
       </div>
 
-      {/* Selector */}
       <div className="flex flex-wrap gap-2 mb-6">
         {mockCandidates.map((c) => (
           <button
@@ -61,7 +59,7 @@ export default function ComparisonPage() {
             onClick={() => toggleCandidate(c.id)}
             className={`px-4 py-2 rounded-lg text-sm font-medium transition-all border ${
               selected.includes(c.id)
-                ? "bg-primary/10 border-primary/30 text-primary"
+                ? "bg-primary text-primary-foreground border-primary"
                 : "bg-secondary border-border text-muted-foreground hover:text-foreground"
             }`}
           >
@@ -73,22 +71,20 @@ export default function ComparisonPage() {
 
       {selectedCandidates.length >= 2 && (
         <div className="space-y-6">
-          {/* Radar Comparison */}
           <div className="rounded-xl bg-card border border-border p-6">
             <h3 className="font-semibold text-foreground mb-4">Intelligence Radar Overlay</h3>
             <RadarChart data={radarData} series={radarSeries} height={350} />
           </div>
 
-          {/* Side by Side Cards */}
           <div className={`grid gap-4`} style={{ gridTemplateColumns: `repeat(${selectedCandidates.length}, 1fr)` }}>
             {selectedCandidates.map((c, i) => (
               <div
                 key={c.id}
-                className="rounded-xl bg-card border border-border p-5 hover:border-primary/20 transition-all cursor-pointer"
+                className="rounded-xl bg-card border border-border p-5 hover:shadow-sm transition-all cursor-pointer"
                 onClick={() => navigate(`/admin/report/${c.id}`)}
               >
                 <div className="flex items-center justify-between mb-3">
-                  <h3 className="font-semibold text-foreground text-sm" style={{ color: COLORS[i] }}>{c.candidate}</h3>
+                  <h3 className="font-semibold text-sm" style={{ color: COLORS[i] }}>{c.candidate}</h3>
                   <HiringClassificationBadge classification={c.hiringDecision.classification} />
                 </div>
 
@@ -146,7 +142,6 @@ export default function ComparisonPage() {
             ))}
           </div>
 
-          {/* Decision Summary */}
           <div className="rounded-xl bg-card border border-border p-6">
             <h3 className="font-semibold text-foreground mb-4">Comparative Decision Summary</h3>
             <div className="overflow-x-auto">

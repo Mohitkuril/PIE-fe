@@ -8,6 +8,7 @@ import RiskMeter from "@/components/charts/RiskMeter";
 import ConfidenceBadge from "@/components/charts/ConfidenceBadge";
 import HiringClassificationBadge from "@/components/charts/HiringClassificationBadge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Button } from "@/components/ui/button";
 import { useState } from "react";
 
 export default function AnalysisReportPage() {
@@ -32,9 +33,9 @@ export default function AnalysisReportPage() {
     <div className="p-6 lg:p-8 animate-fade-in max-w-7xl mx-auto">
       {/* Header */}
       <div className="flex items-center gap-4 mb-6">
-        <button onClick={() => navigate(-1)} className="p-2 rounded-lg bg-secondary hover:bg-secondary/80 transition-colors">
-          <ArrowLeft className="h-4 w-4 text-muted-foreground" />
-        </button>
+        <Button variant="outline" size="icon" onClick={() => navigate(-1)}>
+          <ArrowLeft className="h-4 w-4" />
+        </Button>
         <div className="flex-1">
           <div className="flex items-center gap-3">
             <h1 className="text-2xl font-bold text-foreground">{candidate.candidate}</h1>
@@ -43,9 +44,9 @@ export default function AnalysisReportPage() {
           </div>
           <p className="text-sm text-muted-foreground">{candidate.jd} · {candidate.date}</p>
         </div>
-        <button className="flex items-center gap-2 px-4 py-2 rounded-lg bg-secondary hover:bg-secondary/80 text-foreground text-sm transition-colors">
+        <Button variant="outline" size="sm" className="gap-2">
           <Download className="h-4 w-4" /> Export Report
-        </button>
+        </Button>
       </div>
 
       {/* Decision Intelligence Banner */}
@@ -70,7 +71,7 @@ export default function AnalysisReportPage() {
       </div>
 
       <Tabs value={activeTab} onValueChange={setActiveTab}>
-        <TabsList className="bg-secondary border border-border mb-6 flex-wrap h-auto gap-1 p-1">
+        <TabsList className="mb-6 flex-wrap h-auto gap-1 p-1">
           <TabsTrigger value="overview" className="text-xs">Overview</TabsTrigger>
           <TabsTrigger value="skills" className="text-xs">Skill Intelligence</TabsTrigger>
           <TabsTrigger value="authenticity" className="text-xs">Authenticity</TabsTrigger>
@@ -84,16 +85,14 @@ export default function AnalysisReportPage() {
         {/* Overview */}
         <TabsContent value="overview" className="space-y-6">
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-            {/* Radar */}
             <div className="rounded-xl bg-card border border-border p-6">
               <h3 className="font-semibold text-foreground mb-4 flex items-center gap-2"><Brain className="h-4 w-4 text-primary" /> Intelligence Radar</h3>
               <RadarChart
                 data={radarData}
-                series={[{ dataKey: "score", name: candidate.candidate, color: "hsl(40 85% 55%)" }]}
+                series={[{ dataKey: "score", name: candidate.candidate, color: "hsl(222 47% 11%)" }]}
                 height={280}
               />
             </div>
-            {/* Gauges */}
             <div className="rounded-xl bg-card border border-border p-6">
               <h3 className="font-semibold text-foreground mb-4 flex items-center gap-2"><Target className="h-4 w-4 text-primary" /> Engine Scores</h3>
               <div className="grid grid-cols-3 gap-4">
@@ -107,12 +106,11 @@ export default function AnalysisReportPage() {
             </div>
           </div>
 
-          {/* Key Reasons */}
           <div className="rounded-xl bg-card border border-border p-6">
             <h3 className="font-semibold text-foreground mb-3 flex items-center gap-2"><Lightbulb className="h-4 w-4 text-primary" /> Key Decision Factors</h3>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
               {d.keyReasons.map((r, i) => (
-                <div key={i} className="flex items-start gap-2 p-3 rounded-lg bg-secondary/50 border border-border">
+                <div key={i} className="flex items-start gap-2 p-3 rounded-lg bg-secondary border border-border">
                   <span className="text-primary font-bold text-sm mt-0.5">{i + 1}.</span>
                   <span className="text-sm text-foreground">{r}</span>
                 </div>
@@ -167,12 +165,11 @@ export default function AnalysisReportPage() {
             </div>
           </div>
 
-          {/* Evidence */}
           <div className="rounded-xl bg-card border border-border p-6">
             <h3 className="font-semibold text-foreground mb-3 flex items-center gap-2"><Eye className="h-4 w-4 text-primary" /> Evidence & Signals</h3>
             <div className="space-y-3">
               {candidate.skillIntelligence.skills.map((s) => (
-                <div key={s.name} className="p-3 rounded-lg bg-secondary/50 border border-border">
+                <div key={s.name} className="p-3 rounded-lg bg-secondary border border-border">
                   <div className="flex items-center justify-between mb-1">
                     <span className="text-sm font-medium text-foreground">{s.name}</span>
                     <span className={`text-xs font-semibold ${
@@ -253,7 +250,7 @@ export default function AnalysisReportPage() {
             <h3 className="font-semibold text-foreground mb-3">Interpretable Risk Signals</h3>
             <ul className="space-y-2">
               {candidate.riskPrediction.signals.map((s, i) => (
-                <li key={i} className="text-sm text-foreground flex items-start gap-2 p-2 rounded-lg bg-secondary/50"><AlertTriangle className="h-3.5 w-3.5 text-warning mt-0.5 shrink-0" /> {s}</li>
+                <li key={i} className="text-sm text-foreground flex items-start gap-2 p-2 rounded-lg bg-secondary"><AlertTriangle className="h-3.5 w-3.5 text-warning mt-0.5 shrink-0" /> {s}</li>
               ))}
             </ul>
           </div>
@@ -270,11 +267,11 @@ export default function AnalysisReportPage() {
             <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
               <GaugeChart value={candidate.negotiation.acceptanceProbability} label="Acceptance Prob." size={110} />
               <GaugeChart value={candidate.negotiation.counterOfferChance} label="Counter-Offer Risk" size={110} />
-              <div className="flex flex-col items-center justify-center p-4 rounded-xl bg-secondary/50 border border-border">
+              <div className="flex flex-col items-center justify-center p-4 rounded-xl bg-secondary border border-border">
                 <p className="text-lg font-bold text-foreground">₹{(candidate.negotiation.expectedRange.min / 100000).toFixed(0)}L - ₹{(candidate.negotiation.expectedRange.max / 100000).toFixed(0)}L</p>
                 <p className="text-xs text-muted-foreground">Expected Range</p>
               </div>
-              <div className="flex flex-col items-center justify-center p-4 rounded-xl bg-secondary/50 border border-border">
+              <div className="flex flex-col items-center justify-center p-4 rounded-xl bg-secondary border border-border">
                 <p className={`text-lg font-bold ${
                   candidate.negotiation.compensationAlignment === "Underpaid" ? "text-success" :
                   candidate.negotiation.compensationAlignment === "Market-Aligned" ? "text-primary" : "text-destructive"
@@ -305,7 +302,7 @@ export default function AnalysisReportPage() {
               <GaugeChart value={candidate.market.talentScarcity} label="Talent Scarcity" size={110} />
               <GaugeChart value={candidate.market.replacementDifficulty} label="Replace Difficulty" size={110} />
               <GaugeChart value={candidate.market.hiringCompetition} label="Hiring Competition" size={110} />
-              <div className="flex flex-col items-center justify-center p-4 rounded-xl bg-secondary/50 border border-border">
+              <div className="flex flex-col items-center justify-center p-4 rounded-xl bg-secondary border border-border">
                 <TrendingUp className={`h-8 w-8 mb-1 ${candidate.market.demandTrend === "Rising" ? "text-success" : candidate.market.demandTrend === "Stable" ? "text-primary" : "text-destructive"}`} />
                 <p className="text-lg font-bold text-foreground">{candidate.market.demandTrend}</p>
                 <p className="text-xs text-muted-foreground">Demand Trend</p>
@@ -351,7 +348,7 @@ export default function AnalysisReportPage() {
                       <div className="h-full w-0.5 bg-border"></div>
                     </div>
                     <div
-                      className="absolute top-0.5 h-2 w-2 rounded-full bg-primary shadow-[0_0_8px_hsl(40_85%_55%/0.5)] transition-all duration-700"
+                      className="absolute top-0.5 h-2 w-2 rounded-full bg-primary transition-all duration-700"
                       style={{ left: `calc(${item.value}% - 4px)` }}
                     />
                   </div>
@@ -395,12 +392,11 @@ export default function AnalysisReportPage() {
             </div>
           </div>
 
-          {/* Interview Questions */}
           <div className="rounded-xl bg-card border border-border p-6">
             <h3 className="font-semibold text-foreground mb-4 flex items-center gap-2"><FileText className="h-4 w-4 text-primary" /> AI-Generated Interview Questions</h3>
             <div className="space-y-4">
               {candidate.recruiterInsights.interviewQuestions.map((q, i) => (
-                <div key={i} className="p-4 rounded-lg bg-secondary/50 border border-border">
+                <div key={i} className="p-4 rounded-lg bg-secondary border border-border">
                   <p className="text-sm font-semibold text-foreground mb-1">Q{i + 1}: {q.question}</p>
                   <div className="flex gap-4 mt-2">
                     <div className="flex-1">

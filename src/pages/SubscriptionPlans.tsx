@@ -1,6 +1,7 @@
 import { Check, Zap, Crown, Building2 } from "lucide-react";
 import { toast } from "sonner";
 import { useState } from "react";
+import { Button } from "@/components/ui/button";
 
 const plans = [
   {
@@ -76,22 +77,22 @@ export default function SubscriptionPlans() {
             key={plan.name}
             className={`relative rounded-xl p-5 border transition-all cursor-pointer
               ${plan.name === selected
-                ? "bg-card border-primary/30 glow-gold"
-                : "bg-card border-border hover:border-primary/15"
+                ? "bg-card border-primary shadow-sm"
+                : "bg-card border-border hover:border-muted-foreground/30"
               }`}
             onClick={() => handleSelect(plan.name)}
           >
             {plan.popular && (
-              <div className="absolute -top-2.5 left-1/2 -translate-x-1/2 px-3 py-0.5 rounded-full bg-gradient-gold text-primary-foreground text-[10px] font-bold">
+              <div className="absolute -top-2.5 left-1/2 -translate-x-1/2 px-3 py-0.5 rounded-full bg-primary text-primary-foreground text-[10px] font-bold">
                 Most Popular
               </div>
             )}
 
             <div className="flex items-center gap-2 mb-3 mt-1">
               <div className={`h-8 w-8 rounded-lg flex items-center justify-center ${
-                plan.name === selected ? "bg-gradient-gold" : "bg-secondary"
+                plan.name === selected ? "bg-primary" : "bg-secondary"
               }`}>
-                <plan.icon className={`h-4 w-4 ${plan.name === selected ? "text-primary-foreground" : "text-primary"}`} />
+                <plan.icon className={`h-4 w-4 ${plan.name === selected ? "text-primary-foreground" : "text-foreground"}`} />
               </div>
               <h3 className="text-sm font-bold text-foreground">{plan.name}</h3>
             </div>
@@ -111,16 +112,14 @@ export default function SubscriptionPlans() {
               ))}
             </ul>
 
-            <button
+            <Button
               onClick={(e) => { e.stopPropagation(); handleSelect(plan.name); }}
-              className={`w-full py-2.5 rounded-lg font-semibold text-sm transition-all
-                ${plan.name === selected
-                  ? "bg-gradient-gold text-primary-foreground hover:opacity-90"
-                  : "bg-secondary text-foreground hover:bg-secondary/80 border border-border"
-                }`}
+              variant={plan.name === selected ? "default" : "outline"}
+              className="w-full"
+              size="sm"
             >
               {plan.name === selected ? "Current Plan" : "Choose Plan"}
-            </button>
+            </Button>
           </div>
         ))}
       </div>

@@ -3,6 +3,9 @@ import { useState } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { toast } from "sonner";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 
 const initialAdmins = [
   { id: 1, name: "Rajesh Kumar", email: "rajesh@techcorp.com", company: "TechCorp", plan: "Enterprise", analyses: 245, status: "Active" },
@@ -50,15 +53,15 @@ export default function AdminsPage() {
           <h1 className="text-2xl font-bold text-foreground">Admins</h1>
           <p className="text-sm text-muted-foreground mt-0.5">Manage admin accounts</p>
         </div>
-        <button onClick={() => setShowAdd(true)} className="flex items-center gap-2 px-4 py-2 rounded-lg bg-gradient-gold text-primary-foreground font-semibold text-sm hover:opacity-90 transition-all">
+        <Button onClick={() => setShowAdd(true)} size="sm" className="gap-2">
           <Plus className="h-4 w-4" /> Add Admin
-        </button>
+        </Button>
       </div>
 
       <div className="mb-5">
         <div className="relative max-w-xs">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-          <input value={search} onChange={e => setSearch(e.target.value)} placeholder="Search admins..." className="w-full pl-9 pr-4 py-2 rounded-lg bg-secondary border border-border text-foreground placeholder:text-muted-foreground focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20 text-sm transition-all" />
+          <Input value={search} onChange={e => setSearch(e.target.value)} placeholder="Search admins..." className="pl-9" />
           {search && <button onClick={() => setSearch("")} className="absolute right-3 top-1/2 -translate-y-1/2"><X className="h-3.5 w-3.5 text-muted-foreground" /></button>}
         </div>
       </div>
@@ -77,7 +80,7 @@ export default function AdminsPage() {
           </thead>
           <tbody>
             {filtered.map((a) => (
-              <tr key={a.id} className="border-b border-border last:border-0 hover:bg-secondary/30 transition-colors">
+              <tr key={a.id} className="border-b border-border last:border-0 hover:bg-muted/50 transition-colors">
                 <td className="px-4 py-3">
                   <p className="text-sm font-medium text-foreground">{a.name}</p>
                   <p className="text-xs text-muted-foreground">{a.email}</p>
@@ -96,7 +99,7 @@ export default function AdminsPage() {
                     <DropdownMenuTrigger asChild>
                       <button className="p-1 rounded hover:bg-secondary transition-colors"><MoreVertical className="h-4 w-4 text-muted-foreground" /></button>
                     </DropdownMenuTrigger>
-                    <DropdownMenuContent align="end" className="bg-card border-border">
+                    <DropdownMenuContent align="end">
                       <DropdownMenuItem onClick={() => toggleStatus(a.id)} className="text-sm cursor-pointer">Toggle Status</DropdownMenuItem>
                       <DropdownMenuItem onClick={() => handleDelete(a.id)} className="text-sm text-destructive cursor-pointer"><Trash2 className="h-3.5 w-3.5 mr-2" />Remove</DropdownMenuItem>
                     </DropdownMenuContent>
@@ -110,16 +113,16 @@ export default function AdminsPage() {
       </div>
 
       <Dialog open={showAdd} onOpenChange={setShowAdd}>
-        <DialogContent className="bg-card border-border">
+        <DialogContent>
           <DialogHeader><DialogTitle>Add Admin</DialogTitle></DialogHeader>
           <div className="space-y-3 mt-2">
-            <div><label className="text-xs font-medium text-muted-foreground mb-1 block">Name *</label>
-            <input value={newAdmin.name} onChange={e => setNewAdmin(p => ({ ...p, name: e.target.value }))} className="w-full px-3.5 py-2.5 rounded-lg bg-secondary border border-border text-foreground text-sm focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20 transition-all" placeholder="Full name" /></div>
-            <div><label className="text-xs font-medium text-muted-foreground mb-1 block">Email *</label>
-            <input value={newAdmin.email} onChange={e => setNewAdmin(p => ({ ...p, email: e.target.value }))} className="w-full px-3.5 py-2.5 rounded-lg bg-secondary border border-border text-foreground text-sm focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20 transition-all" placeholder="admin@company.com" /></div>
-            <div><label className="text-xs font-medium text-muted-foreground mb-1 block">Company</label>
-            <input value={newAdmin.company} onChange={e => setNewAdmin(p => ({ ...p, company: e.target.value }))} className="w-full px-3.5 py-2.5 rounded-lg bg-secondary border border-border text-foreground text-sm focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20 transition-all" placeholder="Company name" /></div>
-            <button onClick={handleAdd} className="w-full py-2.5 rounded-lg bg-gradient-gold text-primary-foreground font-semibold text-sm hover:opacity-90 transition-all">Add Admin</button>
+            <div><Label className="text-xs mb-1 block">Name *</Label>
+            <Input value={newAdmin.name} onChange={e => setNewAdmin(p => ({ ...p, name: e.target.value }))} placeholder="Full name" /></div>
+            <div><Label className="text-xs mb-1 block">Email *</Label>
+            <Input value={newAdmin.email} onChange={e => setNewAdmin(p => ({ ...p, email: e.target.value }))} placeholder="admin@company.com" /></div>
+            <div><Label className="text-xs mb-1 block">Company</Label>
+            <Input value={newAdmin.company} onChange={e => setNewAdmin(p => ({ ...p, company: e.target.value }))} placeholder="Company name" /></div>
+            <Button onClick={handleAdd} className="w-full">Add Admin</Button>
           </div>
         </DialogContent>
       </Dialog>
