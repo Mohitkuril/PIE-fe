@@ -24,11 +24,11 @@ export default function Index() {
           <span className="text-lg font-bold text-foreground tracking-tight">PIE</span>
         </div>
         <div className="flex items-center gap-3">
-          <Button variant="ghost" size="sm" onClick={() => navigate("/admin/login")}>
-            Admin Login
+          <Button variant="ghost" size="sm" onClick={() => navigate("/login")}>
+            Login
           </Button>
-          <Button variant="outline" size="sm" onClick={() => navigate("/super-admin/login")}>
-            Super Admin
+          <Button variant="outline" size="sm" onClick={() => navigate("/login")}>
+            Role Access
           </Button>
         </div>
       </header>
@@ -52,12 +52,12 @@ export default function Index() {
           </p>
 
           <div className="flex flex-col sm:flex-row gap-3 justify-center mb-16">
-            <Button size="lg" onClick={() => navigate("/admin/login")} className="gap-2">
+            <Button size="lg" onClick={() => navigate("/login")} className="gap-2">
               <Brain className="h-4 w-4" />
               Get Started
               <ArrowRight className="h-4 w-4" />
             </Button>
-            <Button variant="outline" size="lg" onClick={() => navigate("/super-admin/login")} className="gap-2">
+            <Button variant="outline" size="lg" onClick={() => navigate("/login")} className="gap-2">
               <Shield className="h-4 w-4" />
               Platform Admin
             </Button>

@@ -1,4 +1,4 @@
-import { Settings as SettingsIcon, User, Bell, Lock, Save, Check } from "lucide-react";
+import { User, Bell, Lock, Save, Check } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import { useState } from "react";
 import { toast } from "sonner";
@@ -12,6 +12,8 @@ export default function AdminSettings() {
   const [name, setName] = useState(user?.name || "");
   const [company, setCompany] = useState(user?.company || "");
   const [notifications, setNotifications] = useState({ email: true, analysis: true, reports: false });
+
+  const canManageTeam = user?.role === "admin";
 
   const handleSave = () => {
     toast.success("Settings saved successfully");
@@ -98,6 +100,12 @@ export default function AdminSettings() {
             </button>
           </div>
         </div>
+
+        {canManageTeam && (
+          <Button variant="outline" onClick={() => toast.info("Open Team Management from sidebar for grouped controls")}>
+            Open Team Management
+          </Button>
+        )}
       </div>
     </div>
   );

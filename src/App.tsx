@@ -3,23 +3,24 @@ import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
+import { Navigate } from "react-router-dom";
 import { AuthProvider } from "@/contexts/AuthContext";
 import { ProtectedRoute } from "@/components/ProtectedRoute";
 
-import Index from "./pages/Index";
-import NotFound from "./pages/NotFound";
-import SuperAdminLogin from "./pages/SuperAdminLogin";
-import AdminLogin from "./pages/AdminLogin";
+import Index from "./common/pages/Index";
+import NotFound from "./common/pages/NotFound";
+import Login from "./pages/Login";
 
-import SuperAdminLayout from "./layouts/SuperAdminLayout";
+import SuperAdminLayout from "./layout/SuperAdminLayout";
 import SuperAdminDashboard from "./pages/super-admin/Dashboard";
 import AdminsPage from "./pages/super-admin/Admins";
 import CompaniesPage from "./pages/super-admin/Companies";
-import SASubscriptions from "./pages/SubscriptionPlans";
+import SASubscriptions from "./common/pages/SubscriptionPlans";
 import AnalyticsPage from "./pages/super-admin/Analytics";
 import SASettings from "./pages/super-admin/Settings";
 
-import AdminLayout from "./layouts/AdminLayout";
+import AdminLayout from "./layout/AdminLayout";
+import UserLayout from "./layout/UserLayout";
 import AdminDashboard from "./pages/admin/Dashboard";
 import JobsPage from "./pages/admin/Jobs";
 import AnalysisPage from "./pages/admin/Analysis";
@@ -28,6 +29,18 @@ import AnalysisReportPage from "./pages/admin/AnalysisReport";
 import ComparisonPage from "./pages/admin/Comparison";
 import CandidatesPage from "./pages/admin/Candidates";
 import AdminSettings from "./pages/admin/Settings";
+import TeamManagementPage from "./pages/admin/TeamManagement";
+import CreditManagementPage from "./pages/admin/CreditManagement";
+import UserDashboard from "./pages/user/Dashboard";
+import UserJobs from "./pages/user/Jobs";
+import UserAnalysis from "./pages/user/Analysis";
+import UserReports from "./pages/user/Reports";
+import UserAnalysisReport from "./pages/user/AnalysisReport";
+import UserComparison from "./pages/user/Comparison";
+import UserCandidates from "./pages/user/Candidates";
+import UserSettings from "./pages/user/Settings";
+import UserTeamManagement from "./pages/user/TeamManagement";
+import UserCreditManagement from "./pages/user/CreditManagement";
 
 const queryClient = new QueryClient();
 
@@ -40,8 +53,9 @@ const App = () => (
         <BrowserRouter>
           <Routes>
             <Route path="/" element={<Index />} />
-            <Route path="/super-admin/login" element={<SuperAdminLogin />} />
-            <Route path="/admin/login" element={<AdminLogin />} />
+            <Route path="/login" element={<Login />} />
+            <Route path="/super-admin/login" element={<Navigate to="/login" replace />} />
+            <Route path="/admin/login" element={<Navigate to="/login" replace />} />
 
             {/* Super Admin routes */}
             <Route path="/super-admin" element={
@@ -57,17 +71,38 @@ const App = () => (
 
             {/* Admin routes */}
             <Route path="/admin" element={
-              <ProtectedRoute requiredRole="admin"><AdminLayout /></ProtectedRoute>
+              <ProtectedRoute allowedRoles={["admin", "user"]}><AdminLayout /></ProtectedRoute>
             }>
               <Route index element={<AdminDashboard />} />
               <Route path="jobs" element={<JobsPage />} />
               <Route path="analysis" element={<AnalysisPage />} />
               <Route path="reports" element={<ReportsPage />} />
+              <Route path="credits" element={<CreditManagementPage />} />
               <Route path="report/:id" element={<AnalysisReportPage />} />
               <Route path="compare" element={<ComparisonPage />} />
               <Route path="candidates" element={<CandidatesPage />} />
-              <Route path="subscription" element={<SASubscriptions />} />
+              <Route path="team-management" element={<TeamManagementPage />} />
+              <Route
+                path="subscription"
+                element={<ProtectedRoute requiredRole="admin"><SASubscriptions /></ProtectedRoute>}
+              />
               <Route path="settings" element={<AdminSettings />} />
+            </Route>
+
+            {/* User routes */}
+            <Route path="/user" element={
+              <ProtectedRoute requiredRole="user"><UserLayout /></ProtectedRoute>
+            }>
+              <Route index element={<UserDashboard />} />
+              <Route path="jobs" element={<UserJobs />} />
+              <Route path="analysis" element={<UserAnalysis />} />
+              <Route path="reports" element={<UserReports />} />
+              <Route path="credits" element={<UserCreditManagement />} />
+              <Route path="report/:id" element={<UserAnalysisReport />} />
+              <Route path="compare" element={<UserComparison />} />
+              <Route path="candidates" element={<UserCandidates />} />
+              <Route path="team-management" element={<UserTeamManagement />} />
+              <Route path="settings" element={<UserSettings />} />
             </Route>
 
             <Route path="*" element={<NotFound />} />

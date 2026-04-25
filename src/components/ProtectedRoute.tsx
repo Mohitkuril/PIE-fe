@@ -3,17 +3,21 @@ import { useAuth, UserRole } from "@/contexts/AuthContext";
 
 interface ProtectedRouteProps {
   children: React.ReactNode;
-  requiredRole: UserRole;
+  requiredRole?: UserRole;
+  allowedRoles?: UserRole[];
 }
 
-export function ProtectedRoute({ children, requiredRole }: ProtectedRouteProps) {
+export function ProtectedRoute({ children, requiredRole, allowedRoles }: ProtectedRouteProps) {
   const { user, isAuthenticated } = useAuth();
 
   if (!isAuthenticated || !user) {
     return <Navigate to="/" replace />;
   }
 
-  if (user.role !== requiredRole) {
+  const hasRequiredRole = requiredRole ? user.role === requiredRole : true;
+  const hasAllowedRole = allowedRoles ? allowedRoles.includes(user.role) : true;
+
+  if (!hasRequiredRole || !hasAllowedRole) {
     return <Navigate to="/" replace />;
   }
 

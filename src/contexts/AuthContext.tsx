@@ -1,6 +1,13 @@
 import React, { createContext, useContext, useState, ReactNode } from "react";
 
-export type UserRole = "super_admin" | "admin";
+export type UserRole = "super_admin" | "admin" | "user";
+
+export interface UserPermissions {
+  canWrite: boolean;
+  canManageUsers: boolean;
+  canAssignCredits: boolean;
+  canManageSubscription: boolean;
+}
 
 export interface User {
   id: string;
@@ -9,6 +16,10 @@ export interface User {
   role: UserRole;
   company?: string;
   plan?: string;
+  adminId?: string;
+  isBlocked?: boolean;
+  creditBalance?: number;
+  permissions?: UserPermissions;
 }
 
 interface AuthContextType {
@@ -37,6 +48,31 @@ export const DEMO_USERS = {
     role: "admin" as UserRole,
     company: "TechCorp Inc.",
     plan: "Professional",
+    creditBalance: 340,
+    permissions: {
+      canWrite: true,
+      canManageUsers: true,
+      canAssignCredits: true,
+      canManageSubscription: true,
+    },
+  },
+  user: {
+    id: "user-001",
+    email: "user@plutus.ai",
+    password: "User@123",
+    name: "Demo User",
+    role: "user" as UserRole,
+    company: "TechCorp Inc.",
+    plan: "Professional",
+    adminId: "admin-001",
+    isBlocked: false,
+    creditBalance: 80,
+    permissions: {
+      canWrite: true,
+      canManageUsers: false,
+      canAssignCredits: false,
+      canManageSubscription: false,
+    },
   },
 };
 
@@ -57,6 +93,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       role,
       company: (demoUser as any).company,
       plan: (demoUser as any).plan,
+      adminId: (demoUser as any).adminId,
+      isBlocked: (demoUser as any).isBlocked,
+      creditBalance: (demoUser as any).creditBalance,
+      permissions: (demoUser as any).permissions,
     };
     setUser(userData);
     localStorage.setItem("pie_user", JSON.stringify(userData));
