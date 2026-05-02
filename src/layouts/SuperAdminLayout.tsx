@@ -1,20 +1,23 @@
+import { useState } from "react";
 import { Outlet, useNavigate, useLocation } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
 import {
   LayoutDashboard, Users, CreditCard, Settings, LogOut,
   Shield, BarChart3, Building2, Brain
 } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 
 const navItems = [
   { title: "Dashboard", path: "/super-admin", icon: LayoutDashboard },
   { title: "Admins", path: "/super-admin/admins", icon: Users },
-  { title: "Companies", path: "/super-admin/companies", icon: Building2 },
   { title: "Subscriptions", path: "/super-admin/subscriptions", icon: CreditCard },
   { title: "Analytics", path: "/super-admin/analytics", icon: BarChart3 },
   { title: "Settings", path: "/super-admin/settings", icon: Settings },
 ];
 
 export default function SuperAdminLayout() {
+  const [showLogoutModal, setShowLogoutModal] = useState(false);
   const { user, logout } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
@@ -62,9 +65,9 @@ export default function SuperAdminLayout() {
           })}
         </nav>
 
-        <div className="p-3 border-t border-border">
-          <div className="flex items-center gap-2 mb-3 px-1">
-            <div className="h-7 w-7 rounded-full bg-primary flex items-center justify-center text-primary-foreground text-[10px] font-bold">
+        <div className="p-4 border-t border-border flex items-center justify-between bg-secondary/10">
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="h-8 w-8 rounded-full bg-primary flex-shrink-0 flex items-center justify-center text-primary-foreground text-xs font-bold">
               SA
             </div>
             <div className="text-xs min-w-0">
@@ -73,11 +76,11 @@ export default function SuperAdminLayout() {
             </div>
           </div>
           <button
-            onClick={handleLogout}
-            className="w-full flex items-center gap-2 px-3 py-2 rounded-lg text-xs text-destructive hover:bg-destructive/10 transition-all"
+            onClick={() => setShowLogoutModal(true)}
+            className="flex-shrink-0 h-8 w-8 flex items-center justify-center rounded-md text-destructive hover:bg-destructive/10 transition-all"
+            title="Logout"
           >
-            <LogOut className="h-3.5 w-3.5" />
-            Logout
+            <LogOut className="h-4 w-4" />
           </button>
         </div>
       </aside>
@@ -85,6 +88,30 @@ export default function SuperAdminLayout() {
       <main className="flex-1 overflow-auto">
         <Outlet />
       </main>
+
+      <Dialog open={showLogoutModal} onOpenChange={setShowLogoutModal}>
+        <DialogContent className="sm:max-w-[400px]">
+          <DialogHeader>
+            <DialogTitle className="text-center text-xl">Confirm Logout</DialogTitle>
+          </DialogHeader>
+          <div className="flex flex-col items-center justify-center py-4">
+            <div className="h-16 w-16 rounded-full bg-destructive/10 flex items-center justify-center mb-4">
+              <LogOut className="h-8 w-8 text-destructive" />
+            </div>
+            <p className="text-center text-sm text-muted-foreground">
+              Are you sure you want to log out? You will need to sign in again to access your dashboard.
+            </p>
+          </div>
+          <DialogFooter className="flex gap-2 sm:gap-0">
+            <Button variant="outline" className="w-full" onClick={() => setShowLogoutModal(false)}>
+              Cancel
+            </Button>
+            <Button variant="destructive" className="w-full" onClick={handleLogout}>
+              Logout
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

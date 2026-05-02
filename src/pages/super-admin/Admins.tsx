@@ -1,4 +1,4 @@
-import { Search, Plus, MoreVertical, X, Trash2 } from "lucide-react";
+import { Search, Plus, MoreVertical, X, Trash2, Eye, Calendar, CreditCard, Activity, Mail } from "lucide-react";
 import { useState } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { toast } from "sonner";
@@ -6,14 +6,31 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Badge } from "@/components/ui/badge";
 
 const initialAdmins = [
-  { id: 1, name: "Rajesh Kumar", email: "rajesh@techcorp.com", company: "TechCorp", plan: "Enterprise", analyses: 245, status: "Active" },
-  { id: 2, name: "Sarah Chen", email: "sarah@innovatelab.com", company: "InnovateLab", plan: "Professional", analyses: 128, status: "Active" },
-  { id: 3, name: "Mike Johnson", email: "mike@dataflow.io", company: "DataFlow", plan: "Starter", analyses: 34, status: "Trial" },
-  { id: 4, name: "Priya Sharma", email: "priya@cloudnine.in", company: "CloudNine", plan: "Professional", analyses: 89, status: "Active" },
-  { id: 5, name: "Alex Williams", email: "alex@startuphub.co", company: "StartupHub", plan: "Starter", analyses: 12, status: "Expired" },
-  { id: 6, name: "Lisa Wang", email: "lisa@megacorp.com", company: "MegaCorp", plan: "Enterprise", analyses: 512, status: "Active" },
+  { id: 1, name: "Rajesh Kumar", email: "rajesh@techcorp.com", company: "TechCorp", plan: "Enterprise", analyses: 245, status: "Active", joined: "2025-01-10", creditsPurchased: 1500, creditsUsed: 450 },
+  { id: 2, name: "Sarah Chen", email: "sarah@innovatelab.com", company: "InnovateLab", plan: "Professional", analyses: 128, status: "Active", joined: "2025-03-22", creditsPurchased: 500, creditsUsed: 150 },
+  { id: 3, name: "Mike Johnson", email: "mike@dataflow.io", company: "DataFlow", plan: "Starter", analyses: 34, status: "Trial", joined: "2026-04-05", creditsPurchased: 100, creditsUsed: 34 },
+  { id: 4, name: "Priya Sharma", email: "priya@cloudnine.in", company: "CloudNine", plan: "Professional", analyses: 89, status: "Active", joined: "2025-11-14", creditsPurchased: 200, creditsUsed: 89 },
+  { id: 5, name: "Alex Williams", email: "alex@startuphub.co", company: "StartupHub", plan: "Starter", analyses: 12, status: "Expired", joined: "2026-01-02", creditsPurchased: 50, creditsUsed: 12 },
+  { id: 6, name: "Lisa Wang", email: "lisa@megacorp.com", company: "MegaCorp", plan: "Enterprise", analyses: 512, status: "Active", joined: "2024-08-30", creditsPurchased: 5000, creditsUsed: 512 },
+];
+
+const mockUsers = [
+  { id: 101, name: "Alice Brown", email: "alice@company.com", role: "Manager", analyses: 45, status: "Active" },
+  { id: 102, name: "Bob Smith", email: "bob@company.com", role: "User", analyses: 12, status: "Active" },
+  { id: 103, name: "Charlie Davis", email: "charlie@company.com", role: "User", analyses: 0, status: "Inactive" },
+  { id: 104, name: "Diana Prince", email: "diana@company.com", role: "Analyst", analyses: 89, status: "Active" },
+];
+
+const mockCreditHistory = [
+  { id: 201, date: "2026-05-01", description: "Monthly Allocation", type: "Purchased", amount: 500 },
+  { id: 202, date: "2026-04-25", description: "Candidate Report Export", type: "Used", amount: 5 },
+  { id: 203, date: "2026-04-20", description: "CV Analysis (10 files)", type: "Used", amount: 10 },
+  { id: 204, date: "2026-04-01", description: "Monthly Allocation", type: "Purchased", amount: 500 },
+  { id: 205, date: "2026-03-15", description: "Bulk JD Generation", type: "Used", amount: 25 },
 ];
 
 export default function AdminsPage() {
@@ -21,6 +38,9 @@ export default function AdminsPage() {
   const [search, setSearch] = useState("");
   const [showAdd, setShowAdd] = useState(false);
   const [newAdmin, setNewAdmin] = useState({ name: "", email: "", company: "" });
+  
+  const [selectedAdmin, setSelectedAdmin] = useState<any>(null);
+  const [showDetails, setShowDetails] = useState(false);
 
   const filtered = admins.filter(a =>
     a.name.toLowerCase().includes(search.toLowerCase()) ||
@@ -30,7 +50,7 @@ export default function AdminsPage() {
 
   const handleAdd = () => {
     if (!newAdmin.name || !newAdmin.email) { toast.error("Fill required fields"); return; }
-    setAdmins(prev => [...prev, { id: prev.length + 1, ...newAdmin, plan: "Starter", analyses: 0, status: "Trial" }]);
+    setAdmins(prev => [...prev, { id: prev.length + 1, ...newAdmin, plan: "Starter", analyses: 0, status: "Trial", joined: new Date().toISOString().split('T')[0], creditsPurchased: 0, creditsUsed: 0 }]);
     setNewAdmin({ name: "", email: "", company: "" });
     setShowAdd(false);
     toast.success(`Admin "${newAdmin.name}" added`);
@@ -46,12 +66,17 @@ export default function AdminsPage() {
     toast.success("Status updated");
   };
 
+  const openDetails = (admin: any) => {
+    setSelectedAdmin(admin);
+    setShowDetails(true);
+  };
+
   return (
     <div className="p-6 lg:p-8 animate-fade-in">
       <div className="flex items-center justify-between mb-6">
         <div>
           <h1 className="text-2xl font-bold text-foreground">Admins</h1>
-          <p className="text-sm text-muted-foreground mt-0.5">Manage admin accounts</p>
+          <p className="text-sm text-muted-foreground mt-0.5">Manage admin accounts and oversee their team usage.</p>
         </div>
         <Button onClick={() => setShowAdd(true)} size="sm" className="gap-2">
           <Plus className="h-4 w-4" /> Add Admin
@@ -66,42 +91,42 @@ export default function AdminsPage() {
         </div>
       </div>
 
-      <div className="rounded-lg bg-card border border-border overflow-hidden">
+      <div className="rounded-lg bg-card border border-border overflow-hidden shadow-sm">
         <table className="w-full">
           <thead>
-            <tr className="border-b border-border">
-              <th className="text-left px-4 py-2.5 text-xs font-medium text-muted-foreground uppercase">Admin</th>
-              <th className="text-left px-4 py-2.5 text-xs font-medium text-muted-foreground uppercase">Company</th>
-              <th className="text-left px-4 py-2.5 text-xs font-medium text-muted-foreground uppercase">Plan</th>
-              <th className="text-left px-4 py-2.5 text-xs font-medium text-muted-foreground uppercase">Analyses</th>
-              <th className="text-left px-4 py-2.5 text-xs font-medium text-muted-foreground uppercase">Status</th>
-              <th className="px-4 py-2.5" />
+            <tr className="border-b border-border bg-secondary/30">
+              <th className="text-left px-4 py-3 text-[11px] font-semibold text-muted-foreground uppercase">Admin</th>
+              <th className="text-left px-4 py-3 text-[11px] font-semibold text-muted-foreground uppercase">Company</th>
+              <th className="text-left px-4 py-3 text-[11px] font-semibold text-muted-foreground uppercase">Plan</th>
+              <th className="text-left px-4 py-3 text-[11px] font-semibold text-muted-foreground uppercase">Analyses</th>
+              <th className="text-left px-4 py-3 text-[11px] font-semibold text-muted-foreground uppercase">Status</th>
+              <th className="px-4 py-3" />
             </tr>
           </thead>
           <tbody>
             {filtered.map((a) => (
-              <tr key={a.id} className="border-b border-border last:border-0 hover:bg-muted/50 transition-colors">
-                <td className="px-4 py-3">
-                  <p className="text-sm font-medium text-foreground">{a.name}</p>
+              <tr key={a.id} className="border-b border-border last:border-0 hover:bg-muted/50 transition-colors group">
+                <td className="px-4 py-3 cursor-pointer" onClick={() => openDetails(a)}>
+                  <p className="text-sm font-medium text-foreground group-hover:text-primary transition-colors">{a.name}</p>
                   <p className="text-xs text-muted-foreground">{a.email}</p>
                 </td>
                 <td className="px-4 py-3 text-sm text-muted-foreground">{a.company}</td>
                 <td className="px-4 py-3 text-sm text-muted-foreground">{a.plan}</td>
                 <td className="px-4 py-3 text-sm text-foreground font-medium">{a.analyses}</td>
                 <td className="px-4 py-3">
-                  <button onClick={() => toggleStatus(a.id)} className={`inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium cursor-pointer
-                    ${a.status === "Active" ? "bg-success/10 text-success" : a.status === "Trial" ? "bg-warning/10 text-warning" : "bg-destructive/10 text-destructive"}`}>
+                  <Badge variant={a.status === "Active" ? "success" : a.status === "Trial" ? "warning" : "destructive"}>
                     {a.status}
-                  </button>
+                  </Badge>
                 </td>
-                <td className="px-4 py-3">
+                <td className="px-4 py-3 text-right">
                   <DropdownMenu>
                     <DropdownMenuTrigger asChild>
-                      <button className="p-1 rounded hover:bg-secondary transition-colors"><MoreVertical className="h-4 w-4 text-muted-foreground" /></button>
+                      <button className="p-1.5 rounded-md hover:bg-secondary text-muted-foreground transition-colors"><MoreVertical className="h-4 w-4" /></button>
                     </DropdownMenuTrigger>
                     <DropdownMenuContent align="end">
-                      <DropdownMenuItem onClick={() => toggleStatus(a.id)} className="text-sm cursor-pointer">Toggle Status</DropdownMenuItem>
-                      <DropdownMenuItem onClick={() => handleDelete(a.id)} className="text-sm text-destructive cursor-pointer"><Trash2 className="h-3.5 w-3.5 mr-2" />Remove</DropdownMenuItem>
+                      <DropdownMenuItem onClick={() => openDetails(a)} className="text-sm cursor-pointer"><Eye className="h-4 w-4 mr-2" /> View Details</DropdownMenuItem>
+                      <DropdownMenuItem onClick={() => toggleStatus(a.id)} className="text-sm cursor-pointer"><Activity className="h-4 w-4 mr-2" /> Toggle Status</DropdownMenuItem>
+                      <DropdownMenuItem onClick={() => handleDelete(a.id)} className="text-sm text-destructive cursor-pointer"><Trash2 className="h-4 w-4 mr-2" /> Remove Admin</DropdownMenuItem>
                     </DropdownMenuContent>
                   </DropdownMenu>
                 </td>
@@ -109,21 +134,168 @@ export default function AdminsPage() {
             ))}
           </tbody>
         </table>
-        {filtered.length === 0 && <div className="text-center py-8 text-sm text-muted-foreground">No admins found</div>}
+        {filtered.length === 0 && <div className="text-center py-12 text-sm text-muted-foreground">No admins found</div>}
       </div>
 
       <Dialog open={showAdd} onOpenChange={setShowAdd}>
         <DialogContent>
           <DialogHeader><DialogTitle>Add Admin</DialogTitle></DialogHeader>
-          <div className="space-y-3 mt-2">
-            <div><Label className="text-xs mb-1 block">Name *</Label>
-            <Input value={newAdmin.name} onChange={e => setNewAdmin(p => ({ ...p, name: e.target.value }))} placeholder="Full name" /></div>
-            <div><Label className="text-xs mb-1 block">Email *</Label>
-            <Input value={newAdmin.email} onChange={e => setNewAdmin(p => ({ ...p, email: e.target.value }))} placeholder="admin@company.com" /></div>
-            <div><Label className="text-xs mb-1 block">Company</Label>
-            <Input value={newAdmin.company} onChange={e => setNewAdmin(p => ({ ...p, company: e.target.value }))} placeholder="Company name" /></div>
-            <Button onClick={handleAdd} className="w-full">Add Admin</Button>
+          <div className="space-y-4 mt-2">
+            <div>
+              <Label className="text-sm mb-1.5 block">Name <span className="text-destructive">*</span></Label>
+              <Input value={newAdmin.name} onChange={e => setNewAdmin(p => ({ ...p, name: e.target.value }))} placeholder="Full name" />
+            </div>
+            <div>
+              <Label className="text-sm mb-1.5 block">Email <span className="text-destructive">*</span></Label>
+              <Input value={newAdmin.email} onChange={e => setNewAdmin(p => ({ ...p, email: e.target.value }))} placeholder="admin@company.com" />
+            </div>
+            <div>
+              <Label className="text-sm mb-1.5 block">Company</Label>
+              <Input value={newAdmin.company} onChange={e => setNewAdmin(p => ({ ...p, company: e.target.value }))} placeholder="Company name" />
+            </div>
+            <Button onClick={handleAdd} className="w-full mt-2">Create Admin Account</Button>
           </div>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={showDetails} onOpenChange={setShowDetails}>
+        <DialogContent className="max-w-4xl max-h-[85vh] overflow-hidden flex flex-col p-0">
+          {selectedAdmin && (
+            <>
+              <div className="p-6 pb-4 border-b border-border bg-secondary/10">
+                <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
+                  <div>
+                    <h2 className="text-2xl font-bold text-foreground flex items-center gap-3">
+                      {selectedAdmin.name}
+                      <Badge variant={selectedAdmin.status === "Active" ? "success" : selectedAdmin.status === "Trial" ? "warning" : "destructive"}>
+                        {selectedAdmin.status}
+                      </Badge>
+                    </h2>
+                    <p className="text-sm text-muted-foreground mt-1 flex items-center gap-2">
+                      <Mail className="h-3.5 w-3.5" /> {selectedAdmin.email} 
+                      <span className="text-border">•</span> 
+                      {selectedAdmin.company}
+                    </p>
+                  </div>
+                  <div className="sm:text-right bg-background border border-border px-4 py-2 rounded-lg">
+                    <p className="text-[10px] text-muted-foreground uppercase tracking-wider font-semibold mb-0.5">Current Plan</p>
+                    <p className="text-lg font-bold text-primary">{selectedAdmin.plan}</p>
+                  </div>
+                </div>
+                
+                <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mt-6">
+                  <div className="bg-background border border-border rounded-xl p-4 shadow-sm">
+                    <div className="flex items-center gap-2 text-muted-foreground mb-2">
+                      <Calendar className="h-4 w-4" />
+                      <span className="text-xs font-medium uppercase tracking-wider">Joined Date</span>
+                    </div>
+                    <p className="font-semibold text-lg text-foreground">{selectedAdmin.joined || "N/A"}</p>
+                  </div>
+                  <div className="bg-background border border-border rounded-xl p-4 shadow-sm">
+                    <div className="flex items-center gap-2 text-muted-foreground mb-2">
+                      <Activity className="h-4 w-4" />
+                      <span className="text-xs font-medium uppercase tracking-wider">Total Analyses</span>
+                    </div>
+                    <p className="font-semibold text-lg text-foreground">{selectedAdmin.analyses}</p>
+                  </div>
+                  <div className="bg-background border border-border rounded-xl p-4 shadow-sm">
+                    <div className="flex items-center gap-2 text-muted-foreground mb-2">
+                      <CreditCard className="h-4 w-4" />
+                      <span className="text-xs font-medium uppercase tracking-wider">Purchased</span>
+                    </div>
+                    <p className="font-semibold text-lg text-success">{selectedAdmin.creditsPurchased || 0} <span className="text-sm text-muted-foreground font-normal">credits</span></p>
+                  </div>
+                  <div className="bg-background border border-border rounded-xl p-4 shadow-sm">
+                    <div className="flex items-center gap-2 text-muted-foreground mb-2">
+                      <CreditCard className="h-4 w-4" />
+                      <span className="text-xs font-medium uppercase tracking-wider">Consumed</span>
+                    </div>
+                    <p className="font-semibold text-lg text-destructive">{selectedAdmin.creditsUsed || 0} <span className="text-sm text-muted-foreground font-normal">credits</span></p>
+                  </div>
+                </div>
+              </div>
+
+              <div className="flex-1 overflow-auto bg-background p-0">
+                <Tabs defaultValue="users" className="w-full h-full flex flex-col">
+                  <div className="px-6 pt-4 border-b border-border sticky top-0 bg-background z-10">
+                    <TabsList className="w-full justify-start rounded-none h-auto p-0 bg-transparent">
+                      <TabsTrigger value="users" className="rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent px-4 py-3 font-medium">
+                        Team Users ({mockUsers.length})
+                      </TabsTrigger>
+                      <TabsTrigger value="credits" className="rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent px-4 py-3 font-medium">
+                        Credit History
+                      </TabsTrigger>
+                    </TabsList>
+                  </div>
+
+                  <div className="p-6">
+                    <TabsContent value="users" className="mt-0 outline-none">
+                      <div className="rounded-lg border border-border overflow-hidden">
+                        <table className="w-full text-sm">
+                          <thead className="bg-secondary/30 border-b border-border">
+                            <tr>
+                              <th className="text-left py-3 px-4 text-xs font-medium text-muted-foreground uppercase tracking-wider">User Name</th>
+                              <th className="text-left py-3 px-4 text-xs font-medium text-muted-foreground uppercase tracking-wider">Role</th>
+                              <th className="text-left py-3 px-4 text-xs font-medium text-muted-foreground uppercase tracking-wider">Analyses</th>
+                              <th className="text-left py-3 px-4 text-xs font-medium text-muted-foreground uppercase tracking-wider">Status</th>
+                            </tr>
+                          </thead>
+                          <tbody>
+                            {mockUsers.map(u => (
+                              <tr key={u.id} className="border-b border-border last:border-0 hover:bg-muted/30 transition-colors">
+                                <td className="py-3 px-4">
+                                  <p className="font-medium text-foreground">{u.name}</p>
+                                  <p className="text-xs text-muted-foreground mt-0.5">{u.email}</p>
+                                </td>
+                                <td className="py-3 px-4 text-muted-foreground">{u.role}</td>
+                                <td className="py-3 px-4 font-medium text-foreground">{u.analyses}</td>
+                                <td className="py-3 px-4">
+                                  <Badge variant={u.status === "Active" ? "secondary" : "outline"} className="font-normal">
+                                    {u.status}
+                                  </Badge>
+                                </td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </div>
+                    </TabsContent>
+
+                    <TabsContent value="credits" className="mt-0 outline-none">
+                      <div className="rounded-lg border border-border overflow-hidden">
+                        <table className="w-full text-sm">
+                          <thead className="bg-secondary/30 border-b border-border">
+                            <tr>
+                              <th className="text-left py-3 px-4 text-xs font-medium text-muted-foreground uppercase tracking-wider">Date</th>
+                              <th className="text-left py-3 px-4 text-xs font-medium text-muted-foreground uppercase tracking-wider">Description</th>
+                              <th className="text-left py-3 px-4 text-xs font-medium text-muted-foreground uppercase tracking-wider">Type</th>
+                              <th className="text-right py-3 px-4 text-xs font-medium text-muted-foreground uppercase tracking-wider">Amount</th>
+                            </tr>
+                          </thead>
+                          <tbody>
+                            {mockCreditHistory.map(c => (
+                              <tr key={c.id} className="border-b border-border last:border-0 hover:bg-muted/30 transition-colors">
+                                <td className="py-3 px-4 text-muted-foreground whitespace-nowrap">{c.date}</td>
+                                <td className="py-3 px-4 text-foreground font-medium">{c.description}</td>
+                                <td className="py-3 px-4">
+                                  <Badge variant={c.type === "Purchased" ? "default" : "secondary"} className="font-normal">
+                                    {c.type}
+                                  </Badge>
+                                </td>
+                                <td className={`py-3 px-4 text-right font-bold ${c.type === "Purchased" ? "text-success" : "text-destructive"}`}>
+                                  {c.type === "Purchased" ? "+" : "-"}{c.amount}
+                                </td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </div>
+                    </TabsContent>
+                  </div>
+                </Tabs>
+              </div>
+            </>
+          )}
         </DialogContent>
       </Dialog>
     </div>

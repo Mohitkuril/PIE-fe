@@ -14,7 +14,6 @@ import Login from "./pages/Login";
 import SuperAdminLayout from "./layout/SuperAdminLayout";
 import SuperAdminDashboard from "./pages/super-admin/Dashboard";
 import AdminsPage from "./pages/super-admin/Admins";
-import CompaniesPage from "./pages/super-admin/Companies";
 import SASubscriptions from "./common/pages/SubscriptionPlans";
 import AnalyticsPage from "./pages/super-admin/Analytics";
 import SASettings from "./pages/super-admin/Settings";
@@ -30,6 +29,7 @@ import ComparisonPage from "./pages/admin/Comparison";
 import CandidatesPage from "./pages/admin/Candidates";
 import AdminSettings from "./pages/admin/Settings";
 import TeamManagementPage from "./pages/admin/TeamManagement";
+import InvitationsPage from "./pages/admin/Invitations";
 import CreditManagementPage from "./pages/admin/CreditManagement";
 import UserDashboard from "./pages/user/Dashboard";
 import UserJobs from "./pages/user/Jobs";
@@ -63,7 +63,6 @@ const App = () => (
             }>
               <Route index element={<SuperAdminDashboard />} />
               <Route path="admins" element={<AdminsPage />} />
-              <Route path="companies" element={<CompaniesPage />} />
               <Route path="subscriptions" element={<SASubscriptions />} />
               <Route path="analytics" element={<AnalyticsPage />} />
               <Route path="settings" element={<SASettings />} />
@@ -82,6 +81,7 @@ const App = () => (
               <Route path="compare" element={<ComparisonPage />} />
               <Route path="candidates" element={<CandidatesPage />} />
               <Route path="team-management" element={<TeamManagementPage />} />
+              <Route path="invitations" element={<InvitationsPage />} />
               <Route
                 path="subscription"
                 element={<ProtectedRoute requiredRole="admin"><SASubscriptions /></ProtectedRoute>}

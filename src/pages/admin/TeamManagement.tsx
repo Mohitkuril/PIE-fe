@@ -4,7 +4,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
-import { PencilLine, Users, UserCheck, UserX, Wallet, MoreVertical } from "lucide-react";
+import { PencilLine, Users, UserCheck, UserX, Wallet, MoreVertical, Trash2 } from "lucide-react";
 import { ResponsiveContainer, AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip } from "recharts";
 import { Switch } from "@/components/ui/switch";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -58,6 +58,16 @@ export default function TeamManagementPage() {
       prev.map((member) => (member.id === id ? { ...member, credits: member.credits + value } : member)),
     );
     toast.success(`${value} credits assigned`);
+  };
+
+  const deleteUser = (id: string, name: string) => {
+    if (window.confirm(`Are you sure you want to delete ${name}?`)) {
+      setTeamUsers((prev) => prev.filter((member) => member.id !== id));
+      toast.success("User deleted successfully");
+      if (manageUserId === id) {
+        setManageUserId(null);
+      }
+    }
   };
 
   const selectedMember = teamUsers.find((member) => member.id === manageUserId) || null;
@@ -241,15 +251,23 @@ export default function TeamManagementPage() {
                         </div>
                       </div>
 
-                      <div className="flex flex-wrap gap-2">
+                      <div className="flex flex-wrap gap-2 pt-2 border-t border-border mt-4">
                         <Button
                           variant="outline"
                           disabled={selectedMember.blocked}
                           onClick={() => toggleWriteAccess(selectedMember.id)}
-                          className="gap-1.5"
+                          className="gap-1.5 flex-1 sm:flex-none"
                         >
                           <PencilLine className="h-3.5 w-3.5" />
                           {selectedMember.canWrite ? "Revoke Write Access" : "Give Write Access"}
+                        </Button>
+                        <Button
+                          variant="destructive"
+                          onClick={() => deleteUser(selectedMember.id, selectedMember.name)}
+                          className="gap-1.5 flex-1 sm:flex-none"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                          Delete User
                         </Button>
                       </div>
                     </div>
