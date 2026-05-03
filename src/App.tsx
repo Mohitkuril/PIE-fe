@@ -10,6 +10,7 @@ import { ProtectedRoute } from "@/components/ProtectedRoute";
 import Index from "./common/pages/Index";
 import NotFound from "./common/pages/NotFound";
 import Login from "./pages/Login";
+import Register from "./pages/Register";
 
 import SuperAdminLayout from "./layout/SuperAdminLayout";
 import SuperAdminDashboard from "./pages/super-admin/Dashboard";
@@ -42,7 +43,21 @@ import UserSettings from "./pages/user/Settings";
 import UserTeamManagement from "./pages/user/TeamManagement";
 import UserCreditManagement from "./pages/user/CreditManagement";
 
-const queryClient = new QueryClient();
+const queryClient = new QueryClient({
+  defaultOptions: {
+    queries: {
+      retry: (failureCount, error: any) => {
+        // Don't retry on authentication or permission errors
+        const msg = error?.message || "";
+        if (msg.includes("401") || msg.includes("403") || msg.includes("Unauthorized") || msg.includes("Forbidden")) {
+          return false;
+        }
+        return failureCount < 1; // Retry once for other types of errors
+      },
+      refetchOnWindowFocus: false,
+    },
+  },
+});
 
 const App = () => (
   <QueryClientProvider client={queryClient}>
@@ -54,6 +69,7 @@ const App = () => (
           <Routes>
             <Route path="/" element={<Index />} />
             <Route path="/login" element={<Login />} />
+            <Route path="/register" element={<Register />} />
             <Route path="/super-admin/login" element={<Navigate to="/login" replace />} />
             <Route path="/admin/login" element={<Navigate to="/login" replace />} />
 

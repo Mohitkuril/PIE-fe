@@ -1,19 +1,21 @@
-import React, { createContext, useContext, useState, ReactNode } from "react";
+import React, { createContext, useContext, useState, useEffect, ReactNode } from "react";
+import { api } from "@/api/auth";
 
 export type UserRole = "super_admin" | "admin" | "user";
 
 export interface UserPermissions {
-  canWrite: boolean;
-  canManageUsers: boolean;
-  canAssignCredits: boolean;
-  canManageSubscription: boolean;
+  canWrite?: boolean;
+  canManageUsers?: boolean;
+  canAssignCredits?: boolean;
+  canManageSubscription?: boolean;
 }
 
 export interface User {
-  id: string;
+  id: string | number;
   email: string;
   name: string;
   role: UserRole;
+  company_id?: string | number | null;
   company?: string;
   plan?: string;
   adminId?: string;
@@ -24,91 +26,107 @@ export interface User {
 
 interface AuthContextType {
   user: User | null;
-  login: (email: string, role: UserRole) => void;
+  login: (userData: any, accessToken: string, refreshToken: string) => void;
   logout: () => void;
   isAuthenticated: boolean;
+  isLoading: boolean;
 }
 
 const AuthContext = createContext<AuthContextType | null>(null);
 
-// Demo users
-export const DEMO_USERS = {
-  super_admin: {
-    id: "sa-001",
-    email: "superadmin@plutus.ai",
-    password: "Super@123",
-    name: "Plutus Super Admin",
-    role: "super_admin" as UserRole,
-  },
-  admin: {
-    id: "admin-001",
-    email: "admin@plutus.ai",
-    password: "Admin@123",
-    name: "Demo Admin",
-    role: "admin" as UserRole,
-    company: "TechCorp Inc.",
-    plan: "Professional",
-    creditBalance: 340,
-    permissions: {
-      canWrite: true,
-      canManageUsers: true,
-      canAssignCredits: true,
-      canManageSubscription: true,
-    },
-  },
-  user: {
-    id: "user-001",
-    email: "user@plutus.ai",
-    password: "User@123",
-    name: "Demo User",
-    role: "user" as UserRole,
-    company: "TechCorp Inc.",
-    plan: "Professional",
-    adminId: "admin-001",
-    isBlocked: false,
-    creditBalance: 80,
-    permissions: {
-      canWrite: true,
-      canManageUsers: false,
-      canAssignCredits: false,
-      canManageSubscription: false,
-    },
-  },
+export const DEFAULT_OTP = "987654"; // Kept just in case there are references, though we're using real API
+
+const mapRole = (apiRole: string): UserRole => {
+  if (!apiRole) return "admin";
+  const normalized = apiRole.toLowerCase().trim();
+  // Handle "Super Admin", "superadmin", "super_admin"
+  if (normalized.includes("super")) return "super_admin";
+  if (normalized === "user" || normalized === "recruiter_user") return "user";
+  return "admin";
 };
 
-export const DEFAULT_OTP = "987654";
-
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const [user, setUser] = useState<User | null>(() => {
-    const saved = localStorage.getItem("pie_user");
-    return saved ? JSON.parse(saved) : null;
-  });
+  const [user, setUser] = useState<User | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
 
-  const login = (email: string, role: UserRole) => {
-    const demoUser = DEMO_USERS[role];
-    const userData: User = {
-      id: demoUser.id,
-      email,
-      name: demoUser.name,
-      role,
-      company: (demoUser as any).company,
-      plan: (demoUser as any).plan,
-      adminId: (demoUser as any).adminId,
-      isBlocked: (demoUser as any).isBlocked,
-      creditBalance: (demoUser as any).creditBalance,
-      permissions: (demoUser as any).permissions,
+  useEffect(() => {
+    const initAuth = async () => {
+      const refreshToken = localStorage.getItem("pie_refresh_token");
+      
+      if (refreshToken) {
+        try {
+          // Proactively refresh the token on load to keep session alive
+          console.log("Auth Init - Proactively refreshing token...");
+          const refreshRes = await api.auth.refreshToken(refreshToken);
+          const newAccessToken = refreshRes?.data?.access_token || refreshRes?.access_token;
+          const newRefreshToken = refreshRes?.data?.refresh_token || refreshRes?.refresh_token;
+
+          if (newAccessToken) {
+            console.log("Auth Init - Refresh successful, setting tokens...");
+            localStorage.setItem("pie_access_token", newAccessToken);
+            if (newRefreshToken) {
+              localStorage.setItem("pie_refresh_token", newRefreshToken);
+            }
+            
+            // Now fetch the user with the fresh token
+            console.log("Auth Init - Fetching profile...");
+            const res = await api.auth.getMe();
+            console.log("Auth Init - Profile response:", res);
+            
+            if (res.data && res.data.user) {
+              const userData = res.data.user;
+              const mappedRole = mapRole(userData.role);
+              console.log("Auth Init - Mapping role:", userData.role, "->", mappedRole);
+              setUser({
+                ...userData,
+                role: mappedRole,
+              });
+              console.log("Auth Init - User state set!");
+            } else {
+              console.error("Auth Init - Profile fetch returned no user data", res.data);
+              logout();
+            }
+          } else {
+            console.warn("Auth Init - Refresh returned no token");
+            logout();
+          }
+        } catch (error) {
+          console.error("Auth Init - Session restoration failed:", error);
+          logout();
+        }
+      }
+      setIsLoading(false);
     };
-    setUser(userData);
-    localStorage.setItem("pie_user", JSON.stringify(userData));
+    
+    initAuth();
+  }, []);
+
+  const login = (userData: any, accessToken: string, refreshToken: string) => {
+    // Map the API role string to our frontend enum
+    const mappedRole = mapRole(userData.role);
+    
+    const formattedUser: User = {
+      ...userData,
+      role: mappedRole,
+    };
+
+    setUser(formattedUser);
+    localStorage.setItem("pie_access_token", accessToken);
+    if (refreshToken) {
+      localStorage.setItem("pie_refresh_token", refreshToken);
+    }
   };
 
   const logout = () => {
+    console.warn("Logout called. Trace:");
+    console.trace();
     setUser(null);
-    localStorage.removeItem("pie_user");
+    localStorage.removeItem("pie_access_token");
+    localStorage.removeItem("pie_refresh_token");
   };
 
   return (
-    <AuthContext.Provider value={{ user, login, logout, isAuthenticated: !!user }}>
+    <AuthContext.Provider value={{ user, login, logout, isAuthenticated: !!user, isLoading }}>
       {children}
     </AuthContext.Provider>
   );

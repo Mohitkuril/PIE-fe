@@ -1,12 +1,14 @@
-import { Globe, Bell, Lock, Settings as SettingsIcon, Save, Check } from "lucide-react";
+import { Globe, Bell, Lock, Settings as SettingsIcon, Save, Check, User } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 import { Switch } from "@/components/ui/switch";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { useAuth } from "@/contexts/AuthContext";
 
 export default function SettingsPage() {
+  const { user } = useAuth();
   const [platformName, setPlatformName] = useState("Plutus Intelligence Engine");
   const [notifications, setNotifications] = useState({ newAdmin: true, billing: true, security: true });
 
@@ -18,6 +20,33 @@ export default function SettingsPage() {
       </div>
 
       <div className="max-w-xl space-y-4">
+        <div className="p-5 rounded-lg bg-card border border-border">
+          <div className="flex items-center gap-2 mb-4">
+            <User className="h-4 w-4 text-primary" />
+            <h3 className="font-semibold text-foreground text-sm">Account Details</h3>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <Label className="text-xs mb-1 block text-muted-foreground">Name</Label>
+              <p className="text-sm font-medium">{user?.name || "-"}</p>
+            </div>
+            <div>
+              <Label className="text-xs mb-1 block text-muted-foreground">Email</Label>
+              <p className="text-sm font-medium">{user?.email || "-"}</p>
+            </div>
+            <div>
+              <Label className="text-xs mb-1 block text-muted-foreground">Role</Label>
+              <p className="text-sm font-medium capitalize">{user?.role?.replace("_", " ") || "-"}</p>
+            </div>
+            {user?.company_id && (
+              <div>
+                <Label className="text-xs mb-1 block text-muted-foreground">Company ID</Label>
+                <p className="text-sm font-medium">{user.company_id}</p>
+              </div>
+            )}
+          </div>
+        </div>
+
         <div className="p-5 rounded-lg bg-card border border-border">
           <div className="flex items-center gap-2 mb-4">
             <Globe className="h-4 w-4 text-primary" />

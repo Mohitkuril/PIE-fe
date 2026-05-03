@@ -1,73 +1,156 @@
-import { Users, Building2, CreditCard, TrendingUp, ArrowUpRight } from "lucide-react";
-
-const stats = [
-  { title: "Total Admins", value: "142", change: "+12%", up: true, icon: Users },
-  { title: "Active Companies", value: "38", change: "+8%", up: true, icon: Building2 },
-  { title: "Revenue (MRR)", value: "$24.5K", change: "+18%", up: true, icon: CreditCard },
-  { title: "CV Analyses", value: "12,840", change: "+24%", up: true, icon: TrendingUp },
-];
-
-const recentAdmins = [
-  { name: "Rajesh Kumar", company: "TechCorp", plan: "Enterprise", status: "Active" },
-  { name: "Sarah Chen", company: "InnovateLab", plan: "Professional", status: "Active" },
-  { name: "Mike Johnson", company: "DataFlow", plan: "Starter", status: "Trial" },
-  { name: "Priya Sharma", company: "CloudNine", plan: "Professional", status: "Active" },
-  { name: "Alex Williams", company: "StartupHub", plan: "Starter", status: "Expired" },
-];
+import { Users, Building2, CreditCard, TrendingUp, Shield, FileText, PlusCircle, MinusCircle, MessageSquare, Loader2 } from "lucide-react";
+import { useQuery } from "@tanstack/react-query";
+import { superAdminApi } from "@/api/superAdmin";
+import { 
+  BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, 
+  Cell, PieChart, Pie, Legend
+} from "recharts";
 
 export default function SuperAdminDashboard() {
+  const { data, isLoading, error } = useQuery({
+    queryKey: ["superAdminDashboard"],
+    queryFn: superAdminApi.getDashboard,
+  });
+
+  if (isLoading) {
+    return (
+      <div className="p-6 lg:p-8 flex items-center justify-center min-h-[60vh]">
+        <Loader2 className="h-8 w-8 animate-spin text-primary" />
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="p-6 lg:p-8 flex flex-col items-center justify-center min-h-[60vh]">
+        <p className="text-destructive font-medium">Failed to load dashboard data.</p>
+        <p className="text-sm text-muted-foreground mt-2">{(error as Error)?.message}</p>
+      </div>
+    );
+  }
+
+  const apiData = data?.data || {};
+
+  const stats = [
+    { title: "Total Admins", value: apiData.total_admins ?? "0", icon: Shield },
+    { title: "Total Users", value: apiData.total_users_count ?? "0", icon: Users },
+    { title: "CVs Analyzed", value: apiData.total_cv_analyzed ?? "0", icon: FileText },
+    { title: "Credits Added", value: apiData.total_credits_added ?? "0", icon: PlusCircle },
+    { title: "Credits Used", value: apiData.total_credits_used ?? "0", icon: MinusCircle },
+    { title: "Active Support Queries", value: apiData.active_support_queries ?? "0", icon: MessageSquare },
+  ];
+
+  const barData = [
+    { name: "Admins", value: apiData.total_admins || 0 },
+    { name: "Users", value: apiData.total_users_count || 0 },
+    { name: "CVs", value: apiData.total_cv_analyzed || 0 },
+  ];
+
+  const pieData = [
+    { name: "Credits Added", value: apiData.total_credits_added || 0, color: "#10b981" },
+    { name: "Credits Used", value: apiData.total_credits_used || 0, color: "#f43f5e" },
+  ];
+
+  const hasPieData = (apiData.total_credits_added || 0) > 0 || (apiData.total_credits_used || 0) > 0;
+
   return (
     <div className="p-6 lg:p-8 animate-fade-in">
-      <div className="mb-6">
+      <div className="mb-6 text-center lg:text-left">
         <h1 className="text-2xl font-bold text-foreground">Platform Overview</h1>
-        <p className="text-sm text-muted-foreground mt-0.5">Monitor and manage the PIE platform</p>
+        <p className="text-sm text-muted-foreground mt-0.5">Real-time platform metrics and analytics</p>
       </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 mb-6">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 mb-8">
         {stats.map((s) => (
-          <div key={s.title} className="p-4 rounded-lg bg-card border border-border hover:shadow-sm transition-all">
-            <div className="flex items-center justify-between mb-3">
-              <s.icon className="h-4 w-4 text-primary" />
-              <span className="flex items-center gap-1 text-xs font-medium text-success">
-                <ArrowUpRight className="h-3 w-3" />{s.change}
-              </span>
+          <div key={s.title} className="p-4 rounded-xl bg-card border border-border hover:border-primary/50 hover:shadow-md transition-all group flex items-center gap-4">
+            <div className="h-10 w-10 rounded-lg bg-primary/10 flex items-center justify-center shrink-0 group-hover:bg-primary/20 transition-colors">
+              <s.icon className="h-5 w-5 text-primary" />
             </div>
-            <p className="text-xl font-bold text-foreground">{s.value}</p>
-            <p className="text-xs text-muted-foreground mt-0.5">{s.title}</p>
+            <div className="min-w-0">
+              <p className="text-xl font-bold text-foreground truncate">{s.value}</p>
+              <p className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider truncate">{s.title}</p>
+            </div>
           </div>
         ))}
       </div>
 
-      <div className="rounded-lg bg-card border border-border">
-        <div className="p-4 border-b border-border">
-          <h2 className="font-semibold text-foreground text-sm">Recent Admins</h2>
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <div className="p-6 rounded-xl bg-card border border-border">
+          <h3 className="text-sm font-semibold text-foreground mb-6">Growth Comparison</h3>
+          <div className="h-64 w-full">
+            <ResponsiveContainer width="100%" height="100%">
+              <BarChart data={barData}>
+                <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="hsl(var(--border))" />
+                <XAxis 
+                  dataKey="name" 
+                  axisLine={false} 
+                  tickLine={false} 
+                  tick={{ fill: "hsl(var(--muted-foreground))", fontSize: 12 }}
+                />
+                <YAxis 
+                  axisLine={false} 
+                  tickLine={false} 
+                  tick={{ fill: "hsl(var(--muted-foreground))", fontSize: 12 }}
+                />
+                <Tooltip 
+                  cursor={{ fill: "hsl(var(--primary)/0.05)" }}
+                  contentStyle={{ 
+                    backgroundColor: "hsl(var(--card))", 
+                    borderColor: "hsl(var(--border))",
+                    borderRadius: "8px",
+                    fontSize: "12px"
+                  }}
+                />
+                <Bar dataKey="value" fill="hsl(var(--primary))" radius={[4, 4, 0, 0]} barSize={40} />
+              </BarChart>
+            </ResponsiveContainer>
+          </div>
         </div>
-        <div className="overflow-x-auto">
-          <table className="w-full">
-            <thead>
-              <tr className="border-b border-border">
-                <th className="text-left px-4 py-2.5 text-xs font-medium text-muted-foreground uppercase">Name</th>
-                <th className="text-left px-4 py-2.5 text-xs font-medium text-muted-foreground uppercase">Company</th>
-                <th className="text-left px-4 py-2.5 text-xs font-medium text-muted-foreground uppercase">Plan</th>
-                <th className="text-left px-4 py-2.5 text-xs font-medium text-muted-foreground uppercase">Status</th>
-              </tr>
-            </thead>
-            <tbody>
-              {recentAdmins.map((a, i) => (
-                <tr key={i} className="border-b border-border last:border-0 hover:bg-muted/50 transition-colors">
-                  <td className="px-4 py-3 text-sm font-medium text-foreground">{a.name}</td>
-                  <td className="px-4 py-3 text-sm text-muted-foreground">{a.company}</td>
-                  <td className="px-4 py-3 text-sm text-muted-foreground">{a.plan}</td>
-                  <td className="px-4 py-3">
-                    <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium
-                      ${a.status === "Active" ? "bg-success/10 text-success" : a.status === "Trial" ? "bg-warning/10 text-warning" : "bg-destructive/10 text-destructive"}`}>
-                      {a.status}
-                    </span>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+
+        <div className="p-6 rounded-xl bg-card border border-border">
+          <h3 className="text-sm font-semibold text-foreground mb-6">Credit Utilization</h3>
+          <div className="h-64 w-full flex items-center justify-center">
+            {hasPieData ? (
+              <ResponsiveContainer width="100%" height="100%">
+                <PieChart>
+                  <Pie
+                    data={pieData}
+                    cx="50%"
+                    cy="50%"
+                    innerRadius={60}
+                    outerRadius={80}
+                    paddingAngle={5}
+                    dataKey="value"
+                  >
+                    {pieData.map((entry, index) => (
+                      <Cell key={`cell-${index}`} fill={entry.color} />
+                    ))}
+                  </Pie>
+                  <Tooltip 
+                    contentStyle={{ 
+                      backgroundColor: "hsl(var(--card))", 
+                      borderColor: "hsl(var(--border))",
+                      borderRadius: "8px",
+                      fontSize: "12px"
+                    }}
+                  />
+                  <Legend 
+                    verticalAlign="bottom" 
+                    height={36} 
+                    iconType="circle"
+                    formatter={(value) => <span className="text-xs text-muted-foreground">{value}</span>}
+                  />
+                </PieChart>
+              </ResponsiveContainer>
+            ) : (
+              <div className="text-center py-12">
+                <div className="h-12 w-12 rounded-full bg-muted flex items-center justify-center mx-auto mb-3">
+                  <CreditCard className="h-6 w-6 text-muted-foreground" />
+                </div>
+                <p className="text-sm text-muted-foreground">No credit data available</p>
+              </div>
+            )}
+          </div>
         </div>
       </div>
     </div>

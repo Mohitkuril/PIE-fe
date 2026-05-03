@@ -1,81 +1,63 @@
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { ArrowLeft, Brain, Loader2 } from "lucide-react";
+import { ArrowLeft, Brain, Loader2, Eye, EyeOff } from "lucide-react";
 import { toast } from "sonner";
-import { useAuth, DEMO_USERS, DEFAULT_OTP, UserRole } from "@/contexts/AuthContext";
+import { useAuth, UserRole } from "@/contexts/AuthContext";
 import { OTPInput } from "@/components/OTPInput";
-import { DemoCredentials } from "@/components/DemoCredentials";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { api } from "@/api/auth";
 
 type Step = "login" | "otp";
 
-const credentialsList = Object.values(DEMO_USERS);
 
-function getHomePath(role: UserRole) {
-  if (role === "super_admin") return "/super-admin";
-  if (role === "user") return "/user";
-  return "/admin";
-}
 
 export default function Login() {
   const [step, setStep] = useState<Step>("login");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
-  const [matchedRole, setMatchedRole] = useState<UserRole | null>(null);
   const { login } = useAuth();
   const navigate = useNavigate();
 
-  const matchedDemo = useMemo(
-    () => credentialsList.find((d) => d.email === email) ?? credentialsList[0],
-    [email],
-  );
-
-  const handleLogin = (e: React.FormEvent) => {
+  const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
-    const matched = credentialsList.find((d) => d.email === email && d.password === password);
-
-    if (!matched) {
-      toast.error("Invalid credentials. Use demo credentials below.");
-      return;
-    }
-
-    if ((matched as any).isBlocked) {
-      toast.error("Your account is blocked. Contact your admin.");
-      return;
-    }
-
-    setMatchedRole(matched.role);
     setLoading(true);
-    setTimeout(() => {
-      setLoading(false);
+    try {
+      await api.auth.login({ email, password });
       setStep("otp");
       toast.info("OTP sent to your device");
-    }, 600);
-  };
-
-  const handleOTP = (otp: string) => {
-    if (otp !== DEFAULT_OTP) {
-      toast.error("Invalid OTP. Default OTP is 987654");
-      return;
+    } catch (error: any) {
+      toast.error(error.message || "Invalid credentials");
+    } finally {
+      setLoading(false);
     }
-
-    if (!matchedRole) return;
-
-    setLoading(true);
-    setTimeout(() => {
-      login(email, matchedRole);
-      navigate(getHomePath(matchedRole));
-      toast.success("Welcome back!");
-    }, 400);
   };
 
-  const autoFill = () => {
-    setEmail(matchedDemo.email);
-    setPassword(matchedDemo.password);
-    toast.success("Credentials filled");
+  const handleOTP = async (otp: string) => {
+    setLoading(true);
+    try {
+      const response = await api.auth.verifyOTP({ email, otp });
+      const { access_token, refresh_token, user } = response.data;
+      
+      login(user, access_token, refresh_token);
+      
+      const rawRole = user?.role?.toLowerCase() || "";
+      const targetPath = rawRole.includes("super") 
+        ? "/super-admin" 
+        : rawRole === "user" 
+          ? "/user" 
+          : "/admin";
+          
+      navigate(targetPath);
+      toast.success("Welcome back!");
+    } catch (error: any) {
+      toast.error(error.message || "Invalid OTP");
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
@@ -95,9 +77,11 @@ export default function Login() {
               <Brain className="h-6 w-6 text-primary-foreground" />
             </div>
           </div>
-          <h1 className="text-xl font-bold text-center mb-0.5">Role Based Login</h1>
+          <h1 className="text-xl font-bold text-center mb-0.5">
+            {step === "login" ? "Login" : "Verify Otp..."}
+          </h1>
           <p className="text-muted-foreground text-center text-xs mb-6">
-            {step === "login" ? "Sign in to continue as super admin, admin, or user" : "Enter the 6-digit OTP"}
+            {step === "login" ? "Sign in to your account" : "Enter the 6-digit OTP"}
           </p>
 
           {step === "login" ? (
@@ -108,19 +92,29 @@ export default function Login() {
                   type="email"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  placeholder="admin@plutus.ai"
+                  placeholder="Enter your email"
                   required
                 />
               </div>
               <div>
                 <Label className="text-xs mb-1 block">Password</Label>
-                <Input
-                  type="password"
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  placeholder="••••••••"
-                  required
-                />
+                <div className="relative">
+                  <Input
+                    type={showPassword ? "text" : "password"}
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    placeholder="••••••••"
+                    required
+                    className="pr-10"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword(!showPassword)}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+                  >
+                    {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                  </button>
+                </div>
               </div>
               <Button type="submit" disabled={loading} className="w-full gap-2">
                 {loading && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
@@ -139,19 +133,17 @@ export default function Login() {
             </div>
           )}
         </div>
-
-        <div className="mt-4">
-          <DemoCredentials
-            email={matchedDemo.email}
-            password={matchedDemo.password}
-            onFill={autoFill}
-            allCredentials={credentialsList.map((item) => ({
-              role: item.role.replace("_", " "),
-              email: item.email,
-              password: item.password,
-            }))}
-          />
-        </div>
+        
+        {step === "login" && (
+          <div className="mt-6 text-center">
+            <button
+              onClick={() => navigate("/register")}
+              className="text-xs text-muted-foreground hover:text-foreground transition-colors"
+            >
+              Don't have an admin account? Register
+            </button>
+          </div>
+        )}
       </div>
     </div>
   );

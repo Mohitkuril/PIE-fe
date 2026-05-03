@@ -1,5 +1,7 @@
-import { BarChart3, TrendingUp, Users, CreditCard } from "lucide-react";
+import { BarChart3, TrendingUp, Users, CreditCard, Loader2 } from "lucide-react";
 import { ResponsiveContainer, AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, BarChart, Bar } from "recharts";
+import { useQuery } from "@tanstack/react-query";
+import { superAdminApi } from "@/api/superAdmin";
 
 const revenueData = [
   { month: "Sep", value: 18200 }, { month: "Oct", value: 19800 }, { month: "Nov", value: 21400 },
@@ -22,6 +24,40 @@ const performanceData = [
 ];
 
 export default function AnalyticsPage() {
+  const { data, isLoading, isError, error } = useQuery({
+    queryKey: ["super-admin-analytics"],
+    queryFn: () => superAdminApi.getAnalytics(),
+  });
+
+  if (isLoading) {
+    return (
+      <div className="h-[80vh] w-full flex flex-col items-center justify-center gap-3">
+        <Loader2 className="h-8 w-8 animate-spin text-primary" />
+        <p className="text-sm text-muted-foreground font-medium animate-pulse">Loading analytics data...</p>
+      </div>
+    );
+  }
+
+  if (isError) {
+    return (
+      <div className="h-[80vh] w-full flex flex-col items-center justify-center gap-4">
+        <div className="p-4 rounded-full bg-destructive/10 text-destructive">
+          <TrendingUp className="h-8 w-8" />
+        </div>
+        <div className="text-center">
+          <h3 className="text-lg font-bold">Failed to load analytics</h3>
+          <p className="text-sm text-muted-foreground">{(error as any)?.message}</p>
+        </div>
+      </div>
+    );
+  }
+
+  // Fallback to mock data if API response doesn't match expected structure yet
+  const apiData = data?.data || {};
+  const currentRevenueData = apiData.revenue_data || revenueData;
+  const currentUsersData = apiData.users_growth || usersData;
+  const currentAnalysesData = apiData.analyses_trend || analysesData;
+  const currentPerformanceData = apiData.performance || performanceData;
   return (
     <div className="p-6 lg:p-8 animate-fade-in">
       <div className="mb-6">
@@ -36,7 +72,7 @@ export default function AnalyticsPage() {
             <h3 className="font-semibold text-foreground text-sm">Monthly Revenue</h3>
           </div>
           <ResponsiveContainer width="100%" height={200}>
-            <AreaChart data={revenueData}>
+            <AreaChart data={currentRevenueData}>
               <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
               <XAxis dataKey="month" tick={{ fill: "hsl(var(--muted-foreground))", fontSize: 11 }} axisLine={false} tickLine={false} />
               <YAxis tick={{ fill: "hsl(var(--muted-foreground))", fontSize: 11 }} axisLine={false} tickLine={false} tickFormatter={v => `$${(v / 1000).toFixed(0)}k`} />
@@ -52,7 +88,7 @@ export default function AnalyticsPage() {
             <h3 className="font-semibold text-foreground text-sm">User Growth</h3>
           </div>
           <ResponsiveContainer width="100%" height={200}>
-            <AreaChart data={usersData}>
+            <AreaChart data={currentUsersData}>
               <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
               <XAxis dataKey="month" tick={{ fill: "hsl(var(--muted-foreground))", fontSize: 11 }} axisLine={false} tickLine={false} />
               <YAxis tick={{ fill: "hsl(var(--muted-foreground))", fontSize: 11 }} axisLine={false} tickLine={false} />
@@ -68,7 +104,7 @@ export default function AnalyticsPage() {
             <h3 className="font-semibold text-foreground text-sm">CV Analyses Trend</h3>
           </div>
           <ResponsiveContainer width="100%" height={200}>
-            <BarChart data={analysesData}>
+            <BarChart data={currentAnalysesData}>
               <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
               <XAxis dataKey="month" tick={{ fill: "hsl(var(--muted-foreground))", fontSize: 11 }} axisLine={false} tickLine={false} />
               <YAxis tick={{ fill: "hsl(var(--muted-foreground))", fontSize: 11 }} axisLine={false} tickLine={false} />
@@ -84,7 +120,7 @@ export default function AnalyticsPage() {
             <h3 className="font-semibold text-foreground text-sm">Platform Performance</h3>
           </div>
           <div className="space-y-4 mt-2">
-            {performanceData.map(p => (
+            {currentPerformanceData.map((p: any) => (
               <div key={p.metric}>
                 <div className="flex justify-between text-xs mb-1">
                   <span className="text-muted-foreground">{p.metric}</span>

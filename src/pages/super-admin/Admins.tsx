@@ -1,5 +1,7 @@
-import { Search, Plus, MoreVertical, X, Trash2, Eye, Calendar, CreditCard, Activity, Mail } from "lucide-react";
-import { useState } from "react";
+import { Search, Plus, MoreVertical, X, Trash2, Eye, Calendar, CreditCard, Activity, Mail, ChevronLeft, ChevronRight, Loader2, Settings, PlusCircle, Shield } from "lucide-react";
+import { useState, useMemo } from "react";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { superAdminApi } from "@/api/superAdmin";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { toast } from "sonner";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
@@ -34,7 +36,9 @@ const mockCreditHistory = [
 ];
 
 export default function AdminsPage() {
-  const [admins, setAdmins] = useState(initialAdmins);
+  const queryClient = useQueryClient();
+  const [page, setPage] = useState(1);
+  const [pageSize] = useState(20);
   const [search, setSearch] = useState("");
   const [showAdd, setShowAdd] = useState(false);
   const [newAdmin, setNewAdmin] = useState({ name: "", email: "", company: "" });
@@ -42,11 +46,76 @@ export default function AdminsPage() {
   const [selectedAdmin, setSelectedAdmin] = useState<any>(null);
   const [showDetails, setShowDetails] = useState(false);
 
-  const filtered = admins.filter(a =>
-    a.name.toLowerCase().includes(search.toLowerCase()) ||
-    a.email.toLowerCase().includes(search.toLowerCase()) ||
-    a.company.toLowerCase().includes(search.toLowerCase())
-  );
+  const [showEdit, setShowEdit] = useState(false);
+  const [editForm, setEditForm] = useState({ name: "", is_active: true, is_blocked: false });
+
+  const [showCredits, setShowCredits] = useState(false);
+  const [creditForm, setCreditForm] = useState({ amount: 0, notes: "" });
+
+  const { data, isLoading, isError, error } = useQuery({
+    queryKey: ["super-admin-admins", page, pageSize],
+    queryFn: () => superAdminApi.getAdmins(page, pageSize),
+  });
+
+  const updateMutation = useMutation({
+    mutationFn: ({ id, data }: { id: number; data: any }) => superAdminApi.updateCompany(id, data),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["super-admin-admins"] });
+      toast.success("Admin updated successfully");
+      setShowEdit(false);
+    },
+    onError: (err: any) => toast.error(err.message || "Failed to update admin"),
+  });
+
+  const creditMutation = useMutation({
+    mutationFn: ({ id, data }: { id: number; data: any }) => superAdminApi.assignCredits(id, data),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["super-admin-admins"] });
+      toast.success("Credits assigned successfully");
+      setShowCredits(false);
+      setCreditForm({ amount: 0, notes: "" });
+    },
+    onError: (err: any) => toast.error(err.message || "Failed to assign credits"),
+  });
+
+  const { data: teamData, isLoading: isLoadingTeam } = useQuery({
+    queryKey: ["company-users", selectedAdmin?.id],
+    queryFn: () => superAdminApi.getCompanyUsers(selectedAdmin?.id),
+    enabled: !!selectedAdmin?.id && showDetails,
+  });
+
+  const teamUsers = teamData?.data?.items || [];
+
+  const blockMutation = useMutation({
+    mutationFn: (id: number) => superAdminApi.blockCompany(id),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["super-admin-admins"] });
+      toast.success("Admin blocked successfully");
+    },
+    onError: (err: any) => toast.error(err.message || "Failed to block admin"),
+  });
+
+  const unblockMutation = useMutation({
+    mutationFn: (id: number) => superAdminApi.unblockCompany(id),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["super-admin-admins"] });
+      toast.success("Admin unblocked successfully");
+    },
+    onError: (err: any) => toast.error(err.message || "Failed to unblock admin"),
+  });
+
+  const adminList = data?.data?.items || [];
+  const totalCount = data?.data?.total || 0;
+  const totalPages = Math.ceil(totalCount / pageSize);
+
+  const filtered = useMemo(() => {
+    if (!search) return adminList;
+    return adminList.filter((a: any) =>
+      (a.admin_name || "").toLowerCase().includes(search.toLowerCase()) ||
+      (a.email || "").toLowerCase().includes(search.toLowerCase()) ||
+      (a.name || "").toLowerCase().includes(search.toLowerCase())
+    );
+  }, [adminList, search]);
 
   const handleAdd = () => {
     if (!newAdmin.name || !newAdmin.email) { toast.error("Fill required fields"); return; }
@@ -97,45 +166,228 @@ export default function AdminsPage() {
             <tr className="border-b border-border bg-secondary/30">
               <th className="text-left px-4 py-3 text-[11px] font-semibold text-muted-foreground uppercase">Admin</th>
               <th className="text-left px-4 py-3 text-[11px] font-semibold text-muted-foreground uppercase">Company</th>
-              <th className="text-left px-4 py-3 text-[11px] font-semibold text-muted-foreground uppercase">Plan</th>
-              <th className="text-left px-4 py-3 text-[11px] font-semibold text-muted-foreground uppercase">Analyses</th>
+              <th className="text-left px-4 py-3 text-[11px] font-semibold text-muted-foreground uppercase">Industry</th>
+              <th className="text-left px-4 py-3 text-[11px] font-semibold text-muted-foreground uppercase">Credits</th>
               <th className="text-left px-4 py-3 text-[11px] font-semibold text-muted-foreground uppercase">Status</th>
               <th className="px-4 py-3" />
             </tr>
           </thead>
           <tbody>
-            {filtered.map((a) => (
-              <tr key={a.id} className="border-b border-border last:border-0 hover:bg-muted/50 transition-colors group">
-                <td className="px-4 py-3 cursor-pointer" onClick={() => openDetails(a)}>
-                  <p className="text-sm font-medium text-foreground group-hover:text-primary transition-colors">{a.name}</p>
-                  <p className="text-xs text-muted-foreground">{a.email}</p>
-                </td>
-                <td className="px-4 py-3 text-sm text-muted-foreground">{a.company}</td>
-                <td className="px-4 py-3 text-sm text-muted-foreground">{a.plan}</td>
-                <td className="px-4 py-3 text-sm text-foreground font-medium">{a.analyses}</td>
-                <td className="px-4 py-3">
-                  <Badge variant={a.status === "Active" ? "success" : a.status === "Trial" ? "warning" : "destructive"}>
-                    {a.status}
-                  </Badge>
-                </td>
-                <td className="px-4 py-3 text-right">
-                  <DropdownMenu>
-                    <DropdownMenuTrigger asChild>
-                      <button className="p-1.5 rounded-md hover:bg-secondary text-muted-foreground transition-colors"><MoreVertical className="h-4 w-4" /></button>
-                    </DropdownMenuTrigger>
-                    <DropdownMenuContent align="end">
-                      <DropdownMenuItem onClick={() => openDetails(a)} className="text-sm cursor-pointer"><Eye className="h-4 w-4 mr-2" /> View Details</DropdownMenuItem>
-                      <DropdownMenuItem onClick={() => toggleStatus(a.id)} className="text-sm cursor-pointer"><Activity className="h-4 w-4 mr-2" /> Toggle Status</DropdownMenuItem>
-                      <DropdownMenuItem onClick={() => handleDelete(a.id)} className="text-sm text-destructive cursor-pointer"><Trash2 className="h-4 w-4 mr-2" /> Remove Admin</DropdownMenuItem>
-                    </DropdownMenuContent>
-                  </DropdownMenu>
+            {isLoading ? (
+              <tr>
+                <td colSpan={6} className="py-12 text-center">
+                  <div className="flex flex-col items-center gap-2">
+                    <Loader2 className="h-6 w-6 animate-spin text-primary" />
+                    <p className="text-xs text-muted-foreground font-medium">Fetching admins...</p>
+                  </div>
                 </td>
               </tr>
-            ))}
+            ) : isError ? (
+              <tr>
+                <td colSpan={6} className="py-12 text-center">
+                  <p className="text-sm text-destructive font-medium">Failed to load admins</p>
+                  <p className="text-xs text-muted-foreground">{(error as any)?.message}</p>
+                </td>
+              </tr>
+            ) : filtered.length === 0 ? (
+              <tr>
+                <td colSpan={6} className="py-12 text-center text-sm text-muted-foreground">No admins found</td>
+              </tr>
+            ) : (
+              filtered.map((a: any) => (
+                <tr key={a.id} className="border-b border-border last:border-0 hover:bg-muted/50 transition-colors group">
+                  <td className="px-4 py-3 cursor-pointer" onClick={() => openDetails(a)}>
+                    <p className="text-sm font-medium text-foreground group-hover:text-primary transition-colors">{a.admin_name || "Unknown"}</p>
+                    <p className="text-xs text-muted-foreground">{a.email}</p>
+                  </td>
+                  <td className="px-4 py-3 text-sm text-muted-foreground">{a.name || "-"}</td>
+                  <td className="px-4 py-3 text-sm text-muted-foreground">{a.industry || "N/A"}</td>
+                  <td className="px-4 py-3 text-sm text-foreground font-medium">{a.remaining_credits ?? 0}</td>
+                  <td className="px-4 py-3">
+                    <Badge variant={(a.status || "").toLowerCase() === "active" ? "success" : (a.status || "").toLowerCase() === "trial" ? "warning" : "destructive"}>
+                      {a.status || "Unknown"}
+                    </Badge>
+                  </td>
+                  <td className="px-4 py-3 text-right">
+                    <DropdownMenu>
+                      <DropdownMenuTrigger asChild>
+                        <button className="p-1.5 rounded-md hover:bg-secondary text-muted-foreground transition-colors"><MoreVertical className="h-4 w-4" /></button>
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent align="end">
+                        <DropdownMenuItem onClick={() => openDetails(a)} className="text-sm cursor-pointer"><Eye className="h-4 w-4 mr-2" /> View Details</DropdownMenuItem>
+                        <DropdownMenuItem 
+                          onClick={() => {
+                            setSelectedAdmin(a);
+                            setEditForm({ name: a.name || "", is_active: a.is_active, is_blocked: a.is_blocked });
+                            setShowEdit(true);
+                          }} 
+                          className="text-sm cursor-pointer"
+                        >
+                          <Settings className="h-4 w-4 mr-2" /> Edit Admin
+                        </DropdownMenuItem>
+                        <DropdownMenuItem 
+                          onClick={() => {
+                            setSelectedAdmin(a);
+                            setShowCredits(true);
+                          }} 
+                          className="text-sm cursor-pointer"
+                        >
+                          <PlusCircle className="h-4 w-4 mr-2" /> Assign Credits
+                        </DropdownMenuItem>
+                        <DropdownMenuItem 
+                          onClick={() => {
+                            if (a.is_blocked) {
+                              unblockMutation.mutate(a.id);
+                            } else {
+                              blockMutation.mutate(a.id);
+                            }
+                          }} 
+                          className={`text-sm cursor-pointer ${a.is_blocked ? "text-success" : "text-warning"}`}
+                        >
+                          {a.is_blocked ? <Activity className="h-4 w-4 mr-2" /> : <Shield className="h-4 w-4 mr-2" />}
+                          {a.is_blocked ? "Unblock Admin" : "Block Admin"}
+                        </DropdownMenuItem>
+                        <DropdownMenuItem onClick={() => handleDelete(a.id)} className="text-sm text-destructive cursor-pointer"><Trash2 className="h-4 w-4 mr-2" /> Remove Admin</DropdownMenuItem>
+                      </DropdownMenuContent>
+                    </DropdownMenu>
+                  </td>
+                </tr>
+              ))
+            )}
           </tbody>
         </table>
-        {filtered.length === 0 && <div className="text-center py-12 text-sm text-muted-foreground">No admins found</div>}
+        
+        {!isLoading && !isError && totalCount > 0 && (
+          <div className="px-4 py-3 border-t border-border bg-secondary/10 flex items-center justify-between">
+            <p className="text-xs text-muted-foreground">
+              Showing <span className="font-medium text-foreground">{Math.min(filtered.length, pageSize)}</span> of <span className="font-medium text-foreground">{totalCount}</span> admins
+            </p>
+            <div className="flex items-center gap-2">
+              <Button 
+                variant="outline" 
+                size="icon" 
+                className="h-8 w-8" 
+                onClick={() => setPage(p => Math.max(1, p - 1))}
+                disabled={page === 1}
+              >
+                <ChevronLeft className="h-4 w-4" />
+              </Button>
+              <div className="flex items-center gap-1">
+                {Array.from({ length: Math.min(5, totalPages) }, (_, i) => {
+                  const pageNum = i + 1;
+                  return (
+                    <Button 
+                      key={pageNum}
+                      variant={page === pageNum ? "default" : "outline"}
+                      size="sm"
+                      className="h-8 w-8 text-xs p-0"
+                      onClick={() => setPage(pageNum)}
+                    >
+                      {pageNum}
+                    </Button>
+                  );
+                })}
+                {totalPages > 5 && <span className="text-muted-foreground px-1">...</span>}
+              </div>
+              <Button 
+                variant="outline" 
+                size="icon" 
+                className="h-8 w-8" 
+                onClick={() => setPage(p => Math.min(totalPages, p + 1))}
+                disabled={page === totalPages || totalPages === 0}
+              >
+                <ChevronRight className="h-4 w-4" />
+              </Button>
+            </div>
+          </div>
+        )}
       </div>
+
+      <Dialog open={showEdit} onOpenChange={setShowEdit}>
+        <DialogContent>
+          <DialogHeader><DialogTitle>Edit Admin / Company</DialogTitle></DialogHeader>
+          <div className="space-y-4 mt-2">
+            <div>
+              <Label className="text-sm mb-1.5 block">Company Name</Label>
+              <Input value={editForm.name} onChange={e => setEditForm(p => ({ ...p, name: e.target.value }))} />
+            </div>
+            <div className="flex items-center justify-between p-3 border border-border rounded-lg">
+              <div>
+                <p className="text-sm font-medium">Account Status</p>
+                <p className="text-xs text-muted-foreground">Is this company active?</p>
+              </div>
+              <input 
+                type="checkbox" 
+                checked={editForm.is_active} 
+                onChange={e => setEditForm(p => ({ ...p, is_active: e.target.checked }))} 
+                className="h-4 w-4 accent-primary"
+              />
+            </div>
+            <div className="flex items-center justify-between p-3 border border-border rounded-lg">
+              <div>
+                <p className="text-sm font-medium">Blocked Status</p>
+                <p className="text-xs text-muted-foreground">{editForm.is_blocked ? "Account is currently blocked" : "Account is active"}</p>
+              </div>
+              <Button 
+                variant="outline" 
+                size="sm" 
+                onClick={() => {
+                  if (editForm.is_blocked) {
+                    unblockMutation.mutate(selectedAdmin.id, {
+                      onSuccess: () => setEditForm(p => ({ ...p, is_blocked: false }))
+                    });
+                  } else {
+                    blockMutation.mutate(selectedAdmin.id, {
+                      onSuccess: () => setEditForm(p => ({ ...p, is_blocked: true }))
+                    });
+                  }
+                }}
+                disabled={blockMutation.isPending || unblockMutation.isPending}
+              >
+                {editForm.is_blocked ? "Unblock Now" : "Block Now"}
+              </Button>
+            </div>
+            <Button 
+              onClick={() => updateMutation.mutate({ id: selectedAdmin.id, data: editForm })} 
+              disabled={updateMutation.isPending}
+              className="w-full mt-2"
+            >
+              {updateMutation.isPending ? "Updating..." : "Save Changes"}
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={showCredits} onOpenChange={setShowCredits}>
+        <DialogContent>
+          <DialogHeader><DialogTitle>Assign Credits</DialogTitle></DialogHeader>
+          <div className="space-y-4 mt-2">
+            <div>
+              <Label className="text-sm mb-1.5 block">Amount</Label>
+              <Input 
+                type="number" 
+                value={creditForm.amount} 
+                onChange={e => setCreditForm(p => ({ ...p, amount: parseInt(e.target.value) || 0 }))} 
+              />
+            </div>
+            <div>
+              <Label className="text-sm mb-1.5 block">Notes</Label>
+              <Input 
+                value={creditForm.notes} 
+                onChange={e => setCreditForm(p => ({ ...p, notes: e.target.value }))} 
+                placeholder="Reason for assignment..."
+              />
+            </div>
+            <Button 
+              onClick={() => creditMutation.mutate({ id: selectedAdmin.id, data: creditForm })} 
+              disabled={creditMutation.isPending}
+              className="w-full mt-2"
+            >
+              {creditMutation.isPending ? "Assigning..." : "Assign Credits"}
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
 
       <Dialog open={showAdd} onOpenChange={setShowAdd}>
         <DialogContent>
@@ -220,7 +472,7 @@ export default function AdminsPage() {
                   <div className="px-6 pt-4 border-b border-border sticky top-0 bg-background z-10">
                     <TabsList className="w-full justify-start rounded-none h-auto p-0 bg-transparent">
                       <TabsTrigger value="users" className="rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent px-4 py-3 font-medium">
-                        Team Users ({mockUsers.length})
+                        Team Users ({teamUsers.length})
                       </TabsTrigger>
                       <TabsTrigger value="credits" className="rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent px-4 py-3 font-medium">
                         Credit History
@@ -236,26 +488,37 @@ export default function AdminsPage() {
                             <tr>
                               <th className="text-left py-3 px-4 text-xs font-medium text-muted-foreground uppercase tracking-wider">User Name</th>
                               <th className="text-left py-3 px-4 text-xs font-medium text-muted-foreground uppercase tracking-wider">Role</th>
-                              <th className="text-left py-3 px-4 text-xs font-medium text-muted-foreground uppercase tracking-wider">Analyses</th>
                               <th className="text-left py-3 px-4 text-xs font-medium text-muted-foreground uppercase tracking-wider">Status</th>
                             </tr>
                           </thead>
                           <tbody>
-                            {mockUsers.map(u => (
-                              <tr key={u.id} className="border-b border-border last:border-0 hover:bg-muted/30 transition-colors">
-                                <td className="py-3 px-4">
-                                  <p className="font-medium text-foreground">{u.name}</p>
-                                  <p className="text-xs text-muted-foreground mt-0.5">{u.email}</p>
-                                </td>
-                                <td className="py-3 px-4 text-muted-foreground">{u.role}</td>
-                                <td className="py-3 px-4 font-medium text-foreground">{u.analyses}</td>
-                                <td className="py-3 px-4">
-                                  <Badge variant={u.status === "Active" ? "secondary" : "outline"} className="font-normal">
-                                    {u.status}
-                                  </Badge>
+                            {isLoadingTeam ? (
+                              <tr>
+                                <td colSpan={3} className="py-8 text-center text-muted-foreground">
+                                  <Loader2 className="h-5 w-5 animate-spin mx-auto mb-2" />
+                                  Loading team users...
                                 </td>
                               </tr>
-                            ))}
+                            ) : teamUsers.length === 0 ? (
+                              <tr>
+                                <td colSpan={3} className="py-8 text-center text-muted-foreground">No users found for this company</td>
+                              </tr>
+                            ) : (
+                              teamUsers.map((u: any) => (
+                                <tr key={u.id} className="border-b border-border last:border-0 hover:bg-muted/30 transition-colors">
+                                  <td className="py-3 px-4">
+                                    <p className="font-medium text-foreground">{u.name || u.admin_name || "N/A"}</p>
+                                    <p className="text-xs text-muted-foreground mt-0.5">{u.email}</p>
+                                  </td>
+                                  <td className="py-3 px-4 text-muted-foreground">{u.role || "User"}</td>
+                                  <td className="py-3 px-4">
+                                    <Badge variant={(u.status || "").toLowerCase() === "active" ? "secondary" : "outline"} className="font-normal">
+                                      {u.status || "Unknown"}
+                                    </Badge>
+                                  </td>
+                                </tr>
+                              ))
+                            )}
                           </tbody>
                         </table>
                       </div>
