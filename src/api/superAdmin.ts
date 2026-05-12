@@ -11,13 +11,14 @@ export const superAdminApi = {
     }
     return json;
   },
-  getAdmins: async (page: number = 1, pageSize: number = 20) => {
-    const response = await fetchWithAuth(`${BASE_URL}/super-admin/admins?page=${page}&page_size=${pageSize}`, {
+  getAdmins: async (page: number = 1, pageSize: number = 20, search?: string) => {
+    const searchParam = search ? `&search=${encodeURIComponent(search)}` : "";
+    const response = await fetchWithAuth(`${BASE_URL}/super-admin/companies?page=${page}&page_size=${pageSize}${searchParam}`, {
       method: "GET",
     });
     const json = await response.json().catch(() => null);
     if (!response.ok || (json && json.success === false)) {
-      throw new Error(json?.message || `Failed to fetch admins (${response.status})`);
+      throw new Error(json?.message || `Failed to fetch companies (${response.status})`);
     }
     return json;
   },
@@ -82,6 +83,50 @@ export const superAdminApi = {
     const json = await response.json().catch(() => null);
     if (!response.ok || (json && json.success === false)) {
       throw new Error(json?.message || `Failed to fetch analytics (${response.status})`);
+    }
+    return json;
+  },
+  getSubscriptions: async () => {
+    const response = await fetchWithAuth(`${BASE_URL}/subscriptions/`, {
+      method: "GET",
+    });
+    const json = await response.json().catch(() => null);
+    if (!response.ok || (json && json.success === false)) {
+      throw new Error(json?.message || `Failed to fetch subscriptions (${response.status})`);
+    }
+    return json;
+  },
+  createSubscription: async (data: { name: string; price: number; description: string; features: string[]; is_popular: boolean }) => {
+    const response = await fetchWithAuth(`${BASE_URL}/subscriptions/`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(data),
+    });
+    const json = await response.json().catch(() => null);
+    if (!response.ok || (json && json.success === false)) {
+      throw new Error(json?.message || `Failed to create subscription (${response.status})`);
+    }
+    return json;
+  },
+  updateSubscription: async (id: number, data: { name: string; price: number; description: string; features: string[]; is_popular: boolean }) => {
+    const response = await fetchWithAuth(`${BASE_URL}/subscriptions/${id}`, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(data),
+    });
+    const json = await response.json().catch(() => null);
+    if (!response.ok || (json && json.success === false)) {
+      throw new Error(json?.message || `Failed to update subscription (${response.status})`);
+    }
+    return json;
+  },
+  deleteSubscription: async (id: number) => {
+    const response = await fetchWithAuth(`${BASE_URL}/subscriptions/${id}`, {
+      method: "DELETE",
+    });
+    const json = await response.json().catch(() => null);
+    if (!response.ok || (json && json.success === false)) {
+      throw new Error(json?.message || `Failed to delete subscription (${response.status})`);
     }
     return json;
   },

@@ -1,12 +1,14 @@
 import { Users, Building2, CreditCard, TrendingUp, Shield, FileText, PlusCircle, MinusCircle, MessageSquare, Loader2 } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { superAdminApi } from "@/api/superAdmin";
+import { useAuth } from "@/contexts/AuthContext";
 import { 
   BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, 
   Cell, PieChart, Pie, Legend
 } from "recharts";
 
 export default function SuperAdminDashboard() {
+  const { user } = useAuth();
   const { data, isLoading, error } = useQuery({
     queryKey: ["superAdminDashboard"],
     queryFn: superAdminApi.getDashboard,
@@ -56,8 +58,8 @@ export default function SuperAdminDashboard() {
   return (
     <div className="p-6 lg:p-8 animate-fade-in">
       <div className="mb-6 text-center lg:text-left">
-        <h1 className="text-2xl font-bold text-foreground">Platform Overview</h1>
-        <p className="text-sm text-muted-foreground mt-0.5">Real-time platform metrics and analytics</p>
+        <h1 className="text-2xl font-bold text-foreground">Welcome back, {user?.name || "Super Admin"}! 👋</h1>
+        <p className="text-sm text-muted-foreground mt-0.5">Here's an overview of your platform's performance today.</p>
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 mb-8">

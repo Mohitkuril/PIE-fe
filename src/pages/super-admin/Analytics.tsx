@@ -52,8 +52,8 @@ export default function AnalyticsPage() {
     );
   }
 
-  // Fallback to mock data if API response doesn't match expected structure yet
-  const apiData = data?.data || {};
+  // Parse data from API response
+  const apiData = data?.data || data || {};
   const currentRevenueData = apiData.revenue_data || revenueData;
   const currentUsersData = apiData.users_growth || usersData;
   const currentAnalysesData = apiData.analyses_trend || analysesData;

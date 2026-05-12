@@ -1,5 +1,5 @@
-import { FileText, Plus, Search, X, Check, Upload, Loader2 } from "lucide-react";
-import { useState, useRef } from "react";
+import { FileText, Plus, Search, X, Check, Upload, Loader2, Edit2, Trash2 } from "lucide-react";
+import { useState, useRef, useEffect } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -8,34 +8,70 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Separator } from "@/components/ui/separator";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { adminApi } from "@/api/admin";
 
 const departments = ["Engineering", "Product", "Design", "Data", "Infrastructure", "Marketing", "Sales", "HR"];
 const experienceLevels = ["Intern", "Junior (0-2 yrs)", "Mid (2-5 yrs)", "Senior (5-8 yrs)", "Lead (8-12 yrs)", "Principal (12+ yrs)"];
 const employmentTypes = ["Full-Time", "Part-Time", "Contract", "Freelance"];
 
-const initialJobs = [
-  { id: 1, title: "Sr. React Developer", department: "Engineering", skills: "React, TypeScript, Node.js", candidates: 12, status: "Active", experience: "Senior (5-8 yrs)", type: "Full-Time", description: "", location: "Bangalore" },
-  { id: 2, title: "Backend Engineer", department: "Engineering", skills: "Python, FastAPI, PostgreSQL", candidates: 8, status: "Active", experience: "Mid (2-5 yrs)", type: "Full-Time", description: "", location: "Remote" },
-  { id: 3, title: "DevOps Lead", department: "Infrastructure", skills: "AWS, Docker, Kubernetes", candidates: 5, status: "Active", experience: "Lead (8-12 yrs)", type: "Full-Time", description: "", location: "Hyderabad" },
-  { id: 4, title: "Data Scientist", department: "Data", skills: "Python, ML, TensorFlow", candidates: 15, status: "Draft", experience: "Senior (5-8 yrs)", type: "Full-Time", description: "", location: "Bangalore" },
-  { id: 5, title: "Product Manager", department: "Product", skills: "Agile, Roadmapping, Analytics", candidates: 6, status: "Closed", experience: "Senior (5-8 yrs)", type: "Full-Time", description: "", location: "Mumbai" },
-];
-
 const emptyForm = { title: "", department: "", skills: "", experience: "", type: "Full-Time", description: "", location: "", responsibilities: "", qualifications: "" };
 
 export default function JobsPage() {
-  const [jobs, setJobs] = useState(initialJobs);
+  const queryClient = useQueryClient();
+  const [page, setPage] = useState(1);
+  const [pageSize] = useState(20);
   const [search, setSearch] = useState("");
+  
   const [showAdd, setShowAdd] = useState(false);
+  const [editingId, setEditingId] = useState<number | null>(null);
   const [newJob, setNewJob] = useState(emptyForm);
   const [uploading, setUploading] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
 
-  const filtered = jobs.filter(j =>
-    j.title.toLowerCase().includes(search.toLowerCase()) ||
-    j.department.toLowerCase().includes(search.toLowerCase()) ||
-    j.skills.toLowerCase().includes(search.toLowerCase())
-  );
+  const { data, isLoading, isError } = useQuery({
+    queryKey: ["admin-jds", page, pageSize],
+    queryFn: () => adminApi.getJDs(page, pageSize),
+  });
+
+  const createMutation = useMutation({
+    mutationFn: (data: any) => adminApi.createJD(data),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["admin-jds"] });
+      toast.success("Job Description created successfully");
+      setShowAdd(false);
+      setNewJob(emptyForm);
+    },
+    onError: (err: any) => toast.error(err.message || "Failed to create JD"),
+  });
+
+  const updateMutation = useMutation({
+    mutationFn: ({ id, data }: { id: number; data: any }) => adminApi.updateJD(id, data),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["admin-jds"] });
+      toast.success("Job Description updated successfully");
+      setShowAdd(false);
+      setEditingId(null);
+      setNewJob(emptyForm);
+    },
+    onError: (err: any) => toast.error(err.message || "Failed to update JD"),
+  });
+
+  const deleteMutation = useMutation({
+    mutationFn: (id: number) => adminApi.deleteJD(id),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["admin-jds"] });
+      toast.success("Job Description deleted successfully");
+    },
+    onError: (err: any) => toast.error(err.message || "Failed to delete JD"),
+  });
+
+  const jobsList = data?.data?.items || data?.data || data || [];
+  
+  const filtered = Array.isArray(jobsList) ? jobsList.filter((j: any) =>
+    (j.title || "").toLowerCase().includes(search.toLowerCase()) ||
+    (j.department || "").toLowerCase().includes(search.toLowerCase())
+  ) : [];
 
   const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const f = e.target.files?.[0];
@@ -65,28 +101,49 @@ export default function JobsPage() {
       toast.error("Title and Department are required");
       return;
     }
-    setJobs(prev => [...prev, {
-      id: prev.length + 1,
+    
+    // Only send the required parameters to the API
+    const payload = {
       title: newJob.title,
       department: newJob.department,
-      skills: newJob.skills,
-      experience: newJob.experience,
-      type: newJob.type,
-      location: newJob.location,
-      description: newJob.description,
-      candidates: 0,
-      status: "Draft",
-    }]);
-    setNewJob(emptyForm);
-    setShowAdd(false);
-    toast.success(`JD "${newJob.title}" created`);
+      experience_level: newJob.experience || "Entry",
+      description: newJob.description || "Description not provided",
+      status: "OPEN"
+    };
+
+    if (editingId) {
+      updateMutation.mutate({ id: editingId, data: payload });
+    } else {
+      createMutation.mutate(payload);
+    }
   };
 
-  const toggleStatus = (id: number) => {
-    setJobs(prev => prev.map(j => j.id === id ? {
-      ...j, status: j.status === "Active" ? "Closed" : "Active"
-    } : j));
-    toast.success("Status updated");
+  const handleEdit = (job: any) => {
+    setEditingId(job.id || job.jd_id);
+    setNewJob({
+      title: job.title || "",
+      department: job.department || "",
+      skills: job.skills || "",
+      experience: job.experience_level || job.experience || "",
+      type: job.type || "Full-Time",
+      description: job.description || "",
+      location: job.location || "",
+      responsibilities: job.responsibilities || "",
+      qualifications: job.qualifications || "",
+    });
+    setShowAdd(true);
+  };
+
+  const toggleStatus = (job: any) => {
+    const newStatus = job.status === "OPEN" ? "CLOSED" : "OPEN";
+    const payload = {
+      title: job.title,
+      department: job.department,
+      experience_level: job.experience_level || "Entry",
+      description: job.description || "Description not provided",
+      status: newStatus
+    };
+    updateMutation.mutate({ id: job.id || job.jd_id, data: payload });
   };
 
   return (
@@ -96,7 +153,7 @@ export default function JobsPage() {
           <h1 className="text-xl font-semibold text-foreground">Job Descriptions</h1>
           <p className="text-xs text-muted-foreground mt-0.5">Manage JDs for candidate analysis</p>
         </div>
-        <Button onClick={() => setShowAdd(true)} className="gap-1.5" size="sm">
+        <Button onClick={() => { setEditingId(null); setNewJob(emptyForm); setShowAdd(true); }} className="gap-1.5" size="sm">
           <Plus className="h-3.5 w-3.5" /> Add JD
         </Button>
       </div>
@@ -114,10 +171,17 @@ export default function JobsPage() {
       </div>
 
       <div className="space-y-2">
-        {filtered.length === 0 ? (
+        {isLoading ? (
+          <div className="text-center py-12 text-muted-foreground flex flex-col items-center gap-2">
+            <Loader2 className="h-6 w-6 animate-spin text-primary" />
+            <span className="text-sm">Loading JDs...</span>
+          </div>
+        ) : isError ? (
+          <div className="text-center py-12 text-destructive text-sm font-medium">Failed to load JDs</div>
+        ) : filtered.length === 0 ? (
           <div className="text-center py-12 text-muted-foreground text-sm">No jobs found</div>
-        ) : filtered.map((j) => (
-          <div key={j.id} className="p-3 rounded-lg bg-card border border-border hover:shadow-sm transition-all">
+        ) : filtered.map((j: any) => (
+          <div key={j.id || j.jd_id} className="p-3 rounded-lg bg-card border border-border hover:shadow-sm transition-all group">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-3">
                 <div className="h-8 w-8 rounded-lg bg-secondary flex items-center justify-center">
@@ -125,51 +189,63 @@ export default function JobsPage() {
                 </div>
                 <div>
                   <h3 className="font-medium text-foreground text-sm">{j.title}</h3>
-                  <p className="text-xs text-muted-foreground">{j.department} · {j.skills}</p>
+                  <p className="text-xs text-muted-foreground">{j.department} {j.experience_level ? `· ${j.experience_level}` : ""}</p>
                 </div>
               </div>
               <div className="flex items-center gap-3">
-                <span className="text-xs text-muted-foreground hidden sm:inline">{j.candidates} candidates</span>
+                <span className="text-xs text-muted-foreground hidden sm:inline">{j.candidates || 0} candidates</span>
                 <button
-                  onClick={() => toggleStatus(j.id)}
-                  className={`inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-medium cursor-pointer transition-colors
-                    ${j.status === "Active" ? "bg-success/10 text-success hover:bg-success/20" :
-                      j.status === "Draft" ? "bg-warning/10 text-warning hover:bg-warning/20" :
+                  onClick={() => toggleStatus(j)}
+                  disabled={updateMutation.isPending}
+                  className={`inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-medium cursor-pointer transition-colors disabled:opacity-50
+                    ${j.status === "OPEN" || j.status === "Active" ? "bg-success/10 text-success hover:bg-success/20" :
+                      j.status === "DRAFT" || j.status === "Draft" ? "bg-warning/10 text-warning hover:bg-warning/20" :
                       "bg-muted text-muted-foreground hover:bg-muted/80"}`}
                 >
-                  {j.status}
+                  {j.status || "OPEN"}
                 </button>
+                <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                  <Button variant="ghost" size="icon" className="h-7 w-7 text-muted-foreground hover:text-foreground" onClick={() => handleEdit(j)}>
+                    <Edit2 className="h-3.5 w-3.5" />
+                  </Button>
+                  <Button variant="ghost" size="icon" className="h-7 w-7 text-muted-foreground hover:text-destructive" onClick={() => { if(confirm("Are you sure?")) deleteMutation.mutate(j.id || j.jd_id); }}>
+                    <Trash2 className="h-3.5 w-3.5" />
+                  </Button>
+                </div>
               </div>
             </div>
           </div>
         ))}
       </div>
 
-      {/* Enhanced Create JD Dialog */}
+      {/* Enhanced Create/Edit JD Dialog */}
       <Dialog open={showAdd} onOpenChange={setShowAdd}>
         <DialogContent className="max-w-lg max-h-[85vh] overflow-y-auto">
           <DialogHeader>
-            <DialogTitle className="text-base">Create Job Description</DialogTitle>
+            <DialogTitle className="text-base">{editingId ? "Edit Job Description" : "Create Job Description"}</DialogTitle>
           </DialogHeader>
 
           {/* File upload section */}
-          <div className="rounded-lg border-2 border-dashed border-border p-4 text-center">
-            <input ref={fileRef} type="file" accept=".pdf,.doc,.docx,.txt" onChange={handleFileUpload} className="hidden" />
-            {uploading ? (
-              <div className="flex items-center justify-center gap-2 py-2">
-                <Loader2 className="h-4 w-4 animate-spin text-primary" />
-                <span className="text-sm text-muted-foreground">Extracting details...</span>
+          {!editingId && (
+            <>
+              <div className="rounded-lg border-2 border-dashed border-border p-4 text-center">
+                <input ref={fileRef} type="file" accept=".pdf,.doc,.docx,.txt" onChange={handleFileUpload} className="hidden" />
+                {uploading ? (
+                  <div className="flex items-center justify-center gap-2 py-2">
+                    <Loader2 className="h-4 w-4 animate-spin text-primary" />
+                    <span className="text-sm text-muted-foreground">Extracting details...</span>
+                  </div>
+                ) : (
+                  <button onClick={() => fileRef.current?.click()} className="w-full">
+                    <Upload className="h-6 w-6 text-muted-foreground mx-auto mb-1" />
+                    <p className="text-sm font-medium text-foreground">Upload JD file to auto-fill</p>
+                    <p className="text-[10px] text-muted-foreground mt-0.5">PDF, DOC, DOCX, TXT</p>
+                  </button>
+                )}
               </div>
-            ) : (
-              <button onClick={() => fileRef.current?.click()} className="w-full">
-                <Upload className="h-6 w-6 text-muted-foreground mx-auto mb-1" />
-                <p className="text-sm font-medium text-foreground">Upload JD file to auto-fill</p>
-                <p className="text-[10px] text-muted-foreground mt-0.5">PDF, DOC, DOCX, TXT</p>
-              </button>
-            )}
-          </div>
-
-          <Separator />
+              <Separator />
+            </>
+          )}
 
           <div className="space-y-3">
             <div className="grid grid-cols-2 gap-3">
@@ -240,8 +316,8 @@ export default function JobsPage() {
               <Textarea value={newJob.qualifications} onChange={e => setNewJob(p => ({ ...p, qualifications: e.target.value }))} placeholder="• Qualification 1&#10;• Qualification 2" rows={3} className="text-sm" />
             </div>
 
-            <Button onClick={handleAdd} className="w-full gap-1.5">
-              <Check className="h-3.5 w-3.5" /> Create JD
+            <Button onClick={handleAdd} disabled={createMutation.isPending || updateMutation.isPending} className="w-full gap-1.5">
+              <Check className="h-3.5 w-3.5" /> {editingId ? "Save Changes" : "Create JD"}
             </Button>
           </div>
         </DialogContent>

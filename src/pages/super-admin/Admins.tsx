@@ -1,5 +1,5 @@
 import { Search, Plus, MoreVertical, X, Trash2, Eye, Calendar, CreditCard, Activity, Mail, ChevronLeft, ChevronRight, Loader2, Settings, PlusCircle, Shield } from "lucide-react";
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { superAdminApi } from "@/api/superAdmin";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -52,9 +52,21 @@ export default function AdminsPage() {
   const [showCredits, setShowCredits] = useState(false);
   const [creditForm, setCreditForm] = useState({ amount: 0, notes: "" });
 
+  const [debouncedSearch, setDebouncedSearch] = useState("");
+
+  useEffect(() => {
+    const handler = setTimeout(() => {
+      setDebouncedSearch(search);
+      if (search !== debouncedSearch) {
+        setPage(1);
+      }
+    }, 500);
+    return () => clearTimeout(handler);
+  }, [search]);
+
   const { data, isLoading, isError, error } = useQuery({
-    queryKey: ["super-admin-admins", page, pageSize],
-    queryFn: () => superAdminApi.getAdmins(page, pageSize),
+    queryKey: ["super-admin-admins", page, pageSize, debouncedSearch],
+    queryFn: () => superAdminApi.getAdmins(page, pageSize, debouncedSearch),
   });
 
   const updateMutation = useMutation({
@@ -108,14 +120,7 @@ export default function AdminsPage() {
   const totalCount = data?.data?.total || 0;
   const totalPages = Math.ceil(totalCount / pageSize);
 
-  const filtered = useMemo(() => {
-    if (!search) return adminList;
-    return adminList.filter((a: any) =>
-      (a.admin_name || "").toLowerCase().includes(search.toLowerCase()) ||
-      (a.email || "").toLowerCase().includes(search.toLowerCase()) ||
-      (a.name || "").toLowerCase().includes(search.toLowerCase())
-    );
-  }, [adminList, search]);
+  const filtered = adminList;
 
   const handleAdd = () => {
     if (!newAdmin.name || !newAdmin.email) { toast.error("Fill required fields"); return; }
@@ -169,7 +174,7 @@ export default function AdminsPage() {
               <th className="text-left px-4 py-3 text-[11px] font-semibold text-muted-foreground uppercase">Industry</th>
               <th className="text-left px-4 py-3 text-[11px] font-semibold text-muted-foreground uppercase">Credits</th>
               <th className="text-left px-4 py-3 text-[11px] font-semibold text-muted-foreground uppercase">Status</th>
-              <th className="px-4 py-3" />
+              <th className="text-left px-4 py-3 text-[11px] font-semibold text-muted-foreground uppercase">Action</th>
             </tr>
           </thead>
           <tbody>
@@ -208,48 +213,10 @@ export default function AdminsPage() {
                       {a.status || "Unknown"}
                     </Badge>
                   </td>
-                  <td className="px-4 py-3 text-right">
-                    <DropdownMenu>
-                      <DropdownMenuTrigger asChild>
-                        <button className="p-1.5 rounded-md hover:bg-secondary text-muted-foreground transition-colors"><MoreVertical className="h-4 w-4" /></button>
-                      </DropdownMenuTrigger>
-                      <DropdownMenuContent align="end">
-                        <DropdownMenuItem onClick={() => openDetails(a)} className="text-sm cursor-pointer"><Eye className="h-4 w-4 mr-2" /> View Details</DropdownMenuItem>
-                        <DropdownMenuItem 
-                          onClick={() => {
-                            setSelectedAdmin(a);
-                            setEditForm({ name: a.name || "", is_active: a.is_active, is_blocked: a.is_blocked });
-                            setShowEdit(true);
-                          }} 
-                          className="text-sm cursor-pointer"
-                        >
-                          <Settings className="h-4 w-4 mr-2" /> Edit Admin
-                        </DropdownMenuItem>
-                        <DropdownMenuItem 
-                          onClick={() => {
-                            setSelectedAdmin(a);
-                            setShowCredits(true);
-                          }} 
-                          className="text-sm cursor-pointer"
-                        >
-                          <PlusCircle className="h-4 w-4 mr-2" /> Assign Credits
-                        </DropdownMenuItem>
-                        <DropdownMenuItem 
-                          onClick={() => {
-                            if (a.is_blocked) {
-                              unblockMutation.mutate(a.id);
-                            } else {
-                              blockMutation.mutate(a.id);
-                            }
-                          }} 
-                          className={`text-sm cursor-pointer ${a.is_blocked ? "text-success" : "text-warning"}`}
-                        >
-                          {a.is_blocked ? <Activity className="h-4 w-4 mr-2" /> : <Shield className="h-4 w-4 mr-2" />}
-                          {a.is_blocked ? "Unblock Admin" : "Block Admin"}
-                        </DropdownMenuItem>
-                        <DropdownMenuItem onClick={() => handleDelete(a.id)} className="text-sm text-destructive cursor-pointer"><Trash2 className="h-4 w-4 mr-2" /> Remove Admin</DropdownMenuItem>
-                      </DropdownMenuContent>
-                    </DropdownMenu>
+                  <td className="px-4 py-3 text-left">
+                    <Button variant="ghost" size="sm" onClick={() => openDetails(a)} className="text-muted-foreground hover:text-foreground">
+                      <Eye className="h-4 w-4 mr-2" /> View Details
+                    </Button>
                   </td>
                 </tr>
               ))
@@ -429,9 +396,50 @@ export default function AdminsPage() {
                       {selectedAdmin.company}
                     </p>
                   </div>
-                  <div className="sm:text-right bg-background border border-border px-4 py-2 rounded-lg">
-                    <p className="text-[10px] text-muted-foreground uppercase tracking-wider font-semibold mb-0.5">Current Plan</p>
-                    <p className="text-lg font-bold text-primary">{selectedAdmin.plan}</p>
+                  <div className="flex flex-col items-end gap-3">
+                    <div className="sm:text-right bg-background border border-border px-4 py-2 rounded-lg">
+                      <p className="text-[10px] text-muted-foreground uppercase tracking-wider font-semibold mb-0.5">Current Plan</p>
+                      <p className="text-lg font-bold text-primary">{selectedAdmin.plan || "Starter"}</p>
+                    </div>
+                    <div className="flex flex-wrap items-center justify-end gap-2">
+                      <Button 
+                        size="sm" 
+                        variant="outline" 
+                        onClick={() => {
+                          setEditForm({ name: selectedAdmin.name || "", is_active: selectedAdmin.is_active, is_blocked: selectedAdmin.is_blocked });
+                          setShowEdit(true);
+                        }}
+                      >
+                        <Settings className="h-4 w-4 mr-1.5" /> Edit
+                      </Button>
+                      <Button size="sm" variant="outline" onClick={() => setShowCredits(true)}>
+                        <PlusCircle className="h-4 w-4 mr-1.5" /> Credits
+                      </Button>
+                      <Button 
+                        size="sm" 
+                        variant="outline" 
+                        className={selectedAdmin.is_blocked ? "text-success hover:text-success" : "text-warning hover:text-warning"}
+                        onClick={() => {
+                          if (selectedAdmin.is_blocked) {
+                            unblockMutation.mutate(selectedAdmin.id, {
+                              onSuccess: () => {
+                                setSelectedAdmin((prev: any) => ({ ...prev, is_blocked: false }));
+                              }
+                            });
+                          } else {
+                            blockMutation.mutate(selectedAdmin.id, {
+                              onSuccess: () => {
+                                setSelectedAdmin((prev: any) => ({ ...prev, is_blocked: true }));
+                              }
+                            });
+                          }
+                        }}
+                        disabled={blockMutation.isPending || unblockMutation.isPending}
+                      >
+                        {selectedAdmin.is_blocked ? <Activity className="h-4 w-4 mr-1.5" /> : <Shield className="h-4 w-4 mr-1.5" />}
+                        {selectedAdmin.is_blocked ? "Unblock" : "Block"}
+                      </Button>
+                    </div>
                   </div>
                 </div>
                 
