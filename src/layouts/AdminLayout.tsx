@@ -1,6 +1,8 @@
 import { useState } from "react";
 import { Outlet, useNavigate, useLocation } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
+import { useQuery } from "@tanstack/react-query";
+import { adminApi } from "@/api/admin";
 import {
   LayoutDashboard, FileText, Upload, BarChart3, Settings, LogOut,
   Brain, CreditCard, Users, GitCompare, UserCog, Mail
@@ -12,7 +14,7 @@ const navItems = [
   { title: "Dashboard", path: "/admin", icon: LayoutDashboard },
   { title: "Job Descriptions", path: "/admin/jobs", icon: FileText },
   { title: "CV Analysis", path: "/admin/analysis", icon: Upload },
-  { title: "Reports", path: "/admin/reports", icon: BarChart3 },
+
   { title: "Credit Management", path: "/admin/credits", icon: CreditCard },
   { title: "Compare", path: "/admin/compare", icon: GitCompare },
   { title: "Candidates", path: "/admin/candidates", icon: Users },
@@ -26,6 +28,14 @@ export default function AdminLayout() {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
+
+  const { data: balanceData, isLoading: isLoadingBalance } = useQuery({
+    queryKey: ["admin-credit-balance"],
+    queryFn: adminApi.getCreditBalance,
+  });
+
+  const extractedBalance = balanceData?.data?.current_balance ?? balanceData?.data?.balance ?? (typeof balanceData?.data === 'number' || typeof balanceData?.data === 'string' ? balanceData.data : undefined) ?? balanceData?.balance;
+  const liveBalance = extractedBalance !== undefined ? extractedBalance : (user?.creditBalance ?? 0);
 
   const handleLogout = () => {
     logout();
@@ -77,13 +87,18 @@ export default function AdminLayout() {
         </nav>
 
         <div className="px-4 pb-4">
-          <div className="rounded-xl border border-border bg-card p-3 shadow-sm flex flex-col gap-0.5">
-            <p className="text-[10px] font-medium uppercase tracking-wider text-muted-foreground">Credit Balance</p>
+          <button 
+            onClick={() => navigate("/admin/credits")}
+            className="w-full text-left rounded-xl border border-border bg-card p-3 shadow-sm flex flex-col gap-0.5 hover:border-primary/50 transition-colors cursor-pointer group"
+          >
+            <p className="text-[10px] font-medium uppercase tracking-wider text-muted-foreground group-hover:text-primary transition-colors">Credit Balance</p>
             <div className="flex items-baseline gap-1">
-              <p className="text-lg font-bold text-foreground">{user?.creditBalance ?? 0}</p>
+              <p className="text-lg font-bold text-foreground">
+                {isLoadingBalance ? "..." : liveBalance}
+              </p>
               <span className="text-sm font-medium text-muted-foreground">credits</span>
             </div>
-          </div>
+          </button>
         </div>
 
         <div className="p-4 border-t border-border flex items-center justify-between bg-secondary/10">

@@ -80,6 +80,20 @@ export const api = {
       }
       return json;
     },
+    updateMe: async (data: { name: string }) => {
+      const response = await fetchWithAuth(`${BASE_URL}/auth/me`, {
+        method: "PATCH",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify(data),
+      });
+      const json = await response.json().catch(() => null);
+      if (!response.ok || (json && json.success === false)) {
+        throw new Error(json?.message || "Failed to update profile");
+      }
+      return json;
+    },
   },
 };
 

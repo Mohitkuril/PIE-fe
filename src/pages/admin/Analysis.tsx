@@ -1,33 +1,87 @@
-import { Upload, Brain, FileText, ArrowRight, CheckCircle, Loader2, X } from "lucide-react";
+import { Upload, Brain, FileText, ArrowRight, CheckCircle, Loader2, X, AlertTriangle, Briefcase, TrendingUp, ShieldCheck } from "lucide-react";
 import { useState, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
-import { mockCandidates } from "@/data/mockCandidateData";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Label } from "@/components/ui/label";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
+import { useQuery, useMutation } from "@tanstack/react-query";
+import { adminApi } from "@/api/admin";
 
-const jds = [
-  { value: "sr-react", label: "Sr. React Developer", dept: "Engineering" },
-  { value: "backend", label: "Backend Engineer", dept: "Engineering" },
-  { value: "devops", label: "DevOps Lead", dept: "Infrastructure" },
-  { value: "data-sci", label: "Data Scientist", dept: "Data" },
-];
+const initialModalState = {
+  truthfulness_bullets: "",
+  suspicious_flags: "",
+  expected_salary_range: "",
+  salary_alignment_label: "",
+  insights: "",
+  scarcity_score: "",
+  replacement_difficulty_score: "",
+  competition_score: "",
+  demand_trend_label: "",
+  market_insights: "",
+  performance_percentile: "",
+  offer_drop: "",
+};
 
 export default function AnalysisPage() {
   const [step, setStep] = useState(1);
-  const [selectedJD, setSelectedJD] = useState("");
+  const [selectedJD, setSelectedJD] = useState<number | "">("");
   const [file, setFile] = useState<File | null>(null);
-  const [analyzing, setAnalyzing] = useState(false);
+  const [resumeId, setResumeId] = useState<number | null>(null);
+  const [showModal, setShowModal] = useState(false);
+  const [modalState, setModalState] = useState(initialModalState);
+
   const fileRef = useRef<HTMLInputElement>(null);
   const navigate = useNavigate();
 
+  // Fetch JDs for dropdown
+  const { data: jdsData, isLoading: isLoadingJDs } = useQuery({
+    queryKey: ["admin-jds-dropdown"],
+    queryFn: () => adminApi.getJDs(1, 100),
+  });
+  const jds = jdsData?.data?.items || jdsData?.data || jdsData || [];
+
+  // Upload Resume Mutation
+  const uploadMutation = useMutation({
+    mutationFn: ({ jdId, f }: { jdId: number; f: File }) => adminApi.uploadResume(jdId, f),
+    onSuccess: (res) => {
+      const returnedId = res?.data?.id || res?.data?.resume_id || res?.id;
+      setResumeId(returnedId);
+      setStep(3);
+      toast.success(`CV uploaded successfully!`);
+    },
+    onError: (err: any) => {
+      toast.error(err.message || "Failed to upload CV");
+      setFile(null); // Reset file so they can try again
+    }
+  });
+
+  // Analyze Resume Mutation
+  const analyzeMutation = useMutation({
+    mutationFn: (payload: any) => adminApi.analyzeResume(payload),
+    onSuccess: (res) => {
+      toast.success("Analysis complete!");
+      setShowModal(false);
+      // Currently redirects to mock ID since response shape isn't strictly defined in prompt, 
+      // but ideally we redirect to the actual analysis report id returned.
+      const reportId = res?.data?.id || res?.data?.analysis_id || res?.id || 1;
+      navigate(`/admin/report/${reportId}`);
+    },
+    onError: (err: any) => {
+      const msg = err.message || "Analysis failed";
+      toast.error(msg);
+    }
+  });
+
   const handleJDSelect = (value: string) => {
-    const jd = jds.find(j => j.value === value);
-    setSelectedJD(value);
+    setSelectedJD(Number(value));
     setStep(2);
-    toast.success(`JD selected: ${jd?.label}`);
+    const jd = jds.find((j: any) => j.id === Number(value) || j.jd_id === Number(value));
+    toast.success(`JD selected: ${jd?.title}`);
   };
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -42,23 +96,48 @@ export default function AnalysisPage() {
       toast.error("File size must be under 10MB");
       return;
     }
+    if (!selectedJD) {
+      toast.error("Please select a JD first");
+      return;
+    }
+    
     setFile(f);
-    setStep(3);
-    toast.success(`CV uploaded: ${f.name}`);
+    uploadMutation.mutate({ jdId: Number(selectedJD), f });
   };
 
-  const handleAnalyze = () => {
-    setAnalyzing(true);
-    toast.info("Running 6 intelligence engines...");
-    setTimeout(() => {
-      setAnalyzing(false);
-      const candidate = mockCandidates[0];
-      toast.success(`Analysis complete! Score: ${candidate.overallScore}`);
-      navigate(`/admin/report/${candidate.id}`);
-    }, 2500);
+  const handleRunAnalysis = () => {
+    setShowModal(true);
   };
 
-  const selectedJDData = jds.find(j => j.value === selectedJD);
+  const submitAnalysis = (isSkip: boolean) => {
+    if (!resumeId || !selectedJD) {
+      toast.error("Missing Resume ID or JD ID");
+      return;
+    }
+
+    const basePayload = {
+      resume_id: resumeId,
+      job_description_id: Number(selectedJD)
+    };
+
+    if (isSkip) {
+      analyzeMutation.mutate(basePayload);
+    } else {
+      // Parse numeric fields properly
+      const payload = {
+        ...basePayload,
+        ...modalState,
+        scarcity_score: Number(modalState.scarcity_score) || 0,
+        replacement_difficulty_score: Number(modalState.replacement_difficulty_score) || 0,
+        competition_score: Number(modalState.competition_score) || 0,
+        performance_percentile: Number(modalState.performance_percentile) || 0,
+        offer_drop: Number(modalState.offer_drop) || 0,
+      };
+      analyzeMutation.mutate(payload);
+    }
+  };
+
+  const selectedJDData = jds.find((j: any) => j.id === selectedJD || j.jd_id === selectedJD);
 
   return (
     <div className="p-4 lg:p-6 animate-fade-in max-w-3xl mx-auto">
@@ -67,7 +146,6 @@ export default function AnalysisPage() {
         <p className="text-xs text-muted-foreground mt-0.5">Upload JD and CV for deep hiring intelligence</p>
       </div>
 
-      {/* Steps indicator */}
       <div className="flex items-center gap-2 mb-6">
         {["Select JD", "Upload CV", "Analyze"].map((s, i) => (
           <div key={s} className="flex items-center gap-1.5">
@@ -85,7 +163,7 @@ export default function AnalysisPage() {
       </div>
 
       <div className="space-y-4">
-        {/* JD Selection - Dropdown */}
+        {/* JD Selection */}
         <Card className={step === 1 ? "border-primary" : ""}>
           <CardHeader className="p-4 pb-2">
             <CardTitle className="text-sm flex items-center gap-2">
@@ -96,20 +174,20 @@ export default function AnalysisPage() {
             {selectedJDData ? (
               <div className="flex items-center gap-2 px-3 py-2 rounded-md bg-success/10 border border-success/20">
                 <CheckCircle className="h-3.5 w-3.5 text-success" />
-                <span className="text-sm text-foreground flex-1">{selectedJDData.label} — {selectedJDData.dept}</span>
-                <button onClick={() => { setSelectedJD(""); setStep(1); setFile(null); }} className="text-xs text-muted-foreground hover:text-foreground">Change</button>
+                <span className="text-sm text-foreground flex-1">{selectedJDData.title} — {selectedJDData.department}</span>
+                <button onClick={() => { setSelectedJD(""); setStep(1); setFile(null); setResumeId(null); }} className="text-xs text-muted-foreground hover:text-foreground">Change</button>
               </div>
             ) : (
               <div>
                 <Label className="text-xs text-muted-foreground mb-1.5 block">Select a Job Description</Label>
-                <Select onValueChange={handleJDSelect}>
+                <Select onValueChange={handleJDSelect} disabled={isLoadingJDs}>
                   <SelectTrigger>
-                    <SelectValue placeholder="Choose a JD..." />
+                    <SelectValue placeholder={isLoadingJDs ? "Loading JDs..." : "Choose a JD..."} />
                   </SelectTrigger>
                   <SelectContent>
-                    {jds.map(jd => (
-                      <SelectItem key={jd.value} value={jd.value}>
-                        {jd.label} — {jd.dept}
+                    {jds.map((jd: any) => (
+                      <SelectItem key={jd.id || jd.jd_id} value={String(jd.id || jd.jd_id)}>
+                        {jd.title} — {jd.department}
                       </SelectItem>
                     ))}
                   </SelectContent>
@@ -119,7 +197,7 @@ export default function AnalysisPage() {
           </CardContent>
         </Card>
 
-        {/* CV Upload - Real file upload */}
+        {/* CV Upload */}
         <Card className={`transition-all ${step === 2 ? "border-primary" : ""} ${step < 2 ? "opacity-50 pointer-events-none" : ""}`}>
           <CardHeader className="p-4 pb-2">
             <CardTitle className="text-sm flex items-center gap-2">
@@ -134,16 +212,21 @@ export default function AnalysisPage() {
               onChange={handleFileChange}
               className="hidden"
             />
-            {file ? (
+            {file && !uploadMutation.isPending && resumeId ? (
               <div className="flex items-center gap-2 px-3 py-2 rounded-md bg-success/10 border border-success/20">
                 <CheckCircle className="h-3.5 w-3.5 text-success" />
                 <div className="flex-1 min-w-0">
                   <span className="text-sm text-foreground block truncate">{file.name}</span>
                   <span className="text-[10px] text-muted-foreground">{(file.size / 1024).toFixed(0)} KB</span>
                 </div>
-                <button onClick={() => { setFile(null); setStep(2); if (fileRef.current) fileRef.current.value = ""; }} className="text-xs text-muted-foreground hover:text-foreground">
+                <button onClick={() => { setFile(null); setResumeId(null); setStep(2); if (fileRef.current) fileRef.current.value = ""; }} className="text-xs text-muted-foreground hover:text-foreground">
                   <X className="h-3.5 w-3.5" />
                 </button>
+              </div>
+            ) : uploadMutation.isPending ? (
+              <div className="flex items-center gap-3 px-3 py-4 rounded-md bg-secondary/50 border border-border">
+                <Loader2 className="h-5 w-5 text-primary animate-spin" />
+                <span className="text-sm text-foreground">Uploading resume and initializing context...</span>
               </div>
             ) : (
               <div
@@ -158,21 +241,21 @@ export default function AnalysisPage() {
           </CardContent>
         </Card>
 
-        {/* Analyze */}
-        {step >= 3 && (
+        {/* Analyze Action */}
+        {step >= 3 && resumeId && (
           <div className="flex justify-center pt-2 animate-scale-in">
-            <Button onClick={handleAnalyze} disabled={analyzing} size="lg" className="gap-2">
-              {analyzing ? <Loader2 className="h-4 w-4 animate-spin" /> : <Brain className="h-4 w-4" />}
-              {analyzing ? "Analyzing..." : "Run Intelligence Analysis"}
+            <Button onClick={handleRunAnalysis} disabled={analyzeMutation.isPending} size="lg" className="gap-2 w-full max-w-sm">
+              <Brain className="h-4 w-4" />
+              Run Intelligence Analysis
             </Button>
           </div>
         )}
 
-        {analyzing && (
-          <Card className="animate-fade-in">
+        {analyzeMutation.isPending && (
+          <Card className="animate-fade-in mt-4">
             <CardContent className="p-4">
               <div className="space-y-2">
-                {["Skill Intelligence", "Authenticity Engine", "Risk Prediction", "Negotiation Intel", "Market Intelligence", "Role Compatibility"].map((engine, i) => (
+                {["Skill Intelligence", "Authenticity Engine", "Risk Prediction", "Negotiation Intel", "Market Intelligence", "Role Compatibility"].map((engine) => (
                   <div key={engine} className="flex items-center gap-2 p-2 rounded-md bg-secondary">
                     <Loader2 className="h-3 w-3 text-primary animate-spin" />
                     <span className="text-xs text-foreground flex-1">{engine}</span>
@@ -184,6 +267,200 @@ export default function AnalysisPage() {
           </Card>
         )}
       </div>
+
+      <Dialog open={showModal} onOpenChange={(open) => !analyzeMutation.isPending && setShowModal(open)}>
+        <DialogContent 
+          className="max-w-5xl max-h-[90vh] overflow-y-auto p-0 gap-0 bg-background/95 backdrop-blur-sm border-border shadow-2xl"
+          onInteractOutside={(e) => e.preventDefault()}
+        >
+          <div className="sticky top-0 z-10 bg-card border-b border-border px-6 py-5 shadow-sm flex items-start justify-between">
+            <DialogHeader>
+              <DialogTitle className="text-2xl font-bold flex items-center gap-2">
+                <Brain className="h-6 w-6 text-primary" />
+                Additional Candidate Context
+              </DialogTitle>
+              <DialogDescription className="text-sm mt-1.5 w-full text-muted-foreground">
+                Some insights (like verified background checks, salary expectations, or market trends) cannot be automatically extracted from a resume. Adding this manual context helps the AI provide a much more accurate evaluation. You can skip this step if you just want a standard resume analysis.
+              </DialogDescription>
+            </DialogHeader>
+            <button 
+              onClick={() => setShowModal(false)}
+              className="p-2 rounded-md hover:bg-secondary text-muted-foreground hover:text-foreground transition-colors"
+            >
+              <X className="h-5 w-5" />
+            </button>
+          </div>
+
+          <div className="p-6 grid grid-cols-1 lg:grid-cols-2 gap-6 bg-secondary/5">
+            {/* Left Column */}
+            <div className="space-y-6">
+              {/* Authenticity Engine */}
+              <div className="bg-card rounded-xl border border-border shadow-sm overflow-hidden">
+                <div className="bg-warning/10 border-b border-warning/20 px-4 py-3 flex items-center gap-2">
+                  <ShieldCheck className="h-4 w-4 text-warning" />
+                  <h3 className="text-sm font-semibold text-foreground">Authenticity Engine</h3>
+                </div>
+                <div className="p-4 space-y-4">
+                  <div className="space-y-1.5">
+                    <Label className="text-xs font-semibold text-foreground">Truthfulness Bullets (Cross-referenced)</Label>
+                    <Textarea 
+                      placeholder="e.g. Verified tenure at previous company via LinkedIn..." 
+                      className="h-20 text-sm resize-none bg-background focus-visible:ring-warning/50"
+                      value={modalState.truthfulness_bullets}
+                      onChange={e => setModalState(p => ({ ...p, truthfulness_bullets: e.target.value }))}
+                    />
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label className="text-xs font-semibold text-foreground">Suspicious Flags</Label>
+                    <Input 
+                      placeholder="e.g. Overlapping job dates, unverified degree" 
+                      className="h-9 text-sm bg-background focus-visible:ring-warning/50"
+                      value={modalState.suspicious_flags}
+                      onChange={e => setModalState(p => ({ ...p, suspicious_flags: e.target.value }))}
+                    />
+                  </div>
+                </div>
+              </div>
+
+              {/* Negotiation Intelligence */}
+              <div className="bg-card rounded-xl border border-border shadow-sm overflow-hidden">
+                <div className="bg-primary/10 border-b border-primary/20 px-4 py-3 flex items-center gap-2">
+                  <Briefcase className="h-4 w-4 text-primary" />
+                  <h3 className="text-sm font-semibold text-foreground">Negotiation Intelligence</h3>
+                </div>
+                <div className="p-4 space-y-4">
+                  <div className="grid grid-cols-2 gap-4">
+                    <div className="space-y-1.5">
+                      <Label className="text-xs font-semibold text-foreground">Expected Salary</Label>
+                      <Input 
+                        placeholder="e.g. $120k-$140k" 
+                        className="h-9 text-sm bg-background"
+                        value={modalState.expected_salary_range}
+                        onChange={e => setModalState(p => ({ ...p, expected_salary_range: e.target.value }))}
+                      />
+                    </div>
+                    <div className="space-y-1.5">
+                      <Label className="text-xs font-semibold text-foreground">Salary Alignment</Label>
+                      <Select value={modalState.salary_alignment_label} onValueChange={v => setModalState(p => ({ ...p, salary_alignment_label: v }))}>
+                        <SelectTrigger className="h-9 text-sm bg-background"><SelectValue placeholder="Select..." /></SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="Below Market">Below Market</SelectItem>
+                          <SelectItem value="Aligned">Aligned</SelectItem>
+                          <SelectItem value="Above Market">Above Market</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label className="text-xs font-semibold text-foreground">Candidate Motivations / ESOPs</Label>
+                    <Input 
+                      placeholder="e.g. Leaving due to lack of growth, heavily invested in ESOPs..." 
+                      className="h-9 text-sm bg-background"
+                      value={modalState.insights}
+                      onChange={e => setModalState(p => ({ ...p, insights: e.target.value }))}
+                    />
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* Right Column */}
+            <div className="space-y-6">
+              {/* Market Intelligence & Risk */}
+              <div className="bg-card rounded-xl border border-border shadow-sm overflow-hidden h-full flex flex-col">
+                <div className="bg-info/10 border-b border-info/20 px-4 py-3 flex items-center gap-2">
+                  <TrendingUp className="h-4 w-4 text-info" />
+                  <h3 className="text-sm font-semibold text-foreground">Market Intelligence & Risk</h3>
+                </div>
+                <div className="p-4 space-y-4 flex-1">
+                  <div className="grid grid-cols-3 gap-3">
+                    <div className="space-y-1.5 bg-secondary/30 p-2.5 rounded-lg border border-border/50">
+                      <Label className="text-[10px] uppercase tracking-wider font-semibold text-muted-foreground block text-center">Scarcity</Label>
+                      <Input 
+                        type="number" min="0" max="10" placeholder="0-10" className="h-8 text-sm text-center font-medium bg-background"
+                        value={modalState.scarcity_score}
+                        onChange={e => setModalState(p => ({ ...p, scarcity_score: e.target.value }))}
+                      />
+                    </div>
+                    <div className="space-y-1.5 bg-secondary/30 p-2.5 rounded-lg border border-border/50">
+                      <Label className="text-[10px] uppercase tracking-wider font-semibold text-muted-foreground block text-center">Difficulty</Label>
+                      <Input 
+                        type="number" min="0" max="10" placeholder="0-10" className="h-8 text-sm text-center font-medium bg-background"
+                        value={modalState.replacement_difficulty_score}
+                        onChange={e => setModalState(p => ({ ...p, replacement_difficulty_score: e.target.value }))}
+                      />
+                    </div>
+                    <div className="space-y-1.5 bg-secondary/30 p-2.5 rounded-lg border border-border/50">
+                      <Label className="text-[10px] uppercase tracking-wider font-semibold text-muted-foreground block text-center">Competition</Label>
+                      <Input 
+                        type="number" min="0" max="10" placeholder="0-10" className="h-8 text-sm text-center font-medium bg-background"
+                        value={modalState.competition_score}
+                        onChange={e => setModalState(p => ({ ...p, competition_score: e.target.value }))}
+                      />
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-4">
+                    <div className="space-y-1.5">
+                      <Label className="text-xs font-semibold text-foreground">Demand Trend</Label>
+                      <Select value={modalState.demand_trend_label} onValueChange={v => setModalState(p => ({ ...p, demand_trend_label: v }))}>
+                        <SelectTrigger className="h-9 text-sm bg-background"><SelectValue placeholder="Select trend..." /></SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="Decreasing">Decreasing</SelectItem>
+                          <SelectItem value="Stable">Stable</SelectItem>
+                          <SelectItem value="Increasing">Increasing</SelectItem>
+                          <SelectItem value="Surging">Surging</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
+                    <div className="space-y-1.5">
+                      <Label className="text-xs font-semibold text-foreground flex items-center justify-between">
+                        Offer Drop Risk <span className="text-muted-foreground font-normal">(0-10)</span>
+                      </Label>
+                      <Input 
+                        type="number" min="0" max="10" placeholder="Score from 0 to 10" className="h-9 text-sm bg-background"
+                        value={modalState.offer_drop}
+                        onChange={e => setModalState(p => ({ ...p, offer_drop: e.target.value }))}
+                      />
+                    </div>
+                  </div>
+                  
+                  <div className="space-y-1.5 pt-2">
+                    <Label className="text-xs font-semibold text-foreground">Market Insights / Peer Performance</Label>
+                    <Textarea 
+                      placeholder="e.g. Bangalore market sees 3x demand. Candidate performance is in 90th percentile." 
+                      className="h-24 text-sm resize-none bg-background"
+                      value={modalState.market_insights}
+                      onChange={e => setModalState(p => ({ ...p, market_insights: e.target.value }))}
+                    />
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div className="sticky bottom-0 z-10 bg-card border-t border-border px-6 py-4 shadow-[0_-4px_6px_-1px_rgba(0,0,0,0.05)]">
+            <DialogFooter className="flex items-center gap-3 sm:justify-between w-full">
+              <Button 
+                variant="ghost" 
+                onClick={() => submitAnalysis(true)}
+                disabled={analyzeMutation.isPending}
+                className="text-muted-foreground hover:text-foreground"
+              >
+                Skip (Just Analyze CV)
+              </Button>
+              <Button 
+                onClick={() => submitAnalysis(false)}
+                disabled={analyzeMutation.isPending}
+                size="lg"
+                className="min-w-[160px] font-semibold shadow-md"
+              >
+                {analyzeMutation.isPending ? <Loader2 className="h-5 w-5 animate-spin" /> : "Submit Context & Analyze"}
+              </Button>
+            </DialogFooter>
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

@@ -4,23 +4,96 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
-import { PencilLine, Users, UserCheck, UserX, Wallet, MoreVertical, Trash2 } from "lucide-react";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Users, UserCheck, UserX, Wallet, MoreVertical, Loader2 } from "lucide-react";
 import { ResponsiveContainer, AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip } from "recharts";
 import { Switch } from "@/components/ui/switch";
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { adminApi } from "@/api/admin";
 
 export default function TeamManagementPage() {
   const { user } = useAuth();
-  const [teamUsers, setTeamUsers] = useState([
-    { id: "u-1", name: "Ananya Shah", email: "ananya@techcorp.com", blocked: false, canWrite: true, credits: 65 },
-    { id: "u-2", name: "Rahul Mehta", email: "rahul@techcorp.com", blocked: false, canWrite: true, credits: 40 },
-    { id: "u-3", name: "Neha Kapoor", email: "neha@techcorp.com", blocked: true, canWrite: false, credits: 22 },
-  ]);
-  const [manageUserId, setManageUserId] = useState<string | null>(null);
-  const [modalCredits, setModalCredits] = useState("");
+  const queryClient = useQueryClient();
+  
+  const [manageUserId, setManageUserId] = useState<number | null>(null);
+  
+  const [editForm, setEditForm] = useState({
+    name: "",
+    email: "",
+    role: "",
+    allocated_credits: 0
+  });
 
-  const canManageTeam = user?.role === "admin";
-  const maxUsers = 5;
+  const { data: usersData, isLoading: isLoadingUsers } = useQuery({
+    queryKey: ["admin-users", 1, 100],
+    queryFn: () => adminApi.getUsers(1, 100),
+  });
+
+  const teamUsers = usersData?.data?.items || usersData?.data || usersData || [];
+
+  const updateMutation = useMutation({
+    mutationFn: (data: { id: number; payload: any }) => adminApi.updateUser(data.id, data.payload),
+    onSuccess: () => {
+      toast.success("User updated successfully");
+      queryClient.invalidateQueries({ queryKey: ["admin-users"] });
+      setManageUserId(null);
+    },
+    onError: (err: any) => toast.error(err.message || "Failed to update user"),
+  });
+
+  const activateMutation = useMutation({
+    mutationFn: (id: number) => adminApi.activateUser(id),
+    onSuccess: () => {
+      toast.success("User activated");
+      queryClient.invalidateQueries({ queryKey: ["admin-users"] });
+    },
+    onError: (err: any) => toast.error(err.message || "Failed to activate user"),
+  });
+
+  const deactivateMutation = useMutation({
+    mutationFn: (id: number) => adminApi.deactivateUser(id),
+    onSuccess: () => {
+      toast.success("User deactivated");
+      queryClient.invalidateQueries({ queryKey: ["admin-users"] });
+    },
+    onError: (err: any) => toast.error(err.message || "Failed to deactivate user"),
+  });
+
+  const toggleStatus = (user: any) => {
+    // Determine active status: usually `is_active` or checking `status` string
+    const isActive = user.is_active ?? (user.status?.toLowerCase() !== "inactive");
+    
+    if (isActive) {
+      deactivateMutation.mutate(user.id);
+    } else {
+      activateMutation.mutate(user.id);
+    }
+  };
+
+  const openManageModal = (user: any) => {
+    setEditForm({
+      name: user.name || "",
+      email: user.email || "",
+      role: user.role || "VIEWER",
+      allocated_credits: user.allocated_credits || user.credits || 0
+    });
+    setManageUserId(user.id);
+  };
+
+  const handleUpdateUser = () => {
+    if (!manageUserId) return;
+    updateMutation.mutate({
+      id: manageUserId,
+      payload: {
+        ...editForm,
+        allocated_credits: Number(editForm.allocated_credits)
+      }
+    });
+  };
+
+  const canManageTeam = user?.role?.toLowerCase() === "admin";
+  const maxUsers = 50; // Increased limit or handled dynamically
   const remainingSlots = maxUsers - teamUsers.length;
 
   const teamPerformance = [
@@ -29,48 +102,11 @@ export default function TeamManagementPage() {
     { label: "User C", value: 69, nodeColor: "#d97706" },
   ];
 
-  const activeUsers = teamUsers.filter((member) => !member.blocked).length;
-  const blockedUsers = teamUsers.filter((member) => member.blocked).length;
-  const totalAssignedCredits = teamUsers.reduce((sum, member) => sum + member.credits, 0);
+  const activeUsers = teamUsers.filter((member: any) => member.is_active ?? member.status?.toLowerCase() !== "inactive").length;
+  const blockedUsers = teamUsers.length - activeUsers;
+  const totalAssignedCredits = teamUsers.reduce((sum: number, member: any) => sum + (Number(member.allocated_credits) || Number(member.credits) || 0), 0);
 
-  const toggleBlocked = (id: string) => {
-    setTeamUsers((prev) =>
-      prev.map((member) => (member.id === id ? { ...member, blocked: !member.blocked } : member)),
-    );
-    toast.success("User status updated");
-  };
-
-  const toggleWriteAccess = (id: string) => {
-    setTeamUsers((prev) =>
-      prev.map((member) => (member.id === id ? { ...member, canWrite: !member.canWrite } : member)),
-    );
-    toast.success("Write access updated");
-  };
-
-  const assignCreditToUser = (id: string, rawValue: string) => {
-    const value = Number(rawValue || "0");
-    if (value <= 0) {
-      toast.error("Enter a valid credit amount");
-      return;
-    }
-
-    setTeamUsers((prev) =>
-      prev.map((member) => (member.id === id ? { ...member, credits: member.credits + value } : member)),
-    );
-    toast.success(`${value} credits assigned`);
-  };
-
-  const deleteUser = (id: string, name: string) => {
-    if (window.confirm(`Are you sure you want to delete ${name}?`)) {
-      setTeamUsers((prev) => prev.filter((member) => member.id !== id));
-      toast.success("User deleted successfully");
-      if (manageUserId === id) {
-        setManageUserId(null);
-      }
-    }
-  };
-
-  const selectedMember = teamUsers.find((member) => member.id === manageUserId) || null;
+  const isPendingMutations = updateMutation.isPending || activateMutation.isPending || deactivateMutation.isPending;
 
   return (
     <div className="p-6 lg:p-8 animate-fade-in">
@@ -83,7 +119,6 @@ export default function TeamManagementPage() {
         <div className="rounded-lg border border-border bg-card p-4">
           <div className="flex items-center justify-between">
             <Users className="h-4 w-4 text-primary" />
-            <span className="text-xs text-muted-foreground">/ {maxUsers} max</span>
           </div>
           <p className="text-xl font-semibold text-foreground mt-2">{teamUsers.length}</p>
           <p className="text-xs text-muted-foreground">Team users</p>
@@ -100,7 +135,7 @@ export default function TeamManagementPage() {
             <UserX className="h-4 w-4 text-destructive" />
           </div>
           <p className="text-xl font-semibold text-foreground mt-2">{blockedUsers}</p>
-          <p className="text-xs text-muted-foreground">Blocked users</p>
+          <p className="text-xs text-muted-foreground">Blocked / Inactive</p>
         </div>
         <div className="rounded-lg border border-border bg-card p-4">
           <div className="flex items-center justify-between">
@@ -112,7 +147,7 @@ export default function TeamManagementPage() {
       </div>
 
       <div className="space-y-4 w-full">
-        <div className="p-5 rounded-lg bg-card border border-border">
+        <div className="p-5 rounded-lg bg-card border border-border hidden md:block">
           <h3 className="font-semibold text-foreground text-sm mb-3">Team Performance Overview</h3>
           <div className="h-72 w-full">
             <ResponsiveContainer width="100%" height="100%">
@@ -143,143 +178,140 @@ export default function TeamManagementPage() {
         </div>
 
         <div className="p-5 rounded-lg bg-card border border-border">
-          <h3 className="font-semibold text-foreground text-sm mb-1">User Access Management</h3>
-          {canManageTeam ? (
-            <>
-              <div className="flex items-center justify-between gap-2 mb-4">
-                <p className="text-xs text-muted-foreground">
-                  Max 5 users under each admin. Remaining slots: {remainingSlots}
-                </p>
-                <Badge variant={remainingSlots === 0 ? "destructive" : "secondary"}>
-                  {remainingSlots === 0 ? "Limit reached" : `${remainingSlots} slots available`}
-                </Badge>
-              </div>
-              <div className="rounded-lg border border-border overflow-x-auto">
-                <table className="w-full min-w-[760px] table-fixed">
-                  <thead>
-                    <tr className="border-b border-border bg-secondary/30">
-                      <th className="w-1/5 text-left px-4 py-2.5 text-[11px] font-semibold text-muted-foreground uppercase">User</th>
-                      <th className="w-1/5 text-left px-4 py-2.5 text-[11px] font-semibold text-muted-foreground uppercase">Status</th>
-                      <th className="w-1/5 text-left px-4 py-2.5 text-[11px] font-semibold text-muted-foreground uppercase">Access</th>
-                      <th className="w-1/5 text-left px-4 py-2.5 text-[11px] font-semibold text-muted-foreground uppercase">Credits</th>
-                      <th className="w-1/5 text-left px-4 py-2.5 text-[11px] font-semibold text-muted-foreground uppercase">Actions</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {teamUsers.map((member) => (
-                      <tr key={member.id} className="border-b border-border last:border-0 hover:bg-primary/5 even:bg-muted/20 transition-colors">
+          <h3 className="font-semibold text-foreground text-sm mb-4">User Access Management</h3>
+          
+          {isLoadingUsers ? (
+            <div className="py-12 flex flex-col items-center justify-center">
+              <Loader2 className="h-8 w-8 text-primary animate-spin mb-4" />
+              <p className="text-sm text-muted-foreground">Loading users...</p>
+            </div>
+          ) : teamUsers.length === 0 ? (
+            <div className="py-12 text-center">
+              <p className="text-sm text-muted-foreground">No team members found.</p>
+            </div>
+          ) : (
+            <div className="rounded-lg border border-border overflow-x-auto">
+              <table className="w-full min-w-[760px] table-fixed">
+                <thead>
+                  <tr className="border-b border-border bg-secondary/30">
+                    <th className="w-1/4 text-left px-4 py-3 text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">User</th>
+                    <th className="w-[15%] text-left px-4 py-3 text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">Status</th>
+                    <th className="w-[15%] text-left px-4 py-3 text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">Role</th>
+                    <th className="w-[15%] text-left px-4 py-3 text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">Credits</th>
+                    <th className="w-1/4 text-left px-4 py-3 text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">Actions</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {teamUsers.map((member: any) => {
+                    const isActive = member.is_active ?? (member.status?.toLowerCase() !== "inactive");
+                    return (
+                      <tr key={member.id} className={`border-b border-border last:border-0 hover:bg-primary/5 even:bg-muted/20 transition-colors ${!isActive ? 'opacity-70' : ''}`}>
                         <td className="px-4 py-3">
-                          <p className="text-sm font-medium text-foreground">{member.name}</p>
-                          <p className="text-xs text-muted-foreground">{member.email}</p>
+                          <p className="text-sm font-semibold text-foreground truncate">{member.name || "N/A"}</p>
+                          <p className="text-xs text-muted-foreground truncate">{member.email}</p>
                         </td>
                         <td className="px-4 py-3">
-                          <Badge variant={member.blocked ? "destructive" : "secondary"}>
-                            {member.blocked ? "Blocked" : "Active"}
+                          <Badge variant={!isActive ? "destructive" : "secondary"} className="shadow-sm">
+                            {!isActive ? "Deactivated" : "Active"}
                           </Badge>
                         </td>
                         <td className="px-4 py-3">
-                          <Badge variant={member.canWrite ? "secondary" : "outline"}>
-                            {member.canWrite ? "Write enabled" : "Read only"}
+                          <Badge variant="outline" className="font-medium">
+                            {member.role || "VIEWER"}
                           </Badge>
                         </td>
-                        <td className="px-4 py-3 text-sm font-semibold text-foreground tabular-nums">{member.credits}</td>
+                        <td className="px-4 py-3 text-sm font-semibold text-foreground tabular-nums">
+                          {member.allocated_credits || member.credits || 0}
+                        </td>
                         <td className="px-4 py-3">
                           <div className="flex items-center gap-3">
-                            <Switch
-                              checked={member.blocked}
-                              onCheckedChange={() => toggleBlocked(member.id)}
-                            />
+                            <div className="flex items-center gap-2">
+                              <Switch
+                                checked={isActive}
+                                onCheckedChange={() => toggleStatus(member)}
+                                disabled={isPendingMutations}
+                              />
+                              <span className="text-xs text-muted-foreground w-12">{isActive ? "Active" : "Blocked"}</span>
+                            </div>
                             <button
-                              onClick={() => {
-                                setManageUserId(member.id);
-                                setModalCredits("");
-                              }}
-                              className="h-8 w-8 rounded-md border border-border inline-flex items-center justify-center hover:bg-secondary transition-colors"
+                              onClick={() => openManageModal(member)}
+                              className="h-8 w-8 rounded-md border border-border inline-flex items-center justify-center bg-card hover:bg-secondary transition-colors ml-auto shadow-sm"
                               aria-label={`Manage ${member.name}`}
                             >
-                              <MoreVertical className="h-4 w-4 text-muted-foreground" />
+                              <MoreVertical className="h-4 w-4 text-foreground" />
                             </button>
                           </div>
                         </td>
                       </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-
-              <Dialog open={!!selectedMember} onOpenChange={(open) => !open && setManageUserId(null)}>
-                <DialogContent>
-                  <DialogHeader>
-                    <DialogTitle>Manage User Access</DialogTitle>
-                  </DialogHeader>
-                  {selectedMember && (
-                    <div className="space-y-4">
-                      <div className="rounded-md border border-border p-3">
-                        <p className="text-sm font-medium text-foreground">{selectedMember.name}</p>
-                        <p className="text-xs text-muted-foreground">{selectedMember.email}</p>
-                        <div className="flex gap-2 mt-2">
-                          <Badge variant={selectedMember.blocked ? "destructive" : "secondary"}>
-                            {selectedMember.blocked ? "Blocked" : "Active"}
-                          </Badge>
-                          <Badge variant={selectedMember.canWrite ? "secondary" : "outline"}>
-                            {selectedMember.canWrite ? "Write enabled" : "Read only"}
-                          </Badge>
-                        </div>
-                      </div>
-
-                      <div className="space-y-2">
-                        <p className="text-xs text-muted-foreground">Assign credits</p>
-                        <div className="flex items-center gap-2">
-                          <Input
-                            type="number"
-                            min={1}
-                            value={modalCredits}
-                            onChange={(e) => setModalCredits(e.target.value)}
-                            placeholder="e.g. 10"
-                            className="h-9"
-                            disabled={selectedMember.blocked}
-                          />
-                          <Button
-                            disabled={selectedMember.blocked}
-                            onClick={() => {
-                              assignCreditToUser(selectedMember.id, modalCredits);
-                              setModalCredits("");
-                            }}
-                          >
-                            Assign Credits
-                          </Button>
-                        </div>
-                      </div>
-
-                      <div className="flex flex-wrap gap-2 pt-2 border-t border-border mt-4">
-                        <Button
-                          variant="outline"
-                          disabled={selectedMember.blocked}
-                          onClick={() => toggleWriteAccess(selectedMember.id)}
-                          className="gap-1.5 flex-1 sm:flex-none"
-                        >
-                          <PencilLine className="h-3.5 w-3.5" />
-                          {selectedMember.canWrite ? "Revoke Write Access" : "Give Write Access"}
-                        </Button>
-                        <Button
-                          variant="destructive"
-                          onClick={() => deleteUser(selectedMember.id, selectedMember.name)}
-                          className="gap-1.5 flex-1 sm:flex-none"
-                        >
-                          <Trash2 className="h-3.5 w-3.5" />
-                          Delete User
-                        </Button>
-                      </div>
-                    </div>
-                  )}
-                </DialogContent>
-              </Dialog>
-            </>
-          ) : (
-            <p className="text-xs text-muted-foreground mt-2">Your admin controls access and write permissions.</p>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
           )}
         </div>
       </div>
+
+      <Dialog open={!!manageUserId} onOpenChange={(open) => !open && setManageUserId(null)}>
+        <DialogContent className="sm:max-w-[425px]">
+          <DialogHeader>
+            <DialogTitle>Edit User</DialogTitle>
+          </DialogHeader>
+          
+          <div className="space-y-4 py-4">
+            <div className="space-y-2">
+              <label className="text-sm font-medium">Full Name</label>
+              <Input 
+                value={editForm.name} 
+                onChange={e => setEditForm(p => ({ ...p, name: e.target.value }))}
+                placeholder="John Doe"
+              />
+            </div>
+            
+            <div className="space-y-2">
+              <label className="text-sm font-medium">Email Address</label>
+              <Input 
+                value={editForm.email} 
+                onChange={e => setEditForm(p => ({ ...p, email: e.target.value }))}
+                placeholder="user@example.com"
+                type="email"
+              />
+            </div>
+
+            <div className="space-y-2">
+              <label className="text-sm font-medium">Role</label>
+              <Select value={editForm.role} onValueChange={v => setEditForm(p => ({ ...p, role: v }))}>
+                <SelectTrigger>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="VIEWER">Viewer</SelectItem>
+                  <SelectItem value="ANALYZER">Analyzer</SelectItem>
+                  <SelectItem value="ADMIN">Admin</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+
+            <div className="space-y-2">
+              <label className="text-sm font-medium">Allocated Credits</label>
+              <Input 
+                type="number" 
+                min={0}
+                value={editForm.allocated_credits} 
+                onChange={e => setEditForm(p => ({ ...p, allocated_credits: Number(e.target.value) }))}
+              />
+            </div>
+          </div>
+
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setManageUserId(null)}>Cancel</Button>
+            <Button onClick={handleUpdateUser} disabled={updateMutation.isPending}>
+              {updateMutation.isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+              Save Changes
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

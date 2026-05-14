@@ -12,7 +12,7 @@ const navItems = [
   { title: "Dashboard", path: "/user", icon: LayoutDashboard },
   { title: "Job Descriptions", path: "/user/jobs", icon: FileText },
   { title: "CV Analysis", path: "/user/analysis", icon: Upload },
-  { title: "Reports", path: "/user/reports", icon: BarChart3 },
+
   { title: "Compare", path: "/user/compare", icon: GitCompare },
   { title: "Candidates", path: "/user/candidates", icon: Users },
   { title: "Settings", path: "/user/settings", icon: Settings },

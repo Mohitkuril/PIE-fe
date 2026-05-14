@@ -1,28 +1,41 @@
-import { Wallet, History, ShoppingCart, TrendingUp } from "lucide-react";
+import { Wallet, History, ShoppingCart, TrendingUp, Loader2 } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
+import { useQuery } from "@tanstack/react-query";
+import { adminApi } from "@/api/admin";
+import { useNavigate } from "react-router-dom";
 
 export default function CreditManagementPage() {
   const { user } = useAuth();
+  const navigate = useNavigate();
   const canManageTeam = user?.role === "admin";
 
-  const creditHistory = [
-    { id: 1, date: "2026-04-24", type: "Analysis", amount: -3, note: "CV analysis - Senior Engineer" },
-    { id: 2, date: "2026-04-23", type: "Top-up", amount: +100, note: "Team credit purchase" },
-    { id: 3, date: "2026-04-22", type: "Analysis", amount: -2, note: "JD comparison" },
-  ];
+  const { data: balanceData, isLoading: isLoadingBalance } = useQuery({
+    queryKey: ["admin-credit-balance"],
+    queryFn: adminApi.getCreditBalance,
+  });
 
-  const purchaseHistory = [
-    { id: 1, date: "2026-04-23", plan: "Professional top-up", credits: 100, amount: "$49" },
-    { id: 2, date: "2026-04-12", plan: "Monthly renewal", credits: 300, amount: "$149" },
-  ];
+  const { data: historyData, isLoading: isLoadingHistory } = useQuery({
+    queryKey: ["admin-credit-history", 1, 20],
+    queryFn: () => adminApi.getCreditHistory(1, 20),
+  });
 
-  const currentBalance = user?.creditBalance ?? 0;
-  const totalPurchased = purchaseHistory.reduce((sum, item) => sum + item.credits, 0);
-  const totalUsed = creditHistory.filter((item) => item.amount < 0).reduce((sum, item) => sum + Math.abs(item.amount), 0);
+  const { data: purchasesData, isLoading: isLoadingPurchases } = useQuery({
+    queryKey: ["admin-credit-purchases", 1, 20],
+    queryFn: () => adminApi.getCreditPurchases(1, 20),
+  });
+
+  const creditHistory = historyData?.data?.items || historyData?.data || historyData || [];
+  const purchaseHistory = purchasesData?.data?.items || purchasesData?.data || purchasesData || [];
+
+  const extractedBalance = balanceData?.data?.current_balance ?? balanceData?.data?.balance ?? (typeof balanceData?.data === 'number' || typeof balanceData?.data === 'string' ? balanceData.data : undefined) ?? balanceData?.balance;
+  const currentBalance = extractedBalance !== undefined ? extractedBalance : 0;
+  
+  const totalPurchased = balanceData?.data?.total_purchased ?? purchaseHistory.reduce((sum: number, item: any) => sum + (Number(item.credits) || 0), 0);
+  const totalUsed = balanceData?.data?.total_consumed ?? creditHistory.filter((item: any) => (Number(item.amount) || 0) < 0).reduce((sum: number, item: any) => sum + Math.abs(Number(item.amount) || 0), 0);
 
   return (
     <div className="p-6 lg:p-8 animate-fade-in">
@@ -38,34 +51,41 @@ export default function CreditManagementPage() {
               <Wallet className="h-4 w-4 text-primary" />
               <Badge variant="secondary">Live</Badge>
             </div>
-            <p className="text-xl font-semibold text-foreground mt-2">{currentBalance}</p>
-            <p className="text-xs text-muted-foreground">Current balance</p>
+            <div className="mt-2 flex items-center h-7">
+              {isLoadingBalance ? <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" /> : <p className="text-xl font-semibold text-foreground">{currentBalance}</p>}
+            </div>
+            <p className="text-xs text-muted-foreground mt-1">Current balance</p>
           </div>
           <div className="rounded-lg border border-border bg-card p-4">
             <div className="flex items-center justify-between">
               <ShoppingCart className="h-4 w-4 text-primary" />
             </div>
-            <p className="text-xl font-semibold text-foreground mt-2">{totalPurchased}</p>
-            <p className="text-xs text-muted-foreground">Total purchased credits</p>
+            <div className="mt-2 flex items-center h-7">
+              {isLoadingPurchases ? <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" /> : <p className="text-xl font-semibold text-foreground">{totalPurchased}</p>}
+            </div>
+            <p className="text-xs text-muted-foreground mt-1">Total purchased credits</p>
           </div>
           <div className="rounded-lg border border-border bg-card p-4">
             <div className="flex items-center justify-between">
               <TrendingUp className="h-4 w-4 text-primary" />
             </div>
-            <p className="text-xl font-semibold text-foreground mt-2">{totalUsed}</p>
-            <p className="text-xs text-muted-foreground">Credits consumed</p>
+            <div className="mt-2 flex items-center h-7">
+              {isLoadingHistory ? <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" /> : <p className="text-xl font-semibold text-foreground">{totalUsed}</p>}
+            </div>
+            <p className="text-xs text-muted-foreground mt-1">Credits consumed</p>
           </div>
         </div>
 
         <div className="p-5 rounded-lg bg-card border border-border">
-          <div className="rounded-md border border-border p-3 bg-secondary/20 mb-4">
-            <p className="text-xs text-muted-foreground">Credits are used per analysis workload.</p>
-            {canManageTeam ? (
-              <Button size="sm" className="mt-3" onClick={() => toast.success("Open subscription to buy credits")}>
-                Buy Credits (Subscription)
+          <div className="rounded-md border border-border p-3 bg-secondary/20 mb-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <p className="text-sm font-medium text-foreground">Need more credits?</p>
+              <p className="text-xs text-muted-foreground mt-0.5">Credits are used per analysis workload. Top-ups are managed by admins.</p>
+            </div>
+            {canManageTeam && (
+              <Button size="sm" onClick={() => navigate("/admin/subscription")} className="shrink-0">
+                Buy Credits
               </Button>
-            ) : (
-              <p className="text-xs text-muted-foreground mt-2">Top-ups are managed by your admin.</p>
             )}
           </div>
 
@@ -93,16 +113,33 @@ export default function CreditManagementPage() {
                     </tr>
                   </thead>
                   <tbody>
-                    {creditHistory.map((entry) => (
-                      <tr key={entry.id} className="border-b border-border last:border-0 hover:bg-muted/30">
-                        <td className="px-4 py-3 text-sm text-foreground">{entry.date}</td>
-                        <td className="px-4 py-3 text-sm text-muted-foreground">{entry.type}</td>
-                        <td className="px-4 py-3 text-sm text-foreground">{entry.note}</td>
-                        <td className={`px-4 py-3 text-sm font-semibold ${entry.amount > 0 ? "text-success" : "text-foreground"}`}>
-                          {entry.amount > 0 ? `+${entry.amount}` : entry.amount}
+                    {isLoadingHistory ? (
+                      <tr>
+                        <td colSpan={4} className="px-4 py-8 text-center text-muted-foreground">
+                          <Loader2 className="h-5 w-5 animate-spin mx-auto mb-2" />
+                          <p className="text-sm">Loading history...</p>
                         </td>
                       </tr>
-                    ))}
+                    ) : creditHistory.length === 0 ? (
+                      <tr>
+                        <td colSpan={4} className="px-4 py-8 text-center text-sm text-muted-foreground">
+                          No credit history found.
+                        </td>
+                      </tr>
+                    ) : (
+                      creditHistory.map((entry: any) => (
+                        <tr key={entry.id} className="border-b border-border last:border-0 hover:bg-muted/30">
+                          <td className="px-4 py-3 text-sm text-foreground">
+                            {entry.date || entry.created_at ? new Date(entry.date || entry.created_at).toLocaleDateString() : "-"}
+                          </td>
+                          <td className="px-4 py-3 text-sm text-muted-foreground">{entry.type || "Analysis"}</td>
+                          <td className="px-4 py-3 text-sm text-foreground">{entry.note || entry.description || "-"}</td>
+                          <td className={`px-4 py-3 text-sm font-semibold ${(Number(entry.amount) || 0) > 0 ? "text-success" : "text-foreground"}`}>
+                            {(Number(entry.amount) || 0) > 0 ? `+${entry.amount}` : entry.amount}
+                          </td>
+                        </tr>
+                      ))
+                    )}
                   </tbody>
                 </table>
               </div>
@@ -120,14 +157,31 @@ export default function CreditManagementPage() {
                     </tr>
                   </thead>
                   <tbody>
-                    {purchaseHistory.map((purchase) => (
-                      <tr key={purchase.id} className="border-b border-border last:border-0 hover:bg-muted/30">
-                        <td className="px-4 py-3 text-sm text-foreground">{purchase.date}</td>
-                        <td className="px-4 py-3 text-sm text-foreground">{purchase.plan}</td>
-                        <td className="px-4 py-3 text-sm font-semibold text-foreground">{purchase.credits}</td>
-                        <td className="px-4 py-3 text-sm text-foreground">{purchase.amount}</td>
+                    {isLoadingPurchases ? (
+                      <tr>
+                        <td colSpan={4} className="px-4 py-8 text-center text-muted-foreground">
+                          <Loader2 className="h-5 w-5 animate-spin mx-auto mb-2" />
+                          <p className="text-sm">Loading purchases...</p>
+                        </td>
                       </tr>
-                    ))}
+                    ) : purchaseHistory.length === 0 ? (
+                      <tr>
+                        <td colSpan={4} className="px-4 py-8 text-center text-sm text-muted-foreground">
+                          No purchase history found.
+                        </td>
+                      </tr>
+                    ) : (
+                      purchaseHistory.map((purchase: any) => (
+                        <tr key={purchase.id} className="border-b border-border last:border-0 hover:bg-muted/30">
+                          <td className="px-4 py-3 text-sm text-foreground">
+                            {purchase.date || purchase.created_at ? new Date(purchase.date || purchase.created_at).toLocaleDateString() : "-"}
+                          </td>
+                          <td className="px-4 py-3 text-sm text-foreground">{purchase.plan || purchase.plan_name || "Custom"}</td>
+                          <td className="px-4 py-3 text-sm font-semibold text-foreground">{purchase.credits || purchase.amount}</td>
+                          <td className="px-4 py-3 text-sm text-foreground">{purchase.price || purchase.cost ? `$${purchase.price || purchase.cost}` : "-"}</td>
+                        </tr>
+                      ))
+                    )}
                   </tbody>
                 </table>
               </div>

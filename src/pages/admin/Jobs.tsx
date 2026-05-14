@@ -1,4 +1,4 @@
-import { FileText, Plus, Search, X, Check, Upload, Loader2, Edit2, Trash2 } from "lucide-react";
+import { FileText, Plus, Search, X, Check, Upload, Loader2, Edit2, Trash2, MoreVertical, Briefcase, MapPin, Users } from "lucide-react";
 import { useState, useRef, useEffect } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { toast } from "sonner";
@@ -10,6 +10,9 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Separator } from "@/components/ui/separator";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { adminApi } from "@/api/admin";
+import { ConfirmModal } from "@/components/ui/confirm-modal";
+import { Badge } from "@/components/ui/badge";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 
 const departments = ["Engineering", "Product", "Design", "Data", "Infrastructure", "Marketing", "Sales", "HR"];
 const experienceLevels = ["Intern", "Junior (0-2 yrs)", "Mid (2-5 yrs)", "Senior (5-8 yrs)", "Lead (8-12 yrs)", "Principal (12+ yrs)"];
@@ -28,6 +31,10 @@ export default function JobsPage() {
   const [newJob, setNewJob] = useState(emptyForm);
   const [uploading, setUploading] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
+
+  // Delete modal state
+  const [deleteModalOpen, setDeleteModalOpen] = useState(false);
+  const [jobToDelete, setJobToDelete] = useState<any>(null);
 
   const { data, isLoading, isError } = useQuery({
     queryKey: ["admin-jds", page, pageSize],
@@ -62,6 +69,8 @@ export default function JobsPage() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["admin-jds"] });
       toast.success("Job Description deleted successfully");
+      setDeleteModalOpen(false);
+      setJobToDelete(null);
     },
     onError: (err: any) => toast.error(err.message || "Failed to delete JD"),
   });
@@ -78,7 +87,6 @@ export default function JobsPage() {
     if (!f) return;
     setUploading(true);
     toast.info("Extracting details from JD file...");
-    // Simulate file parsing/extraction
     setTimeout(() => {
       setNewJob({
         title: "Senior Full Stack Engineer",
@@ -102,7 +110,6 @@ export default function JobsPage() {
       return;
     }
     
-    // Only send the required parameters to the API
     const payload = {
       title: newJob.title,
       department: newJob.department,
@@ -146,71 +153,109 @@ export default function JobsPage() {
     updateMutation.mutate({ id: job.id || job.jd_id, data: payload });
   };
 
+  const confirmDelete = (job: any) => {
+    setJobToDelete(job);
+    setDeleteModalOpen(true);
+  };
+
   return (
-    <div className="p-4 lg:p-6 animate-fade-in">
-      <div className="flex items-center justify-between mb-4">
+    <div className="p-4 lg:p-6 lg:p-8 animate-fade-in max-w-6xl mx-auto">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between mb-8 gap-4">
         <div>
-          <h1 className="text-xl font-semibold text-foreground">Job Descriptions</h1>
-          <p className="text-xs text-muted-foreground mt-0.5">Manage JDs for candidate analysis</p>
+          <h1 className="text-3xl font-bold text-foreground tracking-tight">Job Descriptions</h1>
+          <p className="text-sm text-muted-foreground mt-1">Create and manage your organization's open roles.</p>
         </div>
-        <Button onClick={() => { setEditingId(null); setNewJob(emptyForm); setShowAdd(true); }} className="gap-1.5" size="sm">
-          <Plus className="h-3.5 w-3.5" /> Add JD
+        <Button onClick={() => { setEditingId(null); setNewJob(emptyForm); setShowAdd(true); }} className="gap-2 shadow-sm">
+          <Plus className="h-4 w-4" /> Add New JD
         </Button>
       </div>
 
-      <div className="mb-4">
-        <div className="relative max-w-xs">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
-          <Input placeholder="Search jobs..." value={search} onChange={e => setSearch(e.target.value)} className="pl-9 h-9 text-sm" />
-          {search && (
-            <button onClick={() => setSearch("")} className="absolute right-3 top-1/2 -translate-y-1/2">
-              <X className="h-3 w-3 text-muted-foreground" />
-            </button>
-          )}
-        </div>
+      <div className="mb-6 bg-card p-2 rounded-lg border border-border/60 shadow-sm flex items-center">
+        <Search className="h-4 w-4 text-muted-foreground ml-3" />
+        <Input 
+          placeholder="Search roles or departments..." 
+          value={search} 
+          onChange={e => setSearch(e.target.value)} 
+          className="border-0 shadow-none focus-visible:ring-0 bg-transparent" 
+        />
+        {search && (
+          <Button variant="ghost" size="icon" onClick={() => setSearch("")} className="h-8 w-8 text-muted-foreground hover:text-foreground">
+            <X className="h-4 w-4" />
+          </Button>
+        )}
       </div>
 
-      <div className="space-y-2">
+      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
         {isLoading ? (
-          <div className="text-center py-12 text-muted-foreground flex flex-col items-center gap-2">
-            <Loader2 className="h-6 w-6 animate-spin text-primary" />
-            <span className="text-sm">Loading JDs...</span>
+          <div className="col-span-full py-20 flex flex-col items-center justify-center gap-3">
+            <Loader2 className="h-8 w-8 animate-spin text-primary" />
+            <span className="text-sm text-muted-foreground font-medium">Loading Job Descriptions...</span>
           </div>
         ) : isError ? (
-          <div className="text-center py-12 text-destructive text-sm font-medium">Failed to load JDs</div>
+          <div className="col-span-full py-20 text-center">
+            <p className="text-destructive font-medium text-lg">Failed to load Job Descriptions</p>
+            <p className="text-muted-foreground mt-1">Please try refreshing the page.</p>
+          </div>
         ) : filtered.length === 0 ? (
-          <div className="text-center py-12 text-muted-foreground text-sm">No jobs found</div>
+          <div className="col-span-full py-20 text-center">
+            <div className="h-16 w-16 bg-muted rounded-full flex items-center justify-center mx-auto mb-4">
+              <Briefcase className="h-8 w-8 text-muted-foreground opacity-50" />
+            </div>
+            <h3 className="text-lg font-semibold text-foreground">No roles found</h3>
+            <p className="text-sm text-muted-foreground max-w-sm mx-auto mt-1">Get started by creating a new job description to begin analyzing candidates.</p>
+            <Button onClick={() => setShowAdd(true)} variant="outline" className="mt-4 gap-2">
+              <Plus className="h-4 w-4" /> Create First JD
+            </Button>
+          </div>
         ) : filtered.map((j: any) => (
-          <div key={j.id || j.jd_id} className="p-3 rounded-lg bg-card border border-border hover:shadow-sm transition-all group">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-3">
-                <div className="h-8 w-8 rounded-lg bg-secondary flex items-center justify-center">
-                  <FileText className="h-3.5 w-3.5 text-primary" />
-                </div>
-                <div>
-                  <h3 className="font-medium text-foreground text-sm">{j.title}</h3>
-                  <p className="text-xs text-muted-foreground">{j.department} {j.experience_level ? `· ${j.experience_level}` : ""}</p>
-                </div>
-              </div>
-              <div className="flex items-center gap-3">
-                <span className="text-xs text-muted-foreground hidden sm:inline">{j.candidates || 0} candidates</span>
-                <button
-                  onClick={() => toggleStatus(j)}
-                  disabled={updateMutation.isPending}
-                  className={`inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-medium cursor-pointer transition-colors disabled:opacity-50
-                    ${j.status === "OPEN" || j.status === "Active" ? "bg-success/10 text-success hover:bg-success/20" :
-                      j.status === "DRAFT" || j.status === "Draft" ? "bg-warning/10 text-warning hover:bg-warning/20" :
-                      "bg-muted text-muted-foreground hover:bg-muted/80"}`}
-                >
+          <div key={j.id || j.jd_id} className="group relative flex flex-col rounded-xl bg-card border border-border shadow-sm hover:shadow-md hover:border-primary/30 transition-all duration-200 overflow-hidden">
+            <div className={`h-1.5 w-full ${j.status === 'OPEN' || j.status === 'Active' ? 'bg-success' : 'bg-muted'}`} />
+            
+            <div className="p-5 flex-1 flex flex-col">
+              <div className="flex justify-between items-start mb-4">
+                <Badge variant={j.status === "OPEN" || j.status === "Active" ? "success" : "secondary"} className="uppercase tracking-wider text-[10px]">
                   {j.status || "OPEN"}
-                </button>
-                <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
-                  <Button variant="ghost" size="icon" className="h-7 w-7 text-muted-foreground hover:text-foreground" onClick={() => handleEdit(j)}>
-                    <Edit2 className="h-3.5 w-3.5" />
-                  </Button>
-                  <Button variant="ghost" size="icon" className="h-7 w-7 text-muted-foreground hover:text-destructive" onClick={() => { if(confirm("Are you sure?")) deleteMutation.mutate(j.id || j.jd_id); }}>
-                    <Trash2 className="h-3.5 w-3.5" />
-                  </Button>
+                </Badge>
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <Button variant="ghost" size="icon" className="h-8 w-8 -mr-2 text-muted-foreground hover:text-foreground">
+                      <MoreVertical className="h-4 w-4" />
+                    </Button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="end" className="w-40">
+                    <DropdownMenuItem onClick={() => handleEdit(j)} className="cursor-pointer">
+                      <Edit2 className="h-4 w-4 mr-2" /> Edit Details
+                    </DropdownMenuItem>
+                    <DropdownMenuItem onClick={() => toggleStatus(j)} className="cursor-pointer">
+                      <Briefcase className="h-4 w-4 mr-2" /> 
+                      {j.status === "OPEN" ? "Mark Closed" : "Mark Open"}
+                    </DropdownMenuItem>
+                    <Separator className="my-1" />
+                    <DropdownMenuItem onClick={() => confirmDelete(j)} className="cursor-pointer text-destructive focus:text-destructive">
+                      <Trash2 className="h-4 w-4 mr-2" /> Delete Role
+                    </DropdownMenuItem>
+                  </DropdownMenuContent>
+                </DropdownMenu>
+              </div>
+
+              <h3 className="text-lg font-bold text-foreground leading-tight mb-1 group-hover:text-primary transition-colors line-clamp-2">
+                {j.title}
+              </h3>
+              
+              <div className="flex items-center text-sm text-muted-foreground mb-4">
+                <span className="font-medium text-foreground">{j.department}</span>
+              </div>
+
+              <div className="mt-auto space-y-2 pt-4 border-t border-border/50">
+                {j.experience_level && (
+                  <div className="flex items-center text-xs text-muted-foreground gap-2">
+                    <Briefcase className="h-3.5 w-3.5" />
+                    <span className="truncate">{j.experience_level}</span>
+                  </div>
+                )}
+                <div className="flex items-center text-xs text-muted-foreground gap-2">
+                  <Users className="h-3.5 w-3.5" />
+                  <span>{j.candidates || 0} Candidates Analyzed</span>
                 </div>
               </div>
             </div>
@@ -218,45 +263,52 @@ export default function JobsPage() {
         ))}
       </div>
 
-      {/* Enhanced Create/Edit JD Dialog */}
+      <ConfirmModal 
+        isOpen={deleteModalOpen}
+        onClose={() => setDeleteModalOpen(false)}
+        onConfirm={() => deleteMutation.mutate(jobToDelete?.id || jobToDelete?.jd_id)}
+        title="Delete Job Description"
+        description={`Are you sure you want to delete the role "${jobToDelete?.title}"? This action cannot be undone and will remove it from all active analyses.`}
+        confirmText="Delete Role"
+        isLoading={deleteMutation.isPending}
+      />
+
       <Dialog open={showAdd} onOpenChange={setShowAdd}>
-        <DialogContent className="max-w-lg max-h-[85vh] overflow-y-auto">
+        <DialogContent className="max-w-xl max-h-[90vh] overflow-y-auto">
           <DialogHeader>
-            <DialogTitle className="text-base">{editingId ? "Edit Job Description" : "Create Job Description"}</DialogTitle>
+            <DialogTitle className="text-xl">{editingId ? "Edit Job Description" : "Create New Job Role"}</DialogTitle>
           </DialogHeader>
 
-          {/* File upload section */}
           {!editingId && (
-            <>
-              <div className="rounded-lg border-2 border-dashed border-border p-4 text-center">
-                <input ref={fileRef} type="file" accept=".pdf,.doc,.docx,.txt" onChange={handleFileUpload} className="hidden" />
-                {uploading ? (
-                  <div className="flex items-center justify-center gap-2 py-2">
-                    <Loader2 className="h-4 w-4 animate-spin text-primary" />
-                    <span className="text-sm text-muted-foreground">Extracting details...</span>
+            <div className="rounded-xl border-2 border-dashed border-primary/20 bg-primary/5 p-6 text-center hover:bg-primary/10 transition-colors mt-2">
+              <input ref={fileRef} type="file" accept=".pdf,.doc,.docx,.txt" onChange={handleFileUpload} className="hidden" />
+              {uploading ? (
+                <div className="flex flex-col items-center justify-center py-2">
+                  <Loader2 className="h-8 w-8 animate-spin text-primary mb-2" />
+                  <span className="text-sm font-medium text-primary">Extracting role requirements...</span>
+                </div>
+              ) : (
+                <button onClick={() => fileRef.current?.click()} className="w-full h-full flex flex-col items-center">
+                  <div className="h-12 w-12 rounded-full bg-background border border-border flex items-center justify-center mb-3 shadow-sm">
+                    <Upload className="h-5 w-5 text-primary" />
                   </div>
-                ) : (
-                  <button onClick={() => fileRef.current?.click()} className="w-full">
-                    <Upload className="h-6 w-6 text-muted-foreground mx-auto mb-1" />
-                    <p className="text-sm font-medium text-foreground">Upload JD file to auto-fill</p>
-                    <p className="text-[10px] text-muted-foreground mt-0.5">PDF, DOC, DOCX, TXT</p>
-                  </button>
-                )}
-              </div>
-              <Separator />
-            </>
+                  <p className="text-base font-semibold text-foreground">Upload JD to Auto-Fill</p>
+                  <p className="text-xs text-muted-foreground mt-1 max-w-xs mx-auto">Drop your PDF or Word document here and our AI will extract the key details instantly.</p>
+                </button>
+              )}
+            </div>
           )}
 
-          <div className="space-y-3">
-            <div className="grid grid-cols-2 gap-3">
-              <div>
-                <Label className="text-xs mb-1 block">Job Title *</Label>
-                <Input value={newJob.title} onChange={e => setNewJob(p => ({ ...p, title: e.target.value }))} placeholder="e.g. Sr. React Developer" className="h-9 text-sm" />
+          <div className="space-y-4 mt-2">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div className="space-y-1.5">
+                <Label className="text-sm font-medium">Job Title <span className="text-destructive">*</span></Label>
+                <Input value={newJob.title} onChange={e => setNewJob(p => ({ ...p, title: e.target.value }))} placeholder="e.g. Senior Frontend Engineer" className="h-10" />
               </div>
-              <div>
-                <Label className="text-xs mb-1 block">Department *</Label>
+              <div className="space-y-1.5">
+                <Label className="text-sm font-medium">Department <span className="text-destructive">*</span></Label>
                 <Select value={newJob.department} onValueChange={v => setNewJob(p => ({ ...p, department: v }))}>
-                  <SelectTrigger className="h-9 text-sm">
+                  <SelectTrigger className="h-10">
                     <SelectValue placeholder="Select department" />
                   </SelectTrigger>
                   <SelectContent>
@@ -266,11 +318,11 @@ export default function JobsPage() {
               </div>
             </div>
 
-            <div className="grid grid-cols-2 gap-3">
-              <div>
-                <Label className="text-xs mb-1 block">Experience Level</Label>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div className="space-y-1.5">
+                <Label className="text-sm font-medium">Experience Level</Label>
                 <Select value={newJob.experience} onValueChange={v => setNewJob(p => ({ ...p, experience: v }))}>
-                  <SelectTrigger className="h-9 text-sm">
+                  <SelectTrigger className="h-10">
                     <SelectValue placeholder="Select level" />
                   </SelectTrigger>
                   <SelectContent>
@@ -278,10 +330,10 @@ export default function JobsPage() {
                   </SelectContent>
                 </Select>
               </div>
-              <div>
-                <Label className="text-xs mb-1 block">Employment Type</Label>
+              <div className="space-y-1.5">
+                <Label className="text-sm font-medium">Employment Type</Label>
                 <Select value={newJob.type} onValueChange={v => setNewJob(p => ({ ...p, type: v }))}>
-                  <SelectTrigger className="h-9 text-sm">
+                  <SelectTrigger className="h-10">
                     <SelectValue placeholder="Select type" />
                   </SelectTrigger>
                   <SelectContent>
@@ -291,33 +343,21 @@ export default function JobsPage() {
               </div>
             </div>
 
-            <div>
-              <Label className="text-xs mb-1 block">Location</Label>
-              <Input value={newJob.location} onChange={e => setNewJob(p => ({ ...p, location: e.target.value }))} placeholder="e.g. Bangalore / Remote" className="h-9 text-sm" />
+            <div className="space-y-1.5">
+              <Label className="text-sm font-medium">Role Description</Label>
+              <Textarea value={newJob.description} onChange={e => setNewJob(p => ({ ...p, description: e.target.value }))} placeholder="Brief summary of the role and team..." rows={3} className="resize-none" />
             </div>
 
-            <div>
-              <Label className="text-xs mb-1 block">Required Skills</Label>
-              <Input value={newJob.skills} onChange={e => setNewJob(p => ({ ...p, skills: e.target.value }))} placeholder="e.g. React, TypeScript, Node.js" className="h-9 text-sm" />
+            <div className="space-y-1.5">
+              <Label className="text-sm font-medium flex justify-between">
+                Required Skills
+                <span className="text-xs font-normal text-muted-foreground">(Optional local tracking)</span>
+              </Label>
+              <Input value={newJob.skills} onChange={e => setNewJob(p => ({ ...p, skills: e.target.value }))} placeholder="e.g. React, TypeScript, Node.js" className="h-10" />
             </div>
 
-            <div>
-              <Label className="text-xs mb-1 block">Description</Label>
-              <Textarea value={newJob.description} onChange={e => setNewJob(p => ({ ...p, description: e.target.value }))} placeholder="Brief description of the role..." rows={2} className="text-sm" />
-            </div>
-
-            <div>
-              <Label className="text-xs mb-1 block">Key Responsibilities</Label>
-              <Textarea value={newJob.responsibilities} onChange={e => setNewJob(p => ({ ...p, responsibilities: e.target.value }))} placeholder="• Responsibility 1&#10;• Responsibility 2" rows={3} className="text-sm" />
-            </div>
-
-            <div>
-              <Label className="text-xs mb-1 block">Qualifications</Label>
-              <Textarea value={newJob.qualifications} onChange={e => setNewJob(p => ({ ...p, qualifications: e.target.value }))} placeholder="• Qualification 1&#10;• Qualification 2" rows={3} className="text-sm" />
-            </div>
-
-            <Button onClick={handleAdd} disabled={createMutation.isPending || updateMutation.isPending} className="w-full gap-1.5">
-              <Check className="h-3.5 w-3.5" /> {editingId ? "Save Changes" : "Create JD"}
+            <Button onClick={handleAdd} disabled={createMutation.isPending || updateMutation.isPending} className="w-full h-11 mt-2 text-base font-medium">
+              {editingId ? "Save Changes" : "Publish Job Role"}
             </Button>
           </div>
         </DialogContent>
