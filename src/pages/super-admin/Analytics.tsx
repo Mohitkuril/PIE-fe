@@ -54,10 +54,10 @@ export default function AnalyticsPage() {
 
   // Parse data from API response
   const apiData = data?.data || data || {};
-  const currentRevenueData = apiData.revenue_data || revenueData;
-  const currentUsersData = apiData.users_growth || usersData;
-  const currentAnalysesData = apiData.analyses_trend || analysesData;
-  const currentPerformanceData = apiData.performance || performanceData;
+  const currentRevenueData = apiData.monthly_revenue ? apiData.monthly_revenue.map((d: any) => ({ month: d.month, value: d.revenue })) : revenueData;
+  const currentUsersData = apiData.user_growth ? apiData.user_growth.map((d: any) => ({ month: d.month, value: d.users })) : usersData;
+  const currentAnalysesData = apiData.cv_analyses_trend ? apiData.cv_analyses_trend.map((d: any) => ({ month: d.month, value: d.analyses })) : analysesData;
+  const currentPerformanceData = apiData.platform_performance ? apiData.platform_performance.map((d: any) => ({ metric: d.name, value: d.value, unit: d.unit })) : performanceData;
   return (
     <div className="p-6 lg:p-8 animate-fade-in">
       <div className="mb-6">
@@ -75,7 +75,7 @@ export default function AnalyticsPage() {
             <AreaChart data={currentRevenueData}>
               <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
               <XAxis dataKey="month" tick={{ fill: "hsl(var(--muted-foreground))", fontSize: 11 }} axisLine={false} tickLine={false} />
-              <YAxis tick={{ fill: "hsl(var(--muted-foreground))", fontSize: 11 }} axisLine={false} tickLine={false} tickFormatter={v => `$${(v / 1000).toFixed(0)}k`} />
+              <YAxis tick={{ fill: "hsl(var(--muted-foreground))", fontSize: 11 }} axisLine={false} tickLine={false} tickFormatter={v => v >= 1000 ? `$${(v / 1000).toFixed(1)}k` : `$${v}`} />
               <Tooltip contentStyle={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))", borderRadius: 8, fontSize: 12 }} />
               <Area type="monotone" dataKey="value" stroke="hsl(var(--primary))" fill="hsl(var(--primary))" fillOpacity={0.1} strokeWidth={2} />
             </AreaChart>
@@ -91,7 +91,7 @@ export default function AnalyticsPage() {
             <AreaChart data={currentUsersData}>
               <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
               <XAxis dataKey="month" tick={{ fill: "hsl(var(--muted-foreground))", fontSize: 11 }} axisLine={false} tickLine={false} />
-              <YAxis tick={{ fill: "hsl(var(--muted-foreground))", fontSize: 11 }} axisLine={false} tickLine={false} />
+              <YAxis allowDecimals={false} tick={{ fill: "hsl(var(--muted-foreground))", fontSize: 11 }} axisLine={false} tickLine={false} />
               <Tooltip contentStyle={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))", borderRadius: 8, fontSize: 12 }} />
               <Area type="monotone" dataKey="value" stroke="hsl(var(--info))" fill="hsl(var(--info))" fillOpacity={0.1} strokeWidth={2} />
             </AreaChart>
@@ -107,7 +107,7 @@ export default function AnalyticsPage() {
             <BarChart data={currentAnalysesData}>
               <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
               <XAxis dataKey="month" tick={{ fill: "hsl(var(--muted-foreground))", fontSize: 11 }} axisLine={false} tickLine={false} />
-              <YAxis tick={{ fill: "hsl(var(--muted-foreground))", fontSize: 11 }} axisLine={false} tickLine={false} />
+              <YAxis allowDecimals={false} tick={{ fill: "hsl(var(--muted-foreground))", fontSize: 11 }} axisLine={false} tickLine={false} />
               <Tooltip contentStyle={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))", borderRadius: 8, fontSize: 12 }} />
               <Bar dataKey="value" fill="hsl(var(--primary))" radius={[4, 4, 0, 0]} />
             </BarChart>

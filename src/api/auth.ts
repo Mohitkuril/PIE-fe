@@ -42,6 +42,12 @@ export const api = {
       }
       return json;
     },
+    logout: async () => {
+      const response = await fetchWithAuth(`${BASE_URL}/auth/logout`, {
+        method: "POST",
+      });
+      return response.json().catch(() => null);
+    },
     verifyOTP: async (data: { email: string; otp: string }) => {
       const response = await fetch(`${BASE_URL}/auth/verify-otp`, {
         method: "POST",
@@ -53,6 +59,42 @@ export const api = {
       const json = await response.json().catch(() => null);
       if (!response.ok || (json && json.success === false)) {
         throw new Error(json?.message || "OTP Verification failed");
+      }
+      return json;
+    },
+    forgotPassword: async (data: { email: string }) => {
+      const response = await fetch(`${BASE_URL}/auth/forgot-password`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(data),
+      });
+      const json = await response.json().catch(() => null);
+      if (!response.ok || (json && json.success === false)) {
+        throw new Error(json?.message || "Failed to send reset email");
+      }
+      return json;
+    },
+    verifyForgotPasswordOtp: async (data: { email: string; otp: string }) => {
+      const response = await fetch(`${BASE_URL}/auth/verify-forgot-password-otp`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(data),
+      });
+      const json = await response.json().catch(() => null);
+      if (!response.ok || (json && json.success === false)) {
+        throw new Error(json?.message || "OTP verification failed");
+      }
+      return json;
+    },
+    resetPassword: async (data: { reset_token: string; new_password: string }) => {
+      const response = await fetch(`${BASE_URL}/auth/reset-password`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(data),
+      });
+      const json = await response.json().catch(() => null);
+      if (!response.ok || (json && json.success === false)) {
+        throw new Error(json?.message || "Failed to reset password");
       }
       return json;
     },

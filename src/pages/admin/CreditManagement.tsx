@@ -132,7 +132,9 @@ export default function CreditManagementPage() {
                           <td className="px-4 py-3 text-sm text-foreground">
                             {entry.date || entry.created_at ? new Date(entry.date || entry.created_at).toLocaleDateString() : "-"}
                           </td>
-                          <td className="px-4 py-3 text-sm text-muted-foreground">{entry.type || "Analysis"}</td>
+                          <td className="px-4 py-3 text-sm text-muted-foreground">
+                            {entry.transaction_type ? entry.transaction_type.replace('CREDIT_', '') : entry.type || "Analysis"}
+                          </td>
                           <td className="px-4 py-3 text-sm text-foreground">{entry.note || entry.description || "-"}</td>
                           <td className={`px-4 py-3 text-sm font-semibold ${(Number(entry.amount) || 0) > 0 ? "text-success" : "text-foreground"}`}>
                             {(Number(entry.amount) || 0) > 0 ? `+${entry.amount}` : entry.amount}
@@ -176,8 +178,8 @@ export default function CreditManagementPage() {
                           <td className="px-4 py-3 text-sm text-foreground">
                             {purchase.date || purchase.created_at ? new Date(purchase.date || purchase.created_at).toLocaleDateString() : "-"}
                           </td>
-                          <td className="px-4 py-3 text-sm text-foreground">{purchase.plan || purchase.plan_name || "Custom"}</td>
-                          <td className="px-4 py-3 text-sm font-semibold text-foreground">{purchase.credits || purchase.amount}</td>
+                          <td className="px-4 py-3 text-sm text-foreground">{purchase.description || purchase.plan || purchase.plan_name || "Custom"}</td>
+                          <td className="px-4 py-3 text-sm font-semibold text-foreground">{purchase.credits ?? purchase.amount}</td>
                           <td className="px-4 py-3 text-sm text-foreground">{purchase.price || purchase.cost ? `$${purchase.price || purchase.cost}` : "-"}</td>
                         </tr>
                       ))

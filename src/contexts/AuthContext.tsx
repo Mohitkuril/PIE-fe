@@ -117,12 +117,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   };
 
-  const logout = () => {
+  const logout = async () => {
     console.warn("Logout called. Trace:");
     console.trace();
-    setUser(null);
-    localStorage.removeItem("pie_access_token");
-    localStorage.removeItem("pie_refresh_token");
+    try {
+      if (localStorage.getItem("pie_access_token")) {
+        await api.auth.logout();
+      }
+    } catch (e) {
+      console.error("Logout API call failed:", e);
+    } finally {
+      setUser(null);
+      localStorage.removeItem("pie_access_token");
+      localStorage.removeItem("pie_refresh_token");
+    }
   };
 
   return (

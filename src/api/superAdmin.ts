@@ -76,6 +76,16 @@ export const superAdminApi = {
     }
     return json;
   },
+  getCompanyDetails: async (companyId: number) => {
+    const response = await fetchWithAuth(`${BASE_URL}/super-admin/companies/${companyId}/details`, {
+      method: "GET",
+    });
+    const json = await response.json().catch(() => null);
+    if (!response.ok || (json && json.success === false)) {
+      throw new Error(json?.message || `Failed to fetch company details (${response.status})`);
+    }
+    return json;
+  },
   getAnalytics: async () => {
     const response = await fetchWithAuth(`${BASE_URL}/super-admin/analytics`, {
       method: "GET",

@@ -96,8 +96,8 @@ export default function Login() {
                   required
                 />
               </div>
-              <div>
-                <Label className="text-xs mb-1 block">Password</Label>
+              <div className="space-y-1">
+                <Label className="text-xs block">Password</Label>
                 <div className="relative">
                   <Input
                     type={showPassword ? "text" : "password"}
@@ -113,6 +113,15 @@ export default function Login() {
                     className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
                   >
                     {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                  </button>
+                </div>
+                <div className="flex justify-end pt-0.5">
+                  <button
+                    type="button"
+                    onClick={() => navigate("/forgot-password")}
+                    className="text-xs text-muted-foreground hover:text-primary transition-colors font-medium"
+                  >
+                    Forgot password?
                   </button>
                 </div>
               </div>

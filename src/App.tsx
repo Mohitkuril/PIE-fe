@@ -11,6 +11,7 @@ import Index from "./common/pages/Index";
 import NotFound from "./common/pages/NotFound";
 import Login from "./pages/Login";
 import Register from "./pages/Register";
+import ForgotPassword from "./pages/ForgotPassword";
 import CommonSettings from "./common/pages/Settings";
 
 import SuperAdminLayout from "./layout/SuperAdminLayout";
@@ -68,6 +69,7 @@ const App = () => (
             <Route path="/" element={<Index />} />
             <Route path="/login" element={<Login />} />
             <Route path="/register" element={<Register />} />
+            <Route path="/forgot-password" element={<ForgotPassword />} />
             <Route path="/super-admin/login" element={<Navigate to="/login" replace />} />
             <Route path="/admin/login" element={<Navigate to="/login" replace />} />
 

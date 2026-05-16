@@ -96,7 +96,14 @@ export default function AdminsPage() {
     enabled: !!selectedAdmin?.id && showDetails,
   });
 
+  const { data: detailsData, isLoading: isLoadingDetails } = useQuery({
+    queryKey: ["company-details", selectedAdmin?.id],
+    queryFn: () => superAdminApi.getCompanyDetails(selectedAdmin?.id),
+    enabled: !!selectedAdmin?.id && showDetails,
+  });
+
   const teamUsers = teamData?.data?.items || [];
+  const companyDetails = detailsData?.data || {};
 
   const blockMutation = useMutation({
     mutationFn: (id: number) => superAdminApi.blockCompany(id),
@@ -382,64 +389,66 @@ export default function AdminsPage() {
           {selectedAdmin && (
             <>
               <div className="p-6 pb-4 border-b border-border bg-secondary/10">
-                <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pr-6">
                   <div>
-                    <h2 className="text-2xl font-bold text-foreground flex items-center gap-3">
-                      {selectedAdmin.name}
+                    <div className="flex items-center flex-wrap gap-3">
+                      <h2 className="text-2xl font-bold text-foreground">
+                        {selectedAdmin.name}
+                      </h2>
                       <Badge variant={selectedAdmin.status === "Active" ? "success" : selectedAdmin.status === "Trial" ? "warning" : "destructive"}>
                         {selectedAdmin.status}
                       </Badge>
-                    </h2>
-                    <p className="text-sm text-muted-foreground mt-1 flex items-center gap-2">
+                      <div className="bg-background border border-border px-2.5 py-1 rounded-md flex items-center gap-1.5 shadow-sm">
+                         <span className="text-[10px] text-muted-foreground uppercase tracking-wider font-semibold">Plan:</span>
+                         <span className="text-xs font-bold text-primary">
+                           {isLoadingDetails ? <Loader2 className="h-3 w-3 animate-spin" /> : companyDetails.current_plan || companyDetails.plan || "Starter"}
+                         </span>
+                      </div>
+                    </div>
+                    <p className="text-sm text-muted-foreground mt-2 flex items-center gap-2">
                       <Mail className="h-3.5 w-3.5" /> {selectedAdmin.email} 
                       <span className="text-border">•</span> 
                       {selectedAdmin.company}
                     </p>
                   </div>
-                  <div className="flex flex-col items-end gap-3">
-                    <div className="sm:text-right bg-background border border-border px-4 py-2 rounded-lg">
-                      <p className="text-[10px] text-muted-foreground uppercase tracking-wider font-semibold mb-0.5">Current Plan</p>
-                      <p className="text-lg font-bold text-primary">{selectedAdmin.plan || "Starter"}</p>
-                    </div>
-                    <div className="flex flex-wrap items-center justify-end gap-2">
-                      <Button 
-                        size="sm" 
-                        variant="outline" 
-                        onClick={() => {
-                          setEditForm({ name: selectedAdmin.name || "", is_active: selectedAdmin.is_active, is_blocked: selectedAdmin.is_blocked });
-                          setShowEdit(true);
-                        }}
-                      >
-                        <Settings className="h-4 w-4 mr-1.5" /> Edit
-                      </Button>
-                      <Button size="sm" variant="outline" onClick={() => setShowCredits(true)}>
-                        <PlusCircle className="h-4 w-4 mr-1.5" /> Credits
-                      </Button>
-                      <Button 
-                        size="sm" 
-                        variant="outline" 
-                        className={selectedAdmin.is_blocked ? "text-success hover:text-success" : "text-warning hover:text-warning"}
-                        onClick={() => {
-                          if (selectedAdmin.is_blocked) {
-                            unblockMutation.mutate(selectedAdmin.id, {
-                              onSuccess: () => {
-                                setSelectedAdmin((prev: any) => ({ ...prev, is_blocked: false }));
-                              }
-                            });
-                          } else {
-                            blockMutation.mutate(selectedAdmin.id, {
-                              onSuccess: () => {
-                                setSelectedAdmin((prev: any) => ({ ...prev, is_blocked: true }));
-                              }
-                            });
-                          }
-                        }}
-                        disabled={blockMutation.isPending || unblockMutation.isPending}
-                      >
-                        {selectedAdmin.is_blocked ? <Activity className="h-4 w-4 mr-1.5" /> : <Shield className="h-4 w-4 mr-1.5" />}
-                        {selectedAdmin.is_blocked ? "Unblock" : "Block"}
-                      </Button>
-                    </div>
+                  <div className="flex items-center gap-2">
+                    <Button 
+                      size="sm" 
+                      variant="outline" 
+                      onClick={() => {
+                        setEditForm({ name: selectedAdmin.name || "", is_active: selectedAdmin.is_active, is_blocked: selectedAdmin.is_blocked });
+                        setShowEdit(true);
+                      }}
+                    >
+                      <Settings className="h-4 w-4 mr-1.5" /> Edit
+                    </Button>
+                    <Button size="sm" variant="outline" onClick={() => setShowCredits(true)}>
+                      <PlusCircle className="h-4 w-4 mr-1.5" /> Credits
+                    </Button>
+                    <Button 
+                      size="sm" 
+                      variant="outline" 
+                      className={selectedAdmin.is_blocked ? "text-success hover:text-success" : "text-warning hover:text-warning"}
+                      onClick={() => {
+                        if (selectedAdmin.is_blocked) {
+                          unblockMutation.mutate(selectedAdmin.id, {
+                            onSuccess: () => {
+                              setSelectedAdmin((prev: any) => ({ ...prev, is_blocked: false }));
+                            }
+                          });
+                        } else {
+                          blockMutation.mutate(selectedAdmin.id, {
+                            onSuccess: () => {
+                              setSelectedAdmin((prev: any) => ({ ...prev, is_blocked: true }));
+                            }
+                          });
+                        }
+                      }}
+                      disabled={blockMutation.isPending || unblockMutation.isPending}
+                    >
+                      {selectedAdmin.is_blocked ? <Activity className="h-4 w-4 mr-1.5" /> : <Shield className="h-4 w-4 mr-1.5" />}
+                      {selectedAdmin.is_blocked ? "Unblock" : "Block"}
+                    </Button>
                   </div>
                 </div>
                 
@@ -449,28 +458,38 @@ export default function AdminsPage() {
                       <Calendar className="h-4 w-4" />
                       <span className="text-xs font-medium uppercase tracking-wider">Joined Date</span>
                     </div>
-                    <p className="font-semibold text-lg text-foreground">{selectedAdmin.joined || "N/A"}</p>
+                    {isLoadingDetails ? <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" /> : (
+                      <p className="font-semibold text-lg text-foreground">
+                        {companyDetails.joined_date || companyDetails.created_at ? new Date(companyDetails.joined_date || companyDetails.created_at).toLocaleDateString() : selectedAdmin.joined || "N/A"}
+                      </p>
+                    )}
                   </div>
                   <div className="bg-background border border-border rounded-xl p-4 shadow-sm">
                     <div className="flex items-center gap-2 text-muted-foreground mb-2">
                       <Activity className="h-4 w-4" />
                       <span className="text-xs font-medium uppercase tracking-wider">Total Analyses</span>
                     </div>
-                    <p className="font-semibold text-lg text-foreground">{selectedAdmin.analyses}</p>
+                    {isLoadingDetails ? <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" /> : (
+                      <p className="font-semibold text-lg text-foreground">{companyDetails.total_analyses ?? companyDetails.analyses ?? selectedAdmin.analyses ?? 0}</p>
+                    )}
                   </div>
                   <div className="bg-background border border-border rounded-xl p-4 shadow-sm">
                     <div className="flex items-center gap-2 text-muted-foreground mb-2">
                       <CreditCard className="h-4 w-4" />
                       <span className="text-xs font-medium uppercase tracking-wider">Purchased</span>
                     </div>
-                    <p className="font-semibold text-lg text-success">{selectedAdmin.creditsPurchased || 0} <span className="text-sm text-muted-foreground font-normal">credits</span></p>
+                    {isLoadingDetails ? <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" /> : (
+                      <p className="font-semibold text-lg text-success">{companyDetails.purchased_credits ?? companyDetails.total_credits_purchased ?? 0} <span className="text-sm text-muted-foreground font-normal">credits</span></p>
+                    )}
                   </div>
                   <div className="bg-background border border-border rounded-xl p-4 shadow-sm">
                     <div className="flex items-center gap-2 text-muted-foreground mb-2">
                       <CreditCard className="h-4 w-4" />
                       <span className="text-xs font-medium uppercase tracking-wider">Consumed</span>
                     </div>
-                    <p className="font-semibold text-lg text-destructive">{selectedAdmin.creditsUsed || 0} <span className="text-sm text-muted-foreground font-normal">credits</span></p>
+                    {isLoadingDetails ? <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" /> : (
+                      <p className="font-semibold text-lg text-destructive">{companyDetails.consumed_credits ?? companyDetails.total_credits_used ?? 0} <span className="text-sm text-muted-foreground font-normal">credits</span></p>
+                    )}
                   </div>
                 </div>
               </div>
@@ -518,10 +537,12 @@ export default function AdminsPage() {
                                     <p className="font-medium text-foreground">{u.name || u.admin_name || "N/A"}</p>
                                     <p className="text-xs text-muted-foreground mt-0.5">{u.email}</p>
                                   </td>
-                                  <td className="py-3 px-4 text-muted-foreground">{u.role || "User"}</td>
+                                  <td className="py-3 px-4 text-muted-foreground">
+                                    {u.role_id === 1 ? "Admin" : u.role_id === 2 ? "Analyzer" : u.role_id === 3 ? "Viewer" : u.role || "User"}
+                                  </td>
                                   <td className="py-3 px-4">
-                                    <Badge variant={(u.status || "").toLowerCase() === "active" ? "secondary" : "outline"} className="font-normal">
-                                      {u.status || "Unknown"}
+                                    <Badge variant={u.is_active ? "secondary" : "outline"} className="font-normal">
+                                      {u.is_active ? "Active" : "Inactive"}
                                     </Badge>
                                   </td>
                                 </tr>
@@ -544,20 +565,33 @@ export default function AdminsPage() {
                             </tr>
                           </thead>
                           <tbody>
-                            {mockCreditHistory.map(c => (
-                              <tr key={c.id} className="border-b border-border last:border-0 hover:bg-muted/30 transition-colors">
-                                <td className="py-3 px-4 text-muted-foreground whitespace-nowrap">{c.date}</td>
-                                <td className="py-3 px-4 text-foreground font-medium">{c.description}</td>
-                                <td className="py-3 px-4">
-                                  <Badge variant={c.type === "Purchased" ? "default" : "secondary"} className="font-normal">
-                                    {c.type}
-                                  </Badge>
-                                </td>
-                                <td className={`py-3 px-4 text-right font-bold ${c.type === "Purchased" ? "text-success" : "text-destructive"}`}>
-                                  {c.type === "Purchased" ? "+" : "-"}{c.amount}
+                            {isLoadingDetails ? (
+                              <tr>
+                                <td colSpan={4} className="py-8 text-center text-muted-foreground">
+                                  <Loader2 className="h-5 w-5 animate-spin mx-auto mb-2" />
+                                  Loading credit history...
                                 </td>
                               </tr>
-                            ))}
+                            ) : (companyDetails.credit_history || []).length === 0 ? (
+                              <tr>
+                                <td colSpan={4} className="py-8 text-center text-muted-foreground">No credit history available</td>
+                              </tr>
+                            ) : (
+                              (companyDetails.credit_history || []).map((c: any, idx: number) => (
+                                <tr key={c.id || idx} className="border-b border-border last:border-0 hover:bg-muted/30 transition-colors">
+                                  <td className="py-3 px-4 text-muted-foreground whitespace-nowrap">{c.date}</td>
+                                  <td className="py-3 px-4 text-foreground font-medium">{c.description}</td>
+                                  <td className="py-3 px-4">
+                                    <Badge variant={c.type === "Purchased" ? "default" : "secondary"} className="font-normal">
+                                      {c.type}
+                                    </Badge>
+                                  </td>
+                                  <td className={`py-3 px-4 text-right font-bold ${c.type === "Purchased" ? "text-success" : "text-destructive"}`}>
+                                    {c.type === "Purchased" ? "+" : "-"}{c.amount}
+                                  </td>
+                                </tr>
+                              ))
+                            )}
                           </tbody>
                         </table>
                       </div>
