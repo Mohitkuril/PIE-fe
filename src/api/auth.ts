@@ -1,4 +1,4 @@
-export const BASE_URL = "https://first-work-m3xs.onrender.com/api/v1";
+export const BASE_URL = "https://api.piehire.com/api/v1";
 
 let isRefreshing = false;
 let refreshSubscribers: ((token: string) => void)[] = [];
