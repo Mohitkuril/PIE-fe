@@ -1,4 +1,4 @@
-import { Upload, Brain, FileText, ArrowRight, CheckCircle, Loader2, X, AlertTriangle, Briefcase, TrendingUp, ShieldCheck } from "lucide-react";
+import { Upload, Brain, FileText, ArrowRight, CheckCircle, Loader2, X, AlertTriangle, Briefcase, TrendingUp, ShieldCheck, ChevronsUpDown, Check, Search } from "lucide-react";
 import { useState, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
@@ -11,6 +11,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { adminApi } from "@/api/admin";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 
 const initialModalState = {
   truthfulness_bullets: "",
@@ -34,14 +35,18 @@ export default function AnalysisPage() {
   const [resumeId, setResumeId] = useState<number | null>(null);
   const [showModal, setShowModal] = useState(false);
   const [modalState, setModalState] = useState(initialModalState);
+  const [searchJD, setSearchJD] = useState("");
+  const [open, setOpen] = useState(false);
 
   const fileRef = useRef<HTMLInputElement>(null);
   const navigate = useNavigate();
 
+  const querySearch = searchJD || undefined;
+
   // Fetch JDs for dropdown
   const { data: jdsData, isLoading: isLoadingJDs } = useQuery({
-    queryKey: ["admin-jds-dropdown"],
-    queryFn: () => adminApi.getJDs(1, 100),
+    queryKey: ["admin-jds-dropdown", querySearch],
+    queryFn: () => adminApi.getJDs(1, 100, querySearch, "OPEN"),
   });
   const jds = jdsData?.data?.items || jdsData?.data || jdsData || [];
 
@@ -62,12 +67,50 @@ export default function AnalysisPage() {
 
   // Analyze Resume Mutation
   const analyzeMutation = useMutation({
-    mutationFn: (payload: any) => adminApi.analyzeResume(payload),
+    mutationFn: async ({ isSkip, resumeId, selectedJD, modalState }: { isSkip: boolean; resumeId: number; selectedJD: number; modalState: any }) => {
+      // 1. Build optional analysis payload
+      const optionalAnalysisPayload = {
+        authenticity_engine: {
+          truthfulness_bullets: isSkip ? "" : modalState.truthfulness_bullets,
+          suspicious_flags: isSkip ? "" : modalState.suspicious_flags
+        },
+        negotiation_intelligence: {
+          expected_salary_range: isSkip ? "" : modalState.expected_salary_range,
+          salary_alignment_label: isSkip ? "" : modalState.salary_alignment_label,
+          insights: isSkip ? "" : modalState.insights
+        },
+        market_intelligence: {
+          scarcity_score: isSkip ? 0 : Number(modalState.scarcity_score) || 0,
+          replacement_difficulty_score: isSkip ? 0 : Number(modalState.replacement_difficulty_score) || 0,
+          competition_score: isSkip ? 0 : Number(modalState.competition_score) || 0,
+          demand_trend_label: isSkip ? "" : modalState.demand_trend_label,
+          market_insights: isSkip ? "" : modalState.market_insights
+        },
+        overview: {},
+        risk_prediction: {
+          offer_drop: isSkip ? 0 : Number(modalState.offer_drop) || 0
+        },
+        role_fit: {},
+        skills_intelligence: {},
+        analysis_id: 0
+      };
+
+      // 2. Post to optional-analysis
+      const optionalRes = await adminApi.createOptionalAnalysis(optionalAnalysisPayload);
+      const optionalDataObj = optionalRes?.data || optionalRes || {};
+
+      // 3. Post to analysis/analyze
+      const analyzePayload = {
+        resume_id: resumeId,
+        job_description_id: selectedJD,
+        optional_data: optionalDataObj
+      };
+
+      return adminApi.analyzeResume(analyzePayload);
+    },
     onSuccess: (res) => {
       toast.success("Analysis complete!");
       setShowModal(false);
-      // Currently redirects to mock ID since response shape isn't strictly defined in prompt, 
-      // but ideally we redirect to the actual analysis report id returned.
       const reportId = res?.data?.id || res?.data?.analysis_id || res?.id || 1;
       navigate(`/admin/report/${reportId}`);
     },
@@ -115,26 +158,12 @@ export default function AnalysisPage() {
       return;
     }
 
-    const basePayload = {
-      resume_id: resumeId,
-      job_description_id: Number(selectedJD)
-    };
-
-    if (isSkip) {
-      analyzeMutation.mutate(basePayload);
-    } else {
-      // Parse numeric fields properly
-      const payload = {
-        ...basePayload,
-        ...modalState,
-        scarcity_score: Number(modalState.scarcity_score) || 0,
-        replacement_difficulty_score: Number(modalState.replacement_difficulty_score) || 0,
-        competition_score: Number(modalState.competition_score) || 0,
-        performance_percentile: Number(modalState.performance_percentile) || 0,
-        offer_drop: Number(modalState.offer_drop) || 0,
-      };
-      analyzeMutation.mutate(payload);
-    }
+    analyzeMutation.mutate({
+      isSkip,
+      resumeId: Number(resumeId),
+      selectedJD: Number(selectedJD),
+      modalState
+    });
   };
 
   const selectedJDData = jds.find((j: any) => j.id === selectedJD || j.jd_id === selectedJD);
@@ -178,20 +207,84 @@ export default function AnalysisPage() {
                 <button onClick={() => { setSelectedJD(""); setStep(1); setFile(null); setResumeId(null); }} className="text-xs text-muted-foreground hover:text-foreground">Change</button>
               </div>
             ) : (
-              <div>
-                <Label className="text-xs text-muted-foreground mb-1.5 block">Select a Job Description</Label>
-                <Select onValueChange={handleJDSelect} disabled={isLoadingJDs}>
-                  <SelectTrigger>
-                    <SelectValue placeholder={isLoadingJDs ? "Loading JDs..." : "Choose a JD..."} />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {jds.map((jd: any) => (
-                      <SelectItem key={jd.id || jd.jd_id} value={String(jd.id || jd.jd_id)}>
-                        {jd.title} — {jd.department}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+              <div className="space-y-1.5">
+                <Label className="text-xs text-muted-foreground block">Select a Job Description</Label>
+                <Popover open={open} onOpenChange={setOpen}>
+                  <PopoverTrigger asChild>
+                    <Button
+                      variant="outline"
+                      role="combobox"
+                      aria-expanded={open}
+                      className="w-full justify-between font-normal text-muted-foreground bg-background hover:bg-background border-border/80"
+                      disabled={isLoadingJDs}
+                    >
+                      {selectedJD
+                        ? jds.find((jd: any) => (jd.id || jd.jd_id) === selectedJD)?.title || "Selected JD..."
+                        : "Choose a JD..."}
+                      <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                    </Button>
+                  </PopoverTrigger>
+                  <PopoverContent className="w-[var(--radix-popover-trigger-width)] p-0" align="start">
+                    <div className="flex flex-col w-full max-h-[300px] overflow-hidden rounded-md bg-popover text-popover-foreground">
+                      <div className="flex items-center border-b border-border px-3">
+                        <Search className="mr-2 h-4 w-4 shrink-0 opacity-50" />
+                        <Input
+                          placeholder="Search by title or department..."
+                          value={searchJD}
+                          onChange={(e) => setSearchJD(e.target.value)}
+                          className="flex h-10 w-full rounded-md bg-transparent py-3 text-sm outline-none border-0 focus-visible:ring-0 focus-visible:ring-offset-0 disabled:cursor-not-allowed disabled:opacity-50"
+                        />
+                        {searchJD && (
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            onClick={() => setSearchJD("")}
+                            className="h-8 w-8 text-muted-foreground hover:text-foreground"
+                          >
+                            <X className="h-4 w-4" />
+                          </Button>
+                        )}
+                      </div>
+                      <div className="flex-1 overflow-y-auto p-1 max-h-[220px]">
+                        {isLoadingJDs ? (
+                          <div className="py-6 text-center text-sm text-muted-foreground flex items-center justify-center gap-2">
+                            <Loader2 className="h-4 w-4 animate-spin text-primary" />
+                            Loading...
+                          </div>
+                        ) : jds.length === 0 ? (
+                          <div className="py-6 text-center text-sm text-muted-foreground">
+                            No JDs found.
+                          </div>
+                        ) : (
+                          jds.map((jd: any) => {
+                            const idVal = jd.id || jd.jd_id;
+                            const isSelected = selectedJD === idVal;
+                            return (
+                              <button
+                                key={idVal}
+                                onClick={() => {
+                                  handleJDSelect(String(idVal));
+                                  setOpen(false);
+                                }}
+                                className={`relative flex w-full cursor-default select-none items-center rounded-sm px-2 py-1.5 text-sm outline-none transition-colors hover:bg-accent hover:text-accent-foreground text-left ${
+                                  isSelected ? "bg-accent text-accent-foreground font-medium" : ""
+                                }`}
+                              >
+                                <div className="flex-1">
+                                  <div className="font-medium text-foreground">{jd.title}</div>
+                                  <div className="text-[10px] text-muted-foreground">{jd.department}</div>
+                                </div>
+                                {isSelected && (
+                                  <Check className="ml-auto h-4 w-4 text-primary" />
+                                )}
+                              </button>
+                            );
+                          })
+                        )}
+                      </div>
+                    </div>
+                  </PopoverContent>
+                </Popover>
               </div>
             )}
           </CardContent>

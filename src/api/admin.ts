@@ -1,8 +1,33 @@
 import { BASE_URL, fetchWithAuth } from "./auth";
 
 export const adminApi = {
-  getJDs: async (page: number = 1, pageSize: number = 20) => {
-    const response = await fetchWithAuth(`${BASE_URL}/jds?page=${page}&page_size=${pageSize}`, {
+  getTeamDashboard: async () => {
+    const response = await fetchWithAuth(`${BASE_URL}/company-users/team-dashboard`, {
+      method: "GET",
+    });
+    const json = await response.json().catch(() => null);
+    if (!response.ok || (json && json.success === false)) {
+      throw new Error(json?.message || `Failed to fetch team dashboard (${response.status})`);
+    }
+    return json;
+  },
+  getDashboard: async () => {
+    const response = await fetchWithAuth(`${BASE_URL}/company-users/dashboard`, {
+      method: "GET",
+    });
+    const json = await response.json().catch(() => null);
+    if (!response.ok || (json && json.success === false)) {
+      throw new Error(json?.message || `Failed to fetch dashboard (${response.status})`);
+    }
+    return json;
+  },
+  getJDs: async (page: number = 1, pageSize: number = 20, search?: string, status?: string, experience_level?: string) => {
+    let url = `${BASE_URL}/jds?page=${page}&page_size=${pageSize}`;
+    if (search) url += `&search=${encodeURIComponent(search)}`;
+    if (status) url += `&status=${encodeURIComponent(status)}`;
+    if (experience_level) url += `&experience_level=${encodeURIComponent(experience_level)}`;
+    
+    const response = await fetchWithAuth(url, {
       method: "GET",
     });
     const json = await response.json().catch(() => null);
@@ -55,6 +80,17 @@ export const adminApi = {
     }
     return json;
   },
+  parseJD: async (formData: FormData) => {
+    const response = await fetchWithAuth(`${BASE_URL}/jds/parse`, {
+      method: "POST",
+      body: formData,
+    });
+    const json = await response.json().catch(() => null);
+    if (!response.ok || (json && json.success === false)) {
+      throw new Error(json?.message || `Failed to parse JD (${response.status})`);
+    }
+    return json;
+  },
   getCreditBalance: async () => {
     const response = await fetchWithAuth(`${BASE_URL}/company-users/credits/balance`, {
       method: "GET",
@@ -97,6 +133,18 @@ export const adminApi = {
     const json = await response.json().catch(() => null);
     if (!response.ok || (json && json.success === false)) {
       throw new Error(json?.message || `Failed to upload resume (${response.status})`);
+    }
+    return json;
+  },
+  createOptionalAnalysis: async (data: any) => {
+    const response = await fetchWithAuth(`${BASE_URL}/optional-analysis/`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(data),
+    });
+    const json = await response.json().catch(() => null);
+    if (!response.ok || (json && json.success === false)) {
+      throw new Error(json?.message || `Failed to save optional analysis (${response.status})`);
     }
     return json;
   },

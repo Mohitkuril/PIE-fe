@@ -25,6 +25,8 @@ export default function JobsPage() {
   const [page, setPage] = useState(1);
   const [pageSize] = useState(20);
   const [search, setSearch] = useState("");
+  const [statusFilter, setStatusFilter] = useState("ALL");
+  const [experienceFilter, setExperienceFilter] = useState("ALL");
   
   const [showAdd, setShowAdd] = useState(false);
   const [editingId, setEditingId] = useState<number | null>(null);
@@ -36,9 +38,13 @@ export default function JobsPage() {
   const [deleteModalOpen, setDeleteModalOpen] = useState(false);
   const [jobToDelete, setJobToDelete] = useState<any>(null);
 
+  const queryStatus = statusFilter === "ALL" ? undefined : statusFilter;
+  const queryExp = experienceFilter === "ALL" ? undefined : experienceFilter;
+  const querySearch = search || undefined;
+
   const { data, isLoading, isError } = useQuery({
-    queryKey: ["admin-jds", page, pageSize],
-    queryFn: () => adminApi.getJDs(page, pageSize),
+    queryKey: ["admin-jds", page, pageSize, querySearch, queryStatus, queryExp],
+    queryFn: () => adminApi.getJDs(page, pageSize, querySearch, queryStatus, queryExp),
   });
 
   const createMutation = useMutation({
@@ -76,32 +82,41 @@ export default function JobsPage() {
   });
 
   const jobsList = data?.data?.items || data?.data || data || [];
-  
-  const filtered = Array.isArray(jobsList) ? jobsList.filter((j: any) =>
-    (j.title || "").toLowerCase().includes(search.toLowerCase()) ||
-    (j.department || "").toLowerCase().includes(search.toLowerCase())
-  ) : [];
+  const filtered = Array.isArray(jobsList) ? jobsList : [];
 
-  const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const f = e.target.files?.[0];
     if (!f) return;
     setUploading(true);
     toast.info("Extracting details from JD file...");
-    setTimeout(() => {
-      setNewJob({
-        title: "Senior Full Stack Engineer",
-        department: "Engineering",
-        skills: "React, Node.js, PostgreSQL, Docker, AWS",
-        experience: "Senior (5-8 yrs)",
-        type: "Full-Time",
-        location: "Bangalore / Remote",
-        description: "We are looking for a Senior Full Stack Engineer to join our core platform team. You will be responsible for designing, building, and maintaining scalable web applications.",
-        responsibilities: "• Design and implement full-stack features\n• Lead code reviews and mentor junior developers\n• Collaborate with product and design teams\n• Optimize application performance\n• Write comprehensive tests",
-        qualifications: "• 5+ years of experience in full-stack development\n• Strong proficiency in React and Node.js\n• Experience with PostgreSQL and cloud services\n• Excellent problem-solving skills",
-      });
-      setUploading(false);
+    
+    try {
+      const formData = new FormData();
+      formData.append("file", f);
+      formData.append("raw_text", "");
+
+      const response = await adminApi.parseJD(formData);
+      const parsedData = response.data || {};
+      
+      setNewJob(prev => ({
+        ...prev,
+        title: parsedData.title || prev.title,
+        department: parsedData.department || prev.department,
+        skills: parsedData.skills ? (Array.isArray(parsedData.skills) ? parsedData.skills.join(", ") : parsedData.skills) : prev.skills,
+        experience: parsedData.experience_level || parsedData.experience || prev.experience,
+        type: parsedData.type || prev.type,
+        location: parsedData.location || prev.location,
+        description: parsedData.description || parsedData.summary || prev.description,
+        responsibilities: parsedData.responsibilities ? (Array.isArray(parsedData.responsibilities) ? parsedData.responsibilities.map((r: string) => `• ${r}`).join("\n") : parsedData.responsibilities) : prev.responsibilities,
+        qualifications: parsedData.qualifications ? (Array.isArray(parsedData.qualifications) ? parsedData.qualifications.map((q: string) => `• ${q}`).join("\n") : parsedData.qualifications) : prev.qualifications,
+      }));
       toast.success("JD details extracted successfully!");
-    }, 1500);
+    } catch (err: any) {
+      toast.error(err.message || "Failed to parse JD file");
+    } finally {
+      setUploading(false);
+      if (fileRef.current) fileRef.current.value = "";
+    }
   };
 
   const handleAdd = () => {
@@ -170,19 +185,49 @@ export default function JobsPage() {
         </Button>
       </div>
 
-      <div className="mb-6 bg-card p-2 rounded-lg border border-border/60 shadow-sm flex items-center">
-        <Search className="h-4 w-4 text-muted-foreground ml-3" />
-        <Input 
-          placeholder="Search roles or departments..." 
-          value={search} 
-          onChange={e => setSearch(e.target.value)} 
-          className="border-0 shadow-none focus-visible:ring-0 bg-transparent" 
-        />
-        {search && (
-          <Button variant="ghost" size="icon" onClick={() => setSearch("")} className="h-8 w-8 text-muted-foreground hover:text-foreground">
-            <X className="h-4 w-4" />
-          </Button>
-        )}
+      <div className="mb-6 bg-card p-1 rounded-lg border border-border/60 shadow-sm flex flex-col sm:flex-row items-center gap-2">
+        <div className="flex-1 flex items-center w-full min-h-[44px]">
+          <Search className="h-4 w-4 text-muted-foreground ml-3" />
+          <Input 
+            placeholder="Search roles or departments..." 
+            value={search} 
+            onChange={e => setSearch(e.target.value)} 
+            className="border-0 shadow-none focus-visible:ring-0 bg-transparent flex-1" 
+          />
+          {search && (
+            <Button variant="ghost" size="icon" onClick={() => setSearch("")} className="h-8 w-8 text-muted-foreground hover:text-foreground mr-1">
+              <X className="h-4 w-4" />
+            </Button>
+          )}
+        </div>
+        <div className="flex items-center gap-2 w-full sm:w-auto px-2 pb-2 sm:p-0 sm:pr-2">
+          <Select value={statusFilter} onValueChange={setStatusFilter}>
+            <SelectTrigger className="w-full sm:w-[130px] h-9">
+              <SelectValue placeholder="All Status" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="ALL">All Status</SelectItem>
+              <SelectItem value="OPEN">Open</SelectItem>
+              <SelectItem value="CLOSED">Closed</SelectItem>
+              <SelectItem value="DRAFT">Draft</SelectItem>
+            </SelectContent>
+          </Select>
+          <Select value={experienceFilter} onValueChange={setExperienceFilter}>
+            <SelectTrigger className="w-full sm:w-[150px] h-9">
+              <SelectValue placeholder="All Levels" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="ALL">All Levels</SelectItem>
+              <SelectItem value="Intern">Intern</SelectItem>
+              <SelectItem value="Entry">Entry</SelectItem>
+              <SelectItem value="Mid">Mid</SelectItem>
+              <SelectItem value="Senior">Senior</SelectItem>
+              <SelectItem value="Principal">Principal</SelectItem>
+              <SelectItem value="Director">Director</SelectItem>
+              <SelectItem value="Executive">Executive</SelectItem>
+            </SelectContent>
+          </Select>
+        </div>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
