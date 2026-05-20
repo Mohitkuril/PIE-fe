@@ -93,7 +93,7 @@ const App = () => (
               <Route path="analysis" element={<AnalysisPage />} />
 
               <Route path="credits" element={<CreditManagementPage />} />
-              <Route path="report/:id" element={<AnalysisReportPage />} />
+              <Route path="report/:id/:jdId?" element={<AnalysisReportPage />} />
               <Route path="compare" element={<ComparisonPage />} />
               <Route path="candidates" element={<CandidatesPage />} />
               <Route path="team-management" element={<TeamManagementPage />} />
@@ -114,7 +114,7 @@ const App = () => (
               <Route path="analysis" element={<UserAnalysis />} />
 
               <Route path="credits" element={<UserCreditManagement />} />
-              <Route path="report/:id" element={<UserAnalysisReport />} />
+              <Route path="report/:id/:jdId?" element={<UserAnalysisReport />} />
               <Route path="compare" element={<UserComparison />} />
               <Route path="candidates" element={<UserCandidates />} />
               <Route path="team-management" element={<UserTeamManagement />} />

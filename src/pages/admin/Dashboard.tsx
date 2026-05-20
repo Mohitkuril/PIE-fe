@@ -154,7 +154,10 @@ export default function AdminDashboard() {
                 ) : recentAnalyses.map((a: any) => (
                   <tr
                     key={a.id}
-                    onClick={() => navigate(`/${isAdmin ? 'admin' : 'user'}/report/${a.id}`)}
+                    onClick={() => {
+                      const jdId = a.job_description_id || a.job_description?.id;
+                      navigate(`/${isAdmin ? 'admin' : 'user'}/report/${a.id}${jdId ? '/' + jdId : ''}`);
+                    }}
                     className="border-b border-border last:border-0 hover:bg-muted/50 transition-colors cursor-pointer"
                   >
                     <td className="px-6 py-4 text-sm font-medium text-foreground">{a.candidate_name || a.candidate || "N/A"}</td>

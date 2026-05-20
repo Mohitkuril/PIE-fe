@@ -1,5 +1,5 @@
-import { useParams, useNavigate } from "react-router-dom";
-import { ArrowLeft, Brain, Download, FileText, Shield, Target, TrendingUp, AlertTriangle, DollarSign, Globe, Users, MessageSquare, Lightbulb, Eye, ChevronRight } from "lucide-react";
+import { useParams, useNavigate, useSearchParams } from "react-router-dom";
+import { ArrowLeft, Brain, Download, FileText, Shield, Target, TrendingUp, AlertTriangle, DollarSign, Globe, Users, MessageSquare, Lightbulb, Eye, ChevronRight, Loader2 } from "lucide-react";
 import { mockCandidates } from "@/data/mockCandidateData";
 import RadarChart from "@/components/charts/RadarChart";
 import GaugeChart from "@/components/charts/GaugeChart";
@@ -12,6 +12,8 @@ import { useState } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
 import { Badge } from "@/components/ui/badge";
+import { useQuery } from "@tanstack/react-query";
+import { adminApi } from "@/api/admin";
 
 const ENGINES = [
   { id: "overview", label: "Overview", icon: Brain },
@@ -25,10 +27,216 @@ const ENGINES = [
 ] as const;
 
 export default function AnalysisReportPage() {
-  const { id } = useParams();
+  const { id, jdId: pathJdId } = useParams();
   const navigate = useNavigate();
-  const candidate = mockCandidates.find(c => c.id === id) || mockCandidates[0];
+  const [searchParams] = useSearchParams();
+  const jdId = pathJdId || searchParams.get("jd");
   const [activeTab, setActiveTab] = useState("overview");
+
+  const { data, isLoading, isError } = useQuery({
+    queryKey: ["report-comparison", id, jdId],
+    queryFn: async () => {
+      let activeJdId = Number(jdId);
+      if (!activeJdId) {
+        const res = await adminApi.getAnalyses(1, 100);
+        const list = res?.data?.items || res?.data?.results || [];
+        const found = list.find((item: any) => Number(item.id) === Number(id));
+        if (found) {
+          activeJdId = Number(found.job_description_id);
+        }
+      }
+      if (!activeJdId) {
+        throw new Error("Job Description ID not found");
+      }
+      return adminApi.getComparison({
+        job_description_id: activeJdId,
+        analysis_request_ids: [Number(id)],
+      });
+    },
+    enabled: !!id,
+  });
+
+  if (isLoading) {
+    return (
+      <div className="flex flex-col items-center justify-center min-h-[400px] p-8">
+        <Loader2 className="h-8 w-8 animate-spin text-primary mb-2" />
+        <p className="text-sm text-muted-foreground">Loading analysis report...</p>
+      </div>
+    );
+  }
+
+  const compData = data?.data || data || {};
+  const analyses = compData.candidates || compData.analyses || compData.items || (Array.isArray(compData) ? compData : []);
+  const analysis = analyses[0];
+
+  if (isError || !analysis) {
+    return (
+      <div className="flex flex-col items-center justify-center min-h-[400px] p-8">
+        <AlertTriangle className="h-8 w-8 text-destructive mb-2" />
+        <p className="text-sm text-foreground font-semibold">Failed to load report</p>
+        <p className="text-xs text-muted-foreground mt-1">Please check if the URL parameters are correct or try again.</p>
+        <Button variant="outline" size="sm" onClick={() => navigate(-1)} className="mt-4">
+          <ArrowLeft className="h-4 w-4 mr-1.5" /> Go Back
+        </Button>
+      </div>
+    );
+  }
+
+  const raw_json = analysis.raw_json || {};
+
+  // Case variants fallbacks
+  const overviewObj = raw_json.overview || raw_json.Overview || {};
+  const skillsObj = raw_json.skills_intelligence || raw_json.skillsIntelligence || raw_json["Skills Intelligence"] || {};
+  const authObj = raw_json.authenticity_engine || raw_json.authenticityEngine || raw_json["Authenticity Engine"] || {};
+  const riskObj = raw_json.risk_prediction || raw_json.riskPrediction || raw_json["Risk Prediction"] || {};
+  const roleObj = raw_json.role_compatibility || raw_json.roleCompatibility || raw_json["Role Fit"] || {};
+  const negotiationObj = raw_json.negotiation_intelligence || raw_json.negotiationIntelligence || raw_json["Negotiation Intelligence"] || {};
+  const marketObj = raw_json.market_intelligence || raw_json.marketIntelligence || raw_json["Market Intelligence"] || {};
+  const recruiterObj = raw_json.recruiter_strategy || raw_json.recruiterStrategy || raw_json["Recruiter Strategy"] || {};
+
+  let name = analysis.candidate_name || analysis.candidate || raw_json.global_context?.candidate_name;
+  if (!name && analysis.resume_file_name) {
+    const base = analysis.resume_file_name.split("_")[0];
+    name = base.replace(/\.(pdf|docx|doc|txt)$/i, "");
+  }
+  if (!name) name = "N/A";
+
+  const email = analysis.candidate_email || analysis.email || "";
+  const jd_title = analysis.job_title || analysis.jd || raw_json.global_context?.target_role || "N/A";
+  const date = analysis.created_at ? new Date(analysis.created_at).toLocaleDateString() : (analysis.date || "-");
+
+  // Parse salary range strings/objects robustly
+  let minSalary = 0;
+  let maxSalary = 0;
+  const rangeStr = negotiationObj.expected_salary_range || "";
+  if (typeof rangeStr === "string" && rangeStr !== "N/A" && rangeStr !== "") {
+    const matches = rangeStr.match(/\d+/g);
+    if (matches && matches.length >= 2) {
+      minSalary = Number(matches[0]);
+      maxSalary = Number(matches[1]);
+      if (minSalary < 100) minSalary *= 100000;
+      if (maxSalary < 100) maxSalary *= 100000;
+    } else if (matches && matches.length === 1) {
+      minSalary = Number(matches[0]);
+      if (minSalary < 100) minSalary *= 100000;
+      maxSalary = minSalary;
+    }
+  } else if (typeof negotiationObj.expected_range === "object") {
+    minSalary = negotiationObj.expected_range?.min || 0;
+    maxSalary = negotiationObj.expected_range?.max || 0;
+  }
+
+  const candidate = {
+    id: String(analysis.id || analysis.analysis_id || ""),
+    candidate: name,
+    email: email,
+    jd: jd_title,
+    date: date,
+    overallScore: analysis.score ?? overviewObj.engine_scores?.skill_score ?? 0,
+    overallConfidence: raw_json.global_context?.overall_confidence_score ?? 70,
+
+    skillIntelligence: {
+      score: overviewObj.engine_scores?.skill_score ?? 0,
+      confidence: skillsObj.confidence_score ?? 70,
+      verdict: skillsObj.summary_text ?? "",
+      skills: (skillsObj.evaluated_skills || []).map((s: any) => ({
+        name: s.skill_name || "",
+        level: s.proficiency_label || "N/A",
+        depth: s.proficiency_score ?? 0,
+        evidence: s.inference_chain || "",
+      })),
+      hiddenStrengths: skillsObj.insights?.hidden_strengths || skillsObj.hidden_strengths || [],
+      missingCritical: skillsObj.insights?.missing_critical_skills || skillsObj.missing_critical_skills || [],
+    },
+
+    authenticity: {
+      score: overviewObj.engine_scores?.authenticity_score ?? 0,
+      confidence: authObj.confidence_score ?? 90,
+      verdict: authObj.summary_text ?? "",
+      truthfulness: authObj.truthfulness_score ?? 0,
+      details: authObj.pattern_analysis || [],
+      patterns: authObj.pattern_analysis || [],
+      suspiciousFlags: (authObj.suspicious_flags || []).map((f: any) => ({
+        severity: f.severity || "Medium",
+        section: f.section || "",
+        issue: f.issue || "",
+      })),
+    },
+
+    riskPrediction: {
+      score: overviewObj.engine_scores?.stability_score ?? 0,
+      confidence: riskObj.confidence_score ?? 70,
+      verdict: riskObj.summary_text ?? "",
+      joiningRisk: riskObj.metrics?.joining?.score ?? riskObj.joining_score ?? 50,
+      earlyAttrition: riskObj.metrics?.attrition?.score ?? riskObj.attrition_score ?? 50,
+      offerDrop: riskObj.metrics?.instability?.score ?? riskObj.offer_drop_score ?? 50,
+      careerInstability: riskObj.metrics?.instability?.score ?? riskObj.career_instability_score ?? 50,
+      culturalMismatch: riskObj.metrics?.cultural?.score ?? riskObj.cultural_score ?? 50,
+      signals: riskObj.risk_signals || riskObj.signals || [],
+    },
+
+    negotiation: {
+      score: overviewObj.engine_scores?.stability_score ?? 50,
+      confidence: 70,
+      verdict: "",
+      acceptanceProbability: negotiationObj.acceptance_probability ?? 50,
+      counterOfferChance: negotiationObj.counter_offer_chance ?? 50,
+      expectedRange: {
+        min: minSalary,
+        max: maxSalary,
+        currency: negotiationObj.expected_range?.currency || "INR",
+      },
+      compensationAlignment: negotiationObj.compensation_alignment || negotiationObj.salary_alignment_label || "Market-Aligned",
+      insights: negotiationObj.insights || [],
+    },
+
+    market: {
+      score: overviewObj.engine_scores?.stability_score ?? 50,
+      confidence: 70,
+      verdict: "",
+      talentScarcity: marketObj.talent_scarcity ?? marketObj.scarcity_score ?? 0,
+      replacementDifficulty: marketObj.replacement_difficulty_score ?? 0,
+      hiringCompetition: marketObj.competition_score ?? 0,
+      demandTrend: marketObj.demand_trend_label || "Stable",
+      insights: marketObj.market_insights || [],
+    },
+
+    roleCompatibility: {
+      score: overviewObj.engine_scores?.role_fit_score ?? 0,
+      confidence: roleObj.confidence_score ?? 70,
+      verdict: roleObj.summary_text ?? "",
+      profileType: roleObj.archetype_label ?? "N/A",
+      builderVsMaintainer: roleObj.behavioral_sliders?.maintainer_vs_builder ?? 50,
+      executionVsArchitect: roleObj.behavioral_sliders?.execution_vs_architect ?? 50,
+      startupVsCorporate: roleObj.behavioral_sliders?.corporate_vs_startup ?? 50,
+      icVsManager: roleObj.behavioral_sliders?.manager_vs_ic ?? 50,
+      ownershipCapacity: roleObj.behavioral_scores?.ownership ?? 50,
+      learningAgility: roleObj.behavioral_scores?.learning ?? 50,
+      transitionSuccess: roleObj.behavioral_scores?.transition ?? 50,
+    },
+
+    hiringDecision: {
+      classification: raw_json.global_context?.overall_recommendation_label || "Hire",
+      narrative: raw_json.global_context?.executive_summary || "",
+      successProbability: overviewObj.predictive_metrics?.success_probability ?? 70,
+      performanceBand: overviewObj.predictive_metrics?.success_probability >= 80 ? "Top 10%" : "Average",
+      rampUpWeeks: parseInt(overviewObj.predictive_metrics?.ramp_up_time) || 4,
+      retentionProbability: overviewObj.predictive_metrics?.retention_probability ?? 70,
+      keyReasons: overviewObj.decision_factors || [],
+    },
+
+    recruiterInsights: {
+      probeInInterview: recruiterObj.probe_in_interview || [],
+      hiddenRedFlags: recruiterObj.red_flags || [],
+      strengthsToBetOn: recruiterObj.bet_on || [],
+      hiringStrategy: recruiterObj.hiring_strategy_text || "",
+      interviewQuestions: (recruiterObj.interview_questions || []).map((q: any) => ({
+        question: q.question_text || "",
+        why: q.why_rationale || "",
+        probes: q.probe_instructions || "",
+      })),
+    },
+  };
 
   const radarData = [
     { subject: "Skill", score: candidate.skillIntelligence.score },
@@ -357,7 +565,12 @@ export default function AnalysisReportPage() {
                   <GaugeChart value={candidate.negotiation.acceptanceProbability} label="Acceptance" size={100} />
                   <GaugeChart value={candidate.negotiation.counterOfferChance} label="Counter-Offer" size={100} />
                   <div className="flex flex-col items-center justify-center p-3 rounded-lg bg-secondary">
-                    <p className="text-sm font-bold text-foreground">₹{(candidate.negotiation.expectedRange.min / 100000).toFixed(0)}L - ₹{(candidate.negotiation.expectedRange.max / 100000).toFixed(0)}L</p>
+                    <p className="text-sm font-bold text-foreground">
+                      {candidate.negotiation.expectedRange.min > 0
+                        ? `₹${(candidate.negotiation.expectedRange.min / 100000).toFixed(0)}L - ₹${(candidate.negotiation.expectedRange.max / 100000).toFixed(0)}L`
+                        : "N/A"
+                      }
+                    </p>
                     <p className="text-[10px] text-muted-foreground uppercase">Expected Range</p>
                   </div>
                   <div className="flex flex-col items-center justify-center p-3 rounded-lg bg-secondary">

@@ -165,7 +165,10 @@ export default function ComparisonPage() {
               <Card
                 key={c.id}
                 className="cursor-pointer hover:shadow-sm transition-all"
-                onClick={() => navigate(`/admin/report/${c.id}`)}
+                onClick={() => {
+                  const jdId = c.job_description_id || c.job_description?.id;
+                  navigate(`/admin/report/${c.id}${jdId ? '?jd=' + jdId : ''}`);
+                }}
               >
                 <CardContent className="p-4">
                   <div className="flex items-center justify-between mb-2">

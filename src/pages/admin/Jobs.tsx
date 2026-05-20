@@ -32,6 +32,7 @@ export default function JobsPage() {
   const [editingId, setEditingId] = useState<number | null>(null);
   const [newJob, setNewJob] = useState(emptyForm);
   const [uploading, setUploading] = useState(false);
+  const [parsedFileName, setParsedFileName] = useState<string | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
 
   // Delete modal state
@@ -54,6 +55,7 @@ export default function JobsPage() {
       toast.success("Job Description created successfully");
       setShowAdd(false);
       setNewJob(emptyForm);
+      setParsedFileName(null);
     },
     onError: (err: any) => toast.error(err.message || "Failed to create JD"),
   });
@@ -66,6 +68,7 @@ export default function JobsPage() {
       setShowAdd(false);
       setEditingId(null);
       setNewJob(emptyForm);
+      setParsedFileName(null);
     },
     onError: (err: any) => toast.error(err.message || "Failed to update JD"),
   });
@@ -110,6 +113,7 @@ export default function JobsPage() {
         responsibilities: parsedData.responsibilities ? (Array.isArray(parsedData.responsibilities) ? parsedData.responsibilities.map((r: string) => `• ${r}`).join("\n") : parsedData.responsibilities) : prev.responsibilities,
         qualifications: parsedData.qualifications ? (Array.isArray(parsedData.qualifications) ? parsedData.qualifications.map((q: string) => `• ${q}`).join("\n") : parsedData.qualifications) : prev.qualifications,
       }));
+      setParsedFileName(f.name);
       toast.success("JD details extracted successfully!");
     } catch (err: any) {
       toast.error(err.message || "Failed to parse JD file");
@@ -153,6 +157,7 @@ export default function JobsPage() {
       responsibilities: job.responsibilities || "",
       qualifications: job.qualifications || "",
     });
+    setParsedFileName(null);
     setShowAdd(true);
   };
 
@@ -180,7 +185,7 @@ export default function JobsPage() {
           <h1 className="text-3xl font-bold text-foreground tracking-tight">Job Descriptions</h1>
           <p className="text-sm text-muted-foreground mt-1">Create and manage your organization's open roles.</p>
         </div>
-        <Button onClick={() => { setEditingId(null); setNewJob(emptyForm); setShowAdd(true); }} className="gap-2 shadow-sm">
+        <Button onClick={() => { setEditingId(null); setNewJob(emptyForm); setParsedFileName(null); setShowAdd(true); }} className="gap-2 shadow-sm">
           <Plus className="h-4 w-4" /> Add New JD
         </Button>
       </div>
@@ -332,6 +337,21 @@ export default function JobsPage() {
                   <Loader2 className="h-8 w-8 animate-spin text-primary mb-2" />
                   <span className="text-sm font-medium text-primary">Extracting role requirements...</span>
                 </div>
+              ) : parsedFileName ? (
+                <div className="flex flex-col items-center justify-center py-2">
+                  <div className="h-12 w-12 rounded-full bg-success/10 border border-success/20 flex items-center justify-center mb-3 shadow-sm">
+                    <Check className="h-6 w-6 text-success" />
+                  </div>
+                  <p className="text-base font-semibold text-foreground">JD Parsed Successfully!</p>
+                  <p className="text-sm text-muted-foreground mt-1 max-w-xs mx-auto"><span className="font-semibold text-foreground">{parsedFileName}</span>
+                  </p>
+                  <button 
+                    onClick={() => { setParsedFileName(null); setNewJob(emptyForm); }}
+                    className="text-xs text-primary hover:underline mt-3"
+                  >
+                    Clear and upload another
+                  </button>
+                </div>
               ) : (
                 <button onClick={() => fileRef.current?.click()} className="w-full h-full flex flex-col items-center">
                   <div className="h-12 w-12 rounded-full bg-background border border-border flex items-center justify-center mb-3 shadow-sm">
@@ -390,7 +410,7 @@ export default function JobsPage() {
 
             <div className="space-y-1.5">
               <Label className="text-sm font-medium">Role Description</Label>
-              <Textarea value={newJob.description} onChange={e => setNewJob(p => ({ ...p, description: e.target.value }))} placeholder="Brief summary of the role and team..." rows={3} className="resize-none" />
+              <Textarea value={newJob.description} onChange={e => setNewJob(p => ({ ...p, description: e.target.value }))} placeholder="Brief summary of the role and team..." rows={5} className="resize-y min-h-[120px]" />
             </div>
 
             <div className="space-y-1.5">

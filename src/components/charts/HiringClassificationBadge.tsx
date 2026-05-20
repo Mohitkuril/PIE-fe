@@ -29,7 +29,21 @@ export default function HiringClassificationBadge({ classification, size = "sm" 
     },
   };
 
-  const c = config[classification];
+  let normalized = classification;
+  if (!config[normalized]) {
+    const lower = String(classification || "").toLowerCase();
+    if (lower.includes("strong")) {
+      normalized = "Strong Hire";
+    } else if (lower.includes("borderline") || lower.includes("consider") || lower.includes("risky")) {
+      normalized = "Risky Hire";
+    } else if (lower.includes("reject") || lower.includes("no")) {
+      normalized = "Reject";
+    } else {
+      normalized = "Hire";
+    }
+  }
+
+  const c = config[normalized];
   const Icon = c.icon;
 
   if (size === "lg") {

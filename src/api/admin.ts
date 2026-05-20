@@ -218,4 +218,30 @@ export const adminApi = {
     }
     return json;
   },
+  getAnalyses: async (page: number = 1, pageSize: number = 20, search?: string) => {
+    let url = `${BASE_URL}/company-users/analyses?page=${page}&page_size=${pageSize}`;
+    if (search) {
+      url += `&search=${encodeURIComponent(search)}`;
+    }
+    const response = await fetchWithAuth(url, {
+      method: "GET",
+    });
+    const json = await response.json().catch(() => null);
+    if (!response.ok || (json && json.success === false)) {
+      throw new Error(json?.message || `Failed to fetch analyses (${response.status})`);
+    }
+    return json;
+  },
+  getComparison: async (data: { job_description_id: number; analysis_request_ids: number[] }) => {
+    const response = await fetchWithAuth(`${BASE_URL}/comparison`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(data),
+    });
+    const json = await response.json().catch(() => null);
+    if (!response.ok || (json && json.success === false)) {
+      throw new Error(json?.message || `Failed to fetch comparison (${response.status})`);
+    }
+    return json;
+  },
 };

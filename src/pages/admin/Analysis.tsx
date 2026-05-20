@@ -68,8 +68,8 @@ export default function AnalysisPage() {
   // Analyze Resume Mutation
   const analyzeMutation = useMutation({
     mutationFn: async ({ isSkip, resumeId, selectedJD, modalState }: { isSkip: boolean; resumeId: number; selectedJD: number; modalState: any }) => {
-      // 1. Build optional analysis payload
-      const optionalAnalysisPayload = {
+      // 1. Build optional_data payload directly
+      const optionalDataObj = {
         authenticity_engine: {
           truthfulness_bullets: isSkip ? "" : modalState.truthfulness_bullets,
           suspicious_flags: isSkip ? "" : modalState.suspicious_flags
@@ -92,14 +92,9 @@ export default function AnalysisPage() {
         },
         role_fit: {},
         skills_intelligence: {},
-        analysis_id: 0
       };
 
-      // 2. Post to optional-analysis
-      const optionalRes = await adminApi.createOptionalAnalysis(optionalAnalysisPayload);
-      const optionalDataObj = optionalRes?.data || optionalRes || {};
-
-      // 3. Post to analysis/analyze
+      // 2. Post directly to analysis/analyze
       const analyzePayload = {
         resume_id: resumeId,
         job_description_id: selectedJD,
