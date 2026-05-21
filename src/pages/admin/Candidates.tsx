@@ -106,8 +106,41 @@ export default function CandidatesPage() {
                 const jd = c.job_title || c.jd || "N/A";
                 const overallScore = c.score ?? c.overall_score ?? c.overallScore ?? 0;
                 
-                const successProbability = c.success_probability ?? c.hiringDecision?.successProbability ?? 0;
-                const authenticityScore = c.authenticity_score ?? c.authenticity?.truthfulness ?? c.truthfulness ?? 0;
+                let rawJsonObj = c.raw_json;
+                if (typeof rawJsonObj === "string") {
+                  try {
+                    rawJsonObj = JSON.parse(rawJsonObj);
+                  } catch (e) {
+                    console.error("Failed to parse raw_json string", e);
+                    rawJsonObj = {};
+                  }
+                }
+                if (!rawJsonObj) rawJsonObj = {};
+
+                const optData = c.optional_data || {};
+                const overviewObj = {
+                  ...(optData.overview || {}),
+                  ...(rawJsonObj?.Overview || {}),
+                  ...(rawJsonObj?.overview || {}),
+                };
+                const authObj = {
+                  ...(optData.authenticity_engine || {}),
+                  ...(optData.authenticityEngine || {}),
+                  ...(rawJsonObj?.["Authenticity Engine"] || {}),
+                  ...(rawJsonObj?.authenticityEngine || {}),
+                  ...(rawJsonObj?.authenticity_engine || {}),
+                };
+
+                const successProbability = c.success_probability 
+                  ?? overviewObj.predictive_metrics?.success_probability 
+                  ?? c.hiringDecision?.successProbability;
+
+                const authenticityScore = c.authenticity_score 
+                  ?? authObj.truthfulness_score 
+                  ?? overviewObj.engine_scores?.authenticity_score 
+                  ?? c.authenticity?.truthfulness 
+                  ?? c.truthfulness;
+
                 const id = c.id || c.analysis_id || c.resume_id;
 
                 let statusBadge = null;
@@ -124,14 +157,24 @@ export default function CandidatesPage() {
                     </span>
                   );
                 } else {
-                  const rawDecision = c.decision || c.hiringDecision?.classification || "Hire";
-                  const isValidClassification = rawDecision === "Strong Hire" || rawDecision === "Hire" || rawDecision === "Risky Hire" || rawDecision === "Reject";
-                  statusBadge = <HiringClassificationBadge classification={isValidClassification ? rawDecision : "Hire"} />;
+                  const rawDecision = c.decision 
+                    || rawJsonObj?.global_context?.overall_recommendation_label 
+                    || c.hiringDecision?.classification 
+                    || "Hire";
+                  statusBadge = <HiringClassificationBadge classification={rawDecision} />;
                 }
 
                 const displayScore = isFailed || isPending ? "-" : `${overallScore}`;
-                const displaySuccess = isFailed || isPending ? "-" : `${successProbability}%`;
-                const displayAuth = isFailed || isPending ? "-" : `${authenticityScore}%`;
+                const displaySuccess = isFailed || isPending 
+                  ? "-" 
+                  : (successProbability !== undefined && successProbability !== null) 
+                    ? `${successProbability}%` 
+                    : "N/A";
+                const displayAuth = isFailed || isPending 
+                  ? "-" 
+                  : (authenticityScore !== undefined && authenticityScore !== null) 
+                    ? `${authenticityScore}%` 
+                    : "N/A";
 
                 return (
                   <tr
@@ -174,13 +217,29 @@ export default function CandidatesPage() {
                     <td className="px-6 py-4">
                       {statusBadge}
                     </td>
-                    <td className="px-6 py-4 text-sm font-medium text-foreground">{displaySuccess}</td>
                     <td className="px-6 py-4">
                       {isFailed || isPending ? (
                         <span className="text-sm text-muted-foreground">-</span>
                       ) : (
                         <span className={`text-sm font-bold ${
-                          authenticityScore >= 80 ? "text-success" : authenticityScore >= 60 ? "text-warning" : "text-destructive"
+                          successProbability === undefined || successProbability === null
+                            ? "text-muted-foreground font-normal"
+                            : "text-foreground"
+                        }`}>{displaySuccess}</span>
+                      )}
+                    </td>
+                    <td className="px-6 py-4">
+                      {isFailed || isPending ? (
+                        <span className="text-sm text-muted-foreground">-</span>
+                      ) : (
+                        <span className={`text-sm font-bold ${
+                          authenticityScore === undefined || authenticityScore === null
+                            ? "text-muted-foreground font-normal"
+                            : authenticityScore >= 80 
+                              ? "text-success" 
+                              : authenticityScore >= 60 
+                                ? "text-warning" 
+                                : "text-destructive"
                         }`}>{displayAuth}</span>
                       )}
                     </td>

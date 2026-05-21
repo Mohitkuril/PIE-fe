@@ -1,5 +1,5 @@
 interface Props {
-  value: number;
+  value?: number | null;
   max?: number;
   label: string;
   size?: number;
@@ -8,12 +8,15 @@ interface Props {
 }
 
 export default function GaugeChart({ value, max = 100, label, size = 120, color, showPercentage = true }: Props) {
-  const percentage = Math.min((value / max) * 100, 100);
+  const isAvailable = value !== undefined && value !== null;
+  const numericValue = isAvailable ? Number(value) : 0;
+  const percentage = Math.min((numericValue / max) * 100, 100);
   const radius = (size - 16) / 2;
   const circumference = 2 * Math.PI * radius * 0.75;
-  const strokeDashoffset = circumference - (percentage / 100) * circumference;
+  const strokeDashoffset = isAvailable ? (circumference - (percentage / 100) * circumference) : circumference;
 
   const getColor = () => {
+    if (!isAvailable) return "hsl(var(--muted-foreground))";
     if (color) return color;
     if (percentage >= 80) return "hsl(142 71% 45%)";
     if (percentage >= 60) return "hsl(222 47% 11%)";
@@ -23,7 +26,7 @@ export default function GaugeChart({ value, max = 100, label, size = 120, color,
 
   return (
     <div className="flex flex-col items-center gap-1">
-      <svg width={size} height={size * 0.85} viewBox={`0 0 ${size} ${size * 0.85}`}>
+      <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`}>
         <circle
           cx={size / 2}
           cy={size / 2}
@@ -58,7 +61,7 @@ export default function GaugeChart({ value, max = 100, label, size = 120, color,
           fontSize={size * 0.22}
           fontWeight="bold"
         >
-          {value}{showPercentage ? "%" : ""}
+          {isAvailable ? `${value}${showPercentage ? "%" : ""}` : "N/A"}
         </text>
       </svg>
       <span className="text-xs text-muted-foreground text-center leading-tight">{label}</span>

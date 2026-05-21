@@ -1,6 +1,5 @@
 import { useParams, useNavigate, useSearchParams } from "react-router-dom";
 import { ArrowLeft, Brain, Download, FileText, Shield, Target, TrendingUp, AlertTriangle, DollarSign, Globe, Users, MessageSquare, Lightbulb, Eye, ChevronRight, Loader2 } from "lucide-react";
-import { mockCandidates } from "@/data/mockCandidateData";
 import RadarChart from "@/components/charts/RadarChart";
 import GaugeChart from "@/components/charts/GaugeChart";
 import DepthBar from "@/components/charts/DepthBar";
@@ -82,17 +81,82 @@ export default function AnalysisReportPage() {
     );
   }
 
-  const raw_json = analysis.raw_json || {};
+  let raw_json = analysis.raw_json || {};
+  if (typeof raw_json === "string") {
+    try {
+      raw_json = JSON.parse(raw_json);
+    } catch (e) {
+      console.error("Failed to parse raw_json string", e);
+      raw_json = {};
+    }
+  }
 
-  // Case variants fallbacks
-  const overviewObj = raw_json.overview || raw_json.Overview || {};
-  const skillsObj = raw_json.skills_intelligence || raw_json.skillsIntelligence || raw_json["Skills Intelligence"] || {};
-  const authObj = raw_json.authenticity_engine || raw_json.authenticityEngine || raw_json["Authenticity Engine"] || {};
-  const riskObj = raw_json.risk_prediction || raw_json.riskPrediction || raw_json["Risk Prediction"] || {};
-  const roleObj = raw_json.role_compatibility || raw_json.roleCompatibility || raw_json["Role Fit"] || {};
-  const negotiationObj = raw_json.negotiation_intelligence || raw_json.negotiationIntelligence || raw_json["Negotiation Intelligence"] || {};
-  const marketObj = raw_json.market_intelligence || raw_json.marketIntelligence || raw_json["Market Intelligence"] || {};
-  const recruiterObj = raw_json.recruiter_strategy || raw_json.recruiterStrategy || raw_json["Recruiter Strategy"] || {};
+  // Merge variants for each engine
+  const optData = analysis.optional_data || {};
+
+  const overviewObj = {
+    ...(optData.overview || {}),
+    ...(raw_json.Overview || {}),
+    ...(raw_json.overview || {}),
+  };
+  
+  const skillsObj = {
+    ...(optData.skills_intelligence || {}),
+    ...(optData.skillsIntelligence || {}),
+    ...(raw_json["Skills Intelligence"] || {}),
+    ...(raw_json.skillsIntelligence || {}),
+    ...(raw_json.skills_intelligence || {}),
+  };
+
+  const authObj = {
+    ...(optData.authenticity_engine || {}),
+    ...(optData.authenticityEngine || {}),
+    ...(raw_json["Authenticity Engine"] || {}),
+    ...(raw_json.authenticityEngine || {}),
+    ...(raw_json.authenticity_engine || {}),
+  };
+
+  const riskObj = {
+    ...(optData.risk_prediction || {}),
+    ...(optData.riskPrediction || {}),
+    ...(raw_json["Risk Prediction"] || {}),
+    ...(raw_json.riskPrediction || {}),
+    ...(raw_json.risk_prediction || {}),
+  };
+
+  const roleObj = {
+    ...(optData.role_compatibility || {}),
+    ...(optData.roleCompatibility || {}),
+    ...(optData.role_fit || {}),
+    ...(raw_json["Role Fit"] || {}),
+    ...(raw_json.role_fit || {}),
+    ...(raw_json.roleCompatibility || {}),
+    ...(raw_json.role_compatibility || {}),
+  };
+
+  const negotiationObj = {
+    ...(optData.negotiation_intelligence || {}),
+    ...(optData.negotiationIntelligence || {}),
+    ...(raw_json["Negotiation Intelligence"] || {}),
+    ...(raw_json.negotiationIntelligence || {}),
+    ...(raw_json.negotiation_intelligence || {}),
+  };
+
+  const marketObj = {
+    ...(optData.market_intelligence || {}),
+    ...(optData.marketIntelligence || {}),
+    ...(raw_json["Market Intelligence"] || {}),
+    ...(raw_json.marketIntelligence || {}),
+    ...(raw_json.market_intelligence || {}),
+  };
+
+  const recruiterObj = {
+    ...(optData.recruiter_strategy || {}),
+    ...(optData.recruiterStrategy || {}),
+    ...(raw_json["Recruiter Strategy"] || {}),
+    ...(raw_json.recruiterStrategy || {}),
+    ...(raw_json.recruiter_strategy || {}),
+  };
 
   let name = analysis.candidate_name || analysis.candidate || raw_json.global_context?.candidate_name;
   if (!name && analysis.resume_file_name) {
@@ -132,17 +196,17 @@ export default function AnalysisReportPage() {
     email: email,
     jd: jd_title,
     date: date,
-    overallScore: analysis.score ?? overviewObj.engine_scores?.skill_score ?? 0,
-    overallConfidence: raw_json.global_context?.overall_confidence_score ?? 70,
+    overallScore: analysis.score ?? overviewObj.engine_scores?.skill_score ?? undefined,
+    overallConfidence: raw_json.global_context?.overall_confidence_score ?? undefined,
 
     skillIntelligence: {
-      score: overviewObj.engine_scores?.skill_score ?? 0,
-      confidence: skillsObj.confidence_score ?? 70,
+      score: overviewObj.engine_scores?.skill_score ?? undefined,
+      confidence: skillsObj.confidence_score ?? undefined,
       verdict: skillsObj.summary_text ?? "",
       skills: (skillsObj.evaluated_skills || []).map((s: any) => ({
         name: s.skill_name || "",
         level: s.proficiency_label || "N/A",
-        depth: s.proficiency_score ?? 0,
+        depth: s.proficiency_score ?? undefined,
         evidence: s.inference_chain || "",
       })),
       hiddenStrengths: skillsObj.insights?.hidden_strengths || skillsObj.hidden_strengths || [],
@@ -150,10 +214,10 @@ export default function AnalysisReportPage() {
     },
 
     authenticity: {
-      score: overviewObj.engine_scores?.authenticity_score ?? 0,
-      confidence: authObj.confidence_score ?? 90,
+      score: overviewObj.engine_scores?.authenticity_score ?? undefined,
+      confidence: authObj.confidence_score ?? undefined,
       verdict: authObj.summary_text ?? "",
-      truthfulness: authObj.truthfulness_score ?? 0,
+      truthfulness: authObj.truthfulness_score ?? undefined,
       details: authObj.pattern_analysis || [],
       patterns: authObj.pattern_analysis || [],
       suspiciousFlags: (authObj.suspicious_flags || []).map((f: any) => ({
@@ -164,64 +228,71 @@ export default function AnalysisReportPage() {
     },
 
     riskPrediction: {
-      score: overviewObj.engine_scores?.stability_score ?? 0,
-      confidence: riskObj.confidence_score ?? 70,
+      score: overviewObj.engine_scores?.stability_score ?? undefined,
+      confidence: riskObj.confidence_score ?? undefined,
       verdict: riskObj.summary_text ?? "",
-      joiningRisk: riskObj.metrics?.joining?.score ?? riskObj.joining_score ?? 50,
-      earlyAttrition: riskObj.metrics?.attrition?.score ?? riskObj.attrition_score ?? 50,
-      offerDrop: riskObj.metrics?.instability?.score ?? riskObj.offer_drop_score ?? 50,
-      careerInstability: riskObj.metrics?.instability?.score ?? riskObj.career_instability_score ?? 50,
-      culturalMismatch: riskObj.metrics?.cultural?.score ?? riskObj.cultural_score ?? 50,
+      joiningRisk: riskObj.metrics?.joining?.score ?? riskObj.joining_score ?? undefined,
+      earlyAttrition: riskObj.metrics?.attrition?.score ?? riskObj.attrition_score ?? undefined,
+      offerDrop: riskObj.metrics?.instability?.score ?? riskObj.offer_drop_score ?? undefined,
+      careerInstability: riskObj.metrics?.instability?.score ?? riskObj.career_instability_score ?? undefined,
+      culturalMismatch: riskObj.metrics?.cultural?.score ?? riskObj.cultural_score ?? undefined,
       signals: riskObj.risk_signals || riskObj.signals || [],
     },
 
     negotiation: {
-      score: overviewObj.engine_scores?.stability_score ?? 50,
-      confidence: 70,
-      verdict: "",
-      acceptanceProbability: negotiationObj.acceptance_probability ?? 50,
-      counterOfferChance: negotiationObj.counter_offer_chance ?? 50,
+      score: overviewObj.engine_scores?.negotiation_score ?? undefined,
+      confidence: negotiationObj.confidence_score ?? undefined,
+      verdict: negotiationObj.summary_text ?? "",
+      acceptanceProbability: negotiationObj.acceptance_probability ?? undefined,
+      counterOfferChance: negotiationObj.counter_offer_chance ?? undefined,
       expectedRange: {
-        min: minSalary,
-        max: maxSalary,
+        min: minSalary || undefined,
+        max: maxSalary || undefined,
         currency: negotiationObj.expected_range?.currency || "INR",
       },
-      compensationAlignment: negotiationObj.compensation_alignment || negotiationObj.salary_alignment_label || "Market-Aligned",
+      compensationAlignment: negotiationObj.compensation_alignment || negotiationObj.salary_alignment_label || undefined,
       insights: negotiationObj.insights || [],
     },
 
     market: {
-      score: overviewObj.engine_scores?.stability_score ?? 50,
-      confidence: 70,
-      verdict: "",
-      talentScarcity: marketObj.talent_scarcity ?? marketObj.scarcity_score ?? 0,
-      replacementDifficulty: marketObj.replacement_difficulty_score ?? 0,
-      hiringCompetition: marketObj.competition_score ?? 0,
-      demandTrend: marketObj.demand_trend_label || "Stable",
+      score: overviewObj.engine_scores?.market_score ?? undefined,
+      confidence: marketObj.confidence_score ?? undefined,
+      verdict: marketObj.summary_text ?? "",
+      talentScarcity: marketObj.talent_scarcity ?? marketObj.scarcity_score ?? undefined,
+      replacementDifficulty: marketObj.replacement_difficulty_score ?? undefined,
+      hiringCompetition: marketObj.competition_score ?? undefined,
+      demandTrend: marketObj.demand_trend_label || undefined,
       insights: marketObj.market_insights || [],
     },
 
     roleCompatibility: {
-      score: overviewObj.engine_scores?.role_fit_score ?? 0,
-      confidence: roleObj.confidence_score ?? 70,
+      score: overviewObj.engine_scores?.role_fit_score ?? undefined,
+      confidence: roleObj.confidence_score ?? undefined,
       verdict: roleObj.summary_text ?? "",
-      profileType: roleObj.archetype_label ?? "N/A",
-      builderVsMaintainer: roleObj.behavioral_sliders?.maintainer_vs_builder ?? 50,
-      executionVsArchitect: roleObj.behavioral_sliders?.execution_vs_architect ?? 50,
-      startupVsCorporate: roleObj.behavioral_sliders?.corporate_vs_startup ?? 50,
-      icVsManager: roleObj.behavioral_sliders?.manager_vs_ic ?? 50,
-      ownershipCapacity: roleObj.behavioral_scores?.ownership ?? 50,
-      learningAgility: roleObj.behavioral_scores?.learning ?? 50,
-      transitionSuccess: roleObj.behavioral_scores?.transition ?? 50,
+      profileType: roleObj.archetype_label ?? undefined,
+      builderVsMaintainer: roleObj.behavioral_sliders?.maintainer_vs_builder ?? undefined,
+      executionVsArchitect: roleObj.behavioral_sliders?.execution_vs_architect ?? undefined,
+      startupVsCorporate: roleObj.behavioral_sliders?.corporate_vs_startup ?? undefined,
+      icVsManager: roleObj.behavioral_sliders?.manager_vs_ic ?? undefined,
+      ownershipCapacity: roleObj.behavioral_scores?.ownership ?? undefined,
+      learningAgility: roleObj.behavioral_scores?.learning ?? undefined,
+      transitionSuccess: roleObj.behavioral_scores?.transition ?? undefined,
     },
 
     hiringDecision: {
-      classification: raw_json.global_context?.overall_recommendation_label || "Hire",
-      narrative: raw_json.global_context?.executive_summary || "",
-      successProbability: overviewObj.predictive_metrics?.success_probability ?? 70,
-      performanceBand: overviewObj.predictive_metrics?.success_probability >= 80 ? "Top 10%" : "Average",
-      rampUpWeeks: parseInt(overviewObj.predictive_metrics?.ramp_up_time) || 4,
-      retentionProbability: overviewObj.predictive_metrics?.retention_probability ?? 70,
+      classification: raw_json.global_context?.overall_recommendation_label ?? undefined,
+      narrative: raw_json.global_context?.executive_summary ?? "",
+      successProbability: overviewObj.predictive_metrics?.success_probability ?? undefined,
+      performanceBand: overviewObj.predictive_metrics?.performance_band 
+        ?? (overviewObj.performance_percentile !== undefined && overviewObj.performance_percentile !== null 
+            ? `${overviewObj.performance_percentile}%` 
+            : undefined),
+      rampUp: (overviewObj.predictive_metrics?.ramp_up_time !== undefined && overviewObj.predictive_metrics?.ramp_up_time !== null)
+        ? (typeof overviewObj.predictive_metrics.ramp_up_time === "number" || /^\d+$/.test(String(overviewObj.predictive_metrics.ramp_up_time).trim())
+            ? `${overviewObj.predictive_metrics.ramp_up_time}w`
+            : String(overviewObj.predictive_metrics.ramp_up_time))
+        : undefined,
+      retentionProbability: overviewObj.predictive_metrics?.retention_probability ?? undefined,
       keyReasons: overviewObj.decision_factors || [],
     },
 
@@ -239,12 +310,12 @@ export default function AnalysisReportPage() {
   };
 
   const radarData = [
-    { subject: "Skill", score: candidate.skillIntelligence.score },
-    { subject: "Auth", score: candidate.authenticity.score },
-    { subject: "Stability", score: candidate.riskPrediction.score },
-    { subject: "Negotiate", score: candidate.negotiation.score },
-    { subject: "Market", score: candidate.market.score },
-    { subject: "Role Fit", score: candidate.roleCompatibility.score },
+    { subject: "Skill", score: candidate.skillIntelligence.score ?? 0 },
+    { subject: "Auth", score: candidate.authenticity.score ?? 0 },
+    { subject: "Stability", score: candidate.riskPrediction.score ?? 0 },
+    { subject: "Negotiate", score: candidate.negotiation.score ?? 0 },
+    { subject: "Market", score: candidate.market.score ?? 0 },
+    { subject: "Role Fit", score: candidate.roleCompatibility.score ?? 0 },
   ];
 
   const d = candidate.hiringDecision;
@@ -275,7 +346,8 @@ export default function AnalysisReportPage() {
         d.classification === "Strong Hire" ? "border-success/30" :
         d.classification === "Hire" ? "border-primary/30" :
         d.classification === "Risky Hire" ? "border-warning/30" :
-        "border-destructive/30"
+        d.classification === "Reject" ? "border-destructive/30" :
+        "border-border"
       }`}>
         <CardContent className="p-4">
           <div className="flex items-start gap-4">
@@ -283,13 +355,13 @@ export default function AnalysisReportPage() {
               <HiringClassificationBadge classification={d.classification} size="lg" />
             </div>
             <div className="flex-1 min-w-0">
-              <p className="text-sm text-muted-foreground leading-relaxed line-clamp-2">{d.narrative}</p>
+              <p className="text-sm text-muted-foreground leading-relaxed">{d.narrative}</p>
               <div className="flex flex-wrap gap-6 mt-3">
                 {[
-                  { val: `${d.successProbability}%`, label: "Success" },
-                  { val: d.performanceBand, label: "Performance" },
-                  { val: `${d.rampUpWeeks}w`, label: "Ramp-Up" },
-                  { val: `${d.retentionProbability}%`, label: "Retention" },
+                  { val: d.successProbability !== undefined ? `${d.successProbability}%` : "N/A", label: "Success" },
+                  { val: d.performanceBand || "N/A", label: "Performance" },
+                  { val: d.rampUp || "N/A", label: "Ramp-Up" },
+                  { val: d.retentionProbability !== undefined ? `${d.retentionProbability}%` : "N/A", label: "Retention" },
                 ].map(item => (
                   <div key={item.label} className="text-center">
                     <p className="text-lg font-bold text-foreground">{item.val}</p>
@@ -359,14 +431,18 @@ export default function AnalysisReportPage() {
                 <CardTitle className="text-sm flex items-center gap-2"><Lightbulb className="h-3.5 w-3.5 text-primary" /> Key Decision Factors</CardTitle>
               </CardHeader>
               <CardContent className="p-4 pt-0">
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                  {d.keyReasons.map((r, i) => (
-                    <div key={i} className="flex items-start gap-2 p-2.5 rounded-md bg-secondary text-sm">
-                      <span className="text-primary font-semibold text-xs mt-0.5">{i + 1}.</span>
-                      <span className="text-foreground text-xs">{r}</span>
-                    </div>
-                  ))}
-                </div>
+                {d.keyReasons.length === 0 ? (
+                  <p className="text-xs text-muted-foreground">No decision factors available.</p>
+                ) : (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                    {d.keyReasons.map((r, i) => (
+                      <div key={i} className="flex items-start gap-2 p-2.5 rounded-md bg-secondary text-sm">
+                        <span className="text-primary font-semibold text-xs mt-0.5">{i + 1}.</span>
+                        <span className="text-foreground text-xs">{r}</span>
+                      </div>
+                    ))}
+                  </div>
+                )}
               </CardContent>
             </Card>
           </>
@@ -383,9 +459,13 @@ export default function AnalysisReportPage() {
                 <p className="text-xs text-muted-foreground italic mt-1">"{candidate.skillIntelligence.verdict}"</p>
               </CardHeader>
               <CardContent className="p-4 pt-2 space-y-2">
-                {candidate.skillIntelligence.skills.map((s) => (
-                  <DepthBar key={s.name} label={s.name} value={s.depth} level={s.level} />
-                ))}
+                {candidate.skillIntelligence.skills.length === 0 ? (
+                  <p className="text-xs text-muted-foreground text-center py-4">No skills evaluated.</p>
+                ) : (
+                  candidate.skillIntelligence.skills.map((s) => (
+                    <DepthBar key={s.name} label={s.name} value={s.depth} level={s.level} />
+                  ))
+                )}
               </CardContent>
             </Card>
 
@@ -397,13 +477,17 @@ export default function AnalysisReportPage() {
                   </CardTitle>
                 </CardHeader>
                 <CardContent className="p-4 pt-1">
-                  <ul className="space-y-1.5">
-                    {candidate.skillIntelligence.hiddenStrengths.map((s, i) => (
-                      <li key={i} className="text-xs text-foreground flex items-start gap-1.5">
-                        <ChevronRight className="h-3 w-3 text-success mt-0.5 shrink-0" /> {s}
-                      </li>
-                    ))}
-                  </ul>
+                  {candidate.skillIntelligence.hiddenStrengths.length === 0 ? (
+                    <p className="text-xs text-muted-foreground">No hidden strengths found.</p>
+                  ) : (
+                    <ul className="space-y-1.5">
+                      {candidate.skillIntelligence.hiddenStrengths.map((s, i) => (
+                        <li key={i} className="text-xs text-foreground flex items-start gap-1.5">
+                          <ChevronRight className="h-3 w-3 text-success mt-0.5 shrink-0" /> {s}
+                        </li>
+                      ))}
+                    </ul>
+                  )}
                 </CardContent>
               </Card>
               <Card>
@@ -433,19 +517,23 @@ export default function AnalysisReportPage() {
                 <CardTitle className="text-sm flex items-center gap-2"><Eye className="h-3.5 w-3.5 text-primary" /> Evidence</CardTitle>
               </CardHeader>
               <CardContent className="p-4 pt-1">
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                  {candidate.skillIntelligence.skills.map((s) => (
-                    <div key={s.name} className="p-2.5 rounded-md bg-secondary">
-                      <div className="flex items-center justify-between mb-0.5">
-                        <span className="text-xs font-medium text-foreground">{s.name}</span>
-                        <Badge variant={s.level === "Expert" ? "default" : "secondary"} className="text-[10px] h-4">
-                          {s.level}
-                        </Badge>
+                {candidate.skillIntelligence.skills.length === 0 ? (
+                  <p className="text-xs text-muted-foreground text-center py-4">No evidence available.</p>
+                ) : (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                    {candidate.skillIntelligence.skills.map((s) => (
+                      <div key={s.name} className="p-2.5 rounded-md bg-secondary">
+                        <div className="flex items-center justify-between mb-0.5">
+                          <span className="text-xs font-medium text-foreground">{s.name}</span>
+                          <Badge variant={s.level === "Expert" ? "default" : "secondary"} className="text-[10px] h-4">
+                            {s.level}
+                          </Badge>
+                        </div>
+                        <p className="text-[11px] text-muted-foreground">{s.evidence}</p>
                       </div>
-                      <p className="text-[11px] text-muted-foreground">{s.evidence}</p>
-                    </div>
-                  ))}
-                </div>
+                    ))}
+                  </div>
+                )}
               </CardContent>
             </Card>
           </>
@@ -465,11 +553,15 @@ export default function AnalysisReportPage() {
                 <div className="flex items-center gap-4">
                   <GaugeChart value={candidate.authenticity.truthfulness} label="Truthfulness" size={120} />
                   <div className="flex-1 space-y-1.5">
-                    {candidate.authenticity.details.map((d, i) => (
-                      <p key={i} className="text-xs text-muted-foreground flex items-start gap-1.5">
-                        <span className="text-foreground">•</span> {d}
-                      </p>
-                    ))}
+                    {candidate.authenticity.details.length === 0 ? (
+                      <p className="text-xs text-muted-foreground">No pattern analysis detail available.</p>
+                    ) : (
+                      candidate.authenticity.details.map((d, i) => (
+                        <p key={i} className="text-xs text-muted-foreground flex items-start gap-1.5">
+                          <span className="text-foreground">•</span> {d}
+                        </p>
+                      ))
+                    )}
                   </div>
                 </div>
               </CardContent>
@@ -501,13 +593,17 @@ export default function AnalysisReportPage() {
                 <CardTitle className="text-sm">Pattern Analysis</CardTitle>
               </CardHeader>
               <CardContent className="p-4 pt-1">
-                <ul className="space-y-1.5">
-                  {candidate.authenticity.patterns.map((p, i) => (
-                    <li key={i} className="text-xs text-foreground flex items-start gap-1.5">
-                      <ChevronRight className="h-3 w-3 text-muted-foreground mt-0.5 shrink-0" /> {p}
-                    </li>
-                  ))}
-                </ul>
+                {candidate.authenticity.patterns.length === 0 ? (
+                  <p className="text-xs text-muted-foreground">No pattern analysis available.</p>
+                ) : (
+                  <ul className="space-y-1.5">
+                    {candidate.authenticity.patterns.map((p, i) => (
+                      <li key={i} className="text-xs text-foreground flex items-start gap-1.5">
+                        <ChevronRight className="h-3 w-3 text-muted-foreground mt-0.5 shrink-0" /> {p}
+                      </li>
+                    ))}
+                  </ul>
+                )}
               </CardContent>
             </Card>
           </>
@@ -538,13 +634,17 @@ export default function AnalysisReportPage() {
                 <CardTitle className="text-sm">Risk Signals</CardTitle>
               </CardHeader>
               <CardContent className="p-4 pt-1">
-                <ul className="space-y-1.5">
-                  {candidate.riskPrediction.signals.map((s, i) => (
-                    <li key={i} className="text-xs text-foreground flex items-start gap-1.5 p-2 rounded-md bg-secondary">
-                      <AlertTriangle className="h-3 w-3 text-warning mt-0.5 shrink-0" /> {s}
-                    </li>
-                  ))}
-                </ul>
+                {candidate.riskPrediction.signals.length === 0 ? (
+                  <p className="text-xs text-muted-foreground">No risk signals detected.</p>
+                ) : (
+                  <ul className="space-y-1.5">
+                    {candidate.riskPrediction.signals.map((s, i) => (
+                      <li key={i} className="text-xs text-foreground flex items-start gap-1.5 p-2 rounded-md bg-secondary">
+                        <AlertTriangle className="h-3 w-3 text-warning mt-0.5 shrink-0" /> {s}
+                      </li>
+                    ))}
+                  </ul>
+                )}
               </CardContent>
             </Card>
           </>
@@ -566,7 +666,7 @@ export default function AnalysisReportPage() {
                   <GaugeChart value={candidate.negotiation.counterOfferChance} label="Counter-Offer" size={100} />
                   <div className="flex flex-col items-center justify-center p-3 rounded-lg bg-secondary">
                     <p className="text-sm font-bold text-foreground">
-                      {candidate.negotiation.expectedRange.min > 0
+                      {candidate.negotiation.expectedRange.min && candidate.negotiation.expectedRange.min > 0
                         ? `₹${(candidate.negotiation.expectedRange.min / 100000).toFixed(0)}L - ₹${(candidate.negotiation.expectedRange.max / 100000).toFixed(0)}L`
                         : "N/A"
                       }
@@ -576,8 +676,9 @@ export default function AnalysisReportPage() {
                   <div className="flex flex-col items-center justify-center p-3 rounded-lg bg-secondary">
                     <p className={`text-sm font-bold ${
                       candidate.negotiation.compensationAlignment === "Underpaid" ? "text-success" :
-                      candidate.negotiation.compensationAlignment === "Market-Aligned" ? "text-foreground" : "text-destructive"
-                    }`}>{candidate.negotiation.compensationAlignment}</p>
+                      candidate.negotiation.compensationAlignment === "Market-Aligned" ? "text-foreground" :
+                      candidate.negotiation.compensationAlignment ? "text-destructive" : "text-muted-foreground"
+                    }`}>{candidate.negotiation.compensationAlignment || "N/A"}</p>
                     <p className="text-[10px] text-muted-foreground uppercase">Alignment</p>
                   </div>
                 </div>
@@ -588,13 +689,17 @@ export default function AnalysisReportPage() {
                 <CardTitle className="text-sm">Insights</CardTitle>
               </CardHeader>
               <CardContent className="p-4 pt-1">
-                <ul className="space-y-1.5">
-                  {candidate.negotiation.insights.map((s, i) => (
-                    <li key={i} className="text-xs text-foreground flex items-start gap-1.5">
-                      <Lightbulb className="h-3 w-3 text-warning mt-0.5 shrink-0" /> {s}
-                    </li>
-                  ))}
-                </ul>
+                {candidate.negotiation.insights.length === 0 ? (
+                  <p className="text-xs text-muted-foreground">No negotiation insights available.</p>
+                ) : (
+                  <ul className="space-y-1.5">
+                    {candidate.negotiation.insights.map((s, i) => (
+                      <li key={i} className="text-xs text-foreground flex items-start gap-1.5">
+                        <Lightbulb className="h-3 w-3 text-warning mt-0.5 shrink-0" /> {s}
+                      </li>
+                    ))}
+                  </ul>
+                )}
               </CardContent>
             </Card>
           </>
@@ -616,8 +721,12 @@ export default function AnalysisReportPage() {
                   <GaugeChart value={candidate.market.replacementDifficulty} label="Replace Diff." size={100} />
                   <GaugeChart value={candidate.market.hiringCompetition} label="Competition" size={100} />
                   <div className="flex flex-col items-center justify-center p-3 rounded-lg bg-secondary">
-                    <TrendingUp className={`h-6 w-6 mb-0.5 ${candidate.market.demandTrend === "Rising" ? "text-success" : candidate.market.demandTrend === "Stable" ? "text-foreground" : "text-destructive"}`} />
-                    <p className="text-sm font-bold text-foreground">{candidate.market.demandTrend}</p>
+                    <TrendingUp className={`h-6 w-6 mb-0.5 ${
+                      candidate.market.demandTrend === "Rising" ? "text-success" :
+                      candidate.market.demandTrend === "Stable" ? "text-foreground" :
+                      candidate.market.demandTrend ? "text-destructive" : "text-muted-foreground"
+                    }`} />
+                    <p className="text-sm font-bold text-foreground">{candidate.market.demandTrend || "N/A"}</p>
                     <p className="text-[10px] text-muted-foreground uppercase">Demand</p>
                   </div>
                 </div>
@@ -628,13 +737,17 @@ export default function AnalysisReportPage() {
                 <CardTitle className="text-sm">Market Insights</CardTitle>
               </CardHeader>
               <CardContent className="p-4 pt-1">
-                <ul className="space-y-1.5">
-                  {candidate.market.insights.map((s, i) => (
-                    <li key={i} className="text-xs text-foreground flex items-start gap-1.5">
-                      <Globe className="h-3 w-3 text-info mt-0.5 shrink-0" /> {s}
-                    </li>
-                  ))}
-                </ul>
+                {candidate.market.insights.length === 0 ? (
+                  <p className="text-xs text-muted-foreground">No market insights available.</p>
+                ) : (
+                  <ul className="space-y-1.5">
+                    {candidate.market.insights.map((s, i) => (
+                      <li key={i} className="text-xs text-foreground flex items-start gap-1.5">
+                        <Globe className="h-3 w-3 text-info mt-0.5 shrink-0" /> {s}
+                      </li>
+                    ))}
+                  </ul>
+                )}
               </CardContent>
             </Card>
           </>
@@ -648,32 +761,80 @@ export default function AnalysisReportPage() {
                 <ConfidenceBadge confidence={rc.confidence} />
               </div>
               <p className="text-xs text-muted-foreground italic mt-1">"{rc.verdict}"</p>
-              <Badge variant="outline" className="mt-2 text-xs">{rc.profileType}</Badge>
+              {rc.profileType && <Badge variant="outline" className="mt-2 text-xs">{rc.profileType}</Badge>}
             </CardHeader>
             <CardContent className="p-4 pt-2 space-y-4">
-              <div className="space-y-3">
+              <div className="space-y-5">
                 {[
                   { label: "Builder vs Maintainer", value: rc.builderVsMaintainer, left: "Maintainer", right: "Builder" },
                   { label: "Execution vs Architect", value: rc.executionVsArchitect, left: "Execution", right: "Architect" },
                   { label: "Startup vs Corporate", value: rc.startupVsCorporate, left: "Corporate", right: "Startup" },
                   { label: "IC vs Manager", value: rc.icVsManager, left: "Manager", right: "IC" },
-                ].map((item) => (
-                  <div key={item.label}>
-                    <div className="flex justify-between text-[10px] text-muted-foreground mb-0.5">
-                      <span>{item.left}</span>
-                      <span>{item.right}</span>
-                    </div>
-                    <div className="h-2 rounded-full bg-secondary relative overflow-hidden">
-                      <div className="absolute inset-0 flex items-center justify-center">
-                        <div className="h-full w-px bg-border" />
+                ].map((item) => {
+                  const val = item.value;
+                  const isValAvailable = val !== undefined && val !== null;
+                  
+                  let biasLabel = "Not Evaluated";
+                  if (isValAvailable) {
+                    if (val >= 45 && val <= 55) {
+                      biasLabel = "Balanced";
+                    } else if (val > 55 && val <= 75) {
+                      biasLabel = `Moderate ${item.right}`;
+                    } else if (val > 75) {
+                      biasLabel = `Strong ${item.right}`;
+                    } else if (val < 45 && val >= 25) {
+                      biasLabel = `Moderate ${item.left}`;
+                    } else if (val < 25) {
+                      biasLabel = `Strong ${item.left}`;
+                    }
+                  }
+
+                  return (
+                    <div key={item.label} className="space-y-2">
+                      <div className="flex justify-between items-center text-xs">
+                        <span className={`transition-all duration-300 ${isValAvailable && val < 50 ? "font-semibold text-foreground" : "text-muted-foreground text-[11px]"}`}>
+                          {item.left} {isValAvailable && `(${100 - val}%)`}
+                        </span>
+                        <span className={`text-[10px] uppercase tracking-wider font-semibold px-2 py-0.5 rounded-full ${
+                          !isValAvailable 
+                            ? "text-muted-foreground bg-secondary" 
+                            : val >= 45 && val <= 55
+                              ? "text-muted-foreground bg-secondary"
+                              : "text-primary bg-primary/10"
+                        }`}>
+                          {biasLabel}
+                        </span>
+                        <span className={`transition-all duration-300 ${isValAvailable && val > 50 ? "font-semibold text-foreground" : "text-muted-foreground text-[11px]"}`}>
+                          {isValAvailable && `(${val}%)`} {item.right}
+                        </span>
                       </div>
-                      <div
-                        className="absolute top-0 h-2 w-2 rounded-full bg-primary transition-all duration-700"
-                        style={{ left: `calc(${item.value}% - 4px)` }}
-                      />
+                      
+                      <div className="h-2 rounded-full bg-secondary relative">
+                        {/* Center marker line */}
+                        <div className="absolute left-1/2 top-0 bottom-0 w-0.5 bg-border -translate-x-1/2" />
+                        
+                        {/* Highlighted range track */}
+                        {isValAvailable && (
+                          <div
+                            className="absolute top-0 bottom-0 bg-primary/30 rounded-full"
+                            style={{
+                              left: val > 50 ? "50%" : `${val}%`,
+                              right: val > 50 ? `${100 - val}%` : "50%",
+                            }}
+                          />
+                        )}
+                        
+                        {/* Interactive-looking thumb handle */}
+                        {isValAvailable && (
+                          <div
+                            className="absolute top-1/2 -translate-y-1/2 h-3.5 w-3.5 rounded-full bg-primary border-2 border-background shadow-md transition-all duration-700"
+                            style={{ left: `calc(${val}% - 7px)` }}
+                          />
+                        )}
+                      </div>
                     </div>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
               <Separator />
               <div className="grid grid-cols-3 gap-3">
@@ -692,7 +853,11 @@ export default function AnalysisReportPage() {
                 <CardTitle className="text-sm flex items-center gap-2"><MessageSquare className="h-3.5 w-3.5 text-primary" /> Hiring Strategy</CardTitle>
               </CardHeader>
               <CardContent className="p-4 pt-1">
-                <p className="text-xs text-foreground bg-secondary rounded-lg p-3 leading-relaxed">{candidate.recruiterInsights.hiringStrategy}</p>
+                {candidate.recruiterInsights.hiringStrategy ? (
+                  <p className="text-xs text-foreground bg-secondary rounded-lg p-3 leading-relaxed">{candidate.recruiterInsights.hiringStrategy}</p>
+                ) : (
+                  <p className="text-xs text-muted-foreground bg-secondary/50 rounded-lg p-3 italic">No hiring strategy provided.</p>
+                )}
               </CardContent>
             </Card>
 
@@ -702,13 +867,17 @@ export default function AnalysisReportPage() {
                   <CardTitle className="text-sm flex items-center gap-2"><Target className="h-3.5 w-3.5 text-info" /> Probe in Interview</CardTitle>
                 </CardHeader>
                 <CardContent className="p-4 pt-1">
-                  <ul className="space-y-1.5">
-                    {candidate.recruiterInsights.probeInInterview.map((s, i) => (
-                      <li key={i} className="text-xs text-foreground flex items-start gap-1.5">
-                        <ChevronRight className="h-3 w-3 text-info mt-0.5 shrink-0" /> {s}
-                      </li>
-                    ))}
-                  </ul>
+                  {candidate.recruiterInsights.probeInInterview.length === 0 ? (
+                    <p className="text-xs text-muted-foreground">No probe areas identified.</p>
+                  ) : (
+                    <ul className="space-y-1.5">
+                      {candidate.recruiterInsights.probeInInterview.map((s, i) => (
+                        <li key={i} className="text-xs text-foreground flex items-start gap-1.5">
+                          <ChevronRight className="h-3 w-3 text-info mt-0.5 shrink-0" /> {s}
+                        </li>
+                      ))}
+                    </ul>
+                  )}
                 </CardContent>
               </Card>
               <Card className="border-destructive/20">
@@ -716,13 +885,17 @@ export default function AnalysisReportPage() {
                   <CardTitle className="text-sm flex items-center gap-2"><AlertTriangle className="h-3.5 w-3.5 text-destructive" /> Red Flags</CardTitle>
                 </CardHeader>
                 <CardContent className="p-4 pt-1">
-                  <ul className="space-y-1.5">
-                    {candidate.recruiterInsights.hiddenRedFlags.map((s, i) => (
-                      <li key={i} className="text-xs text-foreground flex items-start gap-1.5">
-                        <AlertTriangle className="h-3 w-3 text-destructive mt-0.5 shrink-0" /> {s}
-                      </li>
-                    ))}
-                  </ul>
+                  {candidate.recruiterInsights.hiddenRedFlags.length === 0 ? (
+                    <p className="text-xs text-muted-foreground">No red flags identified.</p>
+                  ) : (
+                    <ul className="space-y-1.5">
+                      {candidate.recruiterInsights.hiddenRedFlags.map((s, i) => (
+                        <li key={i} className="text-xs text-foreground flex items-start gap-1.5">
+                          <AlertTriangle className="h-3 w-3 text-destructive mt-0.5 shrink-0" /> {s}
+                        </li>
+                      ))}
+                    </ul>
+                  )}
                 </CardContent>
               </Card>
               <Card className="border-success/20">
@@ -730,13 +903,17 @@ export default function AnalysisReportPage() {
                   <CardTitle className="text-sm flex items-center gap-2"><Lightbulb className="h-3.5 w-3.5 text-success" /> Bet On</CardTitle>
                 </CardHeader>
                 <CardContent className="p-4 pt-1">
-                  <ul className="space-y-1.5">
-                    {candidate.recruiterInsights.strengthsToBetOn.map((s, i) => (
-                      <li key={i} className="text-xs text-foreground flex items-start gap-1.5">
-                        <ChevronRight className="h-3 w-3 text-success mt-0.5 shrink-0" /> {s}
-                      </li>
-                    ))}
-                  </ul>
+                  {candidate.recruiterInsights.strengthsToBetOn.length === 0 ? (
+                    <p className="text-xs text-muted-foreground">No special areas highlighted to bet on.</p>
+                  ) : (
+                    <ul className="space-y-1.5">
+                      {candidate.recruiterInsights.strengthsToBetOn.map((s, i) => (
+                        <li key={i} className="text-xs text-foreground flex items-start gap-1.5">
+                          <ChevronRight className="h-3 w-3 text-success mt-0.5 shrink-0" /> {s}
+                        </li>
+                      ))}
+                    </ul>
+                  )}
                 </CardContent>
               </Card>
             </div>
@@ -746,15 +923,19 @@ export default function AnalysisReportPage() {
                 <CardTitle className="text-sm flex items-center gap-2"><FileText className="h-3.5 w-3.5 text-primary" /> Interview Questions</CardTitle>
               </CardHeader>
               <CardContent className="p-4 pt-1 space-y-2">
-                {candidate.recruiterInsights.interviewQuestions.map((q, i) => (
-                  <div key={i} className="p-3 rounded-md bg-secondary">
-                    <p className="text-xs font-medium text-foreground mb-1.5">Q{i + 1}: {q.question}</p>
-                    <div className="grid grid-cols-2 gap-2">
-                      <p className="text-[11px] text-muted-foreground"><span className="font-medium text-primary">Why:</span> {q.why}</p>
-                      <p className="text-[11px] text-muted-foreground"><span className="font-medium text-warning">Probe:</span> {q.probes}</p>
+                {candidate.recruiterInsights.interviewQuestions.length === 0 ? (
+                  <p className="text-xs text-muted-foreground text-center py-4">No interview questions generated.</p>
+                ) : (
+                  candidate.recruiterInsights.interviewQuestions.map((q, i) => (
+                    <div key={i} className="p-3 rounded-md bg-secondary">
+                      <p className="text-xs font-medium text-foreground mb-1.5">Q{i + 1}: {q.question}</p>
+                      <div className="grid grid-cols-2 gap-2">
+                        <p className="text-[11px] text-muted-foreground"><span className="font-medium text-primary">Why:</span> {q.why}</p>
+                        <p className="text-[11px] text-muted-foreground"><span className="font-medium text-warning">Probe:</span> {q.probes}</p>
+                      </div>
                     </div>
-                  </div>
-                ))}
+                  ))
+                )}
               </CardContent>
             </Card>
           </>
