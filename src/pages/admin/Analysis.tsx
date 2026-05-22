@@ -1,6 +1,6 @@
-import { Upload, Brain, FileText, ArrowRight, CheckCircle, Loader2, X, AlertTriangle, Briefcase, TrendingUp, ShieldCheck, ChevronsUpDown, Check, Search } from "lucide-react";
+import { Upload, Brain, FileText, ArrowRight, CheckCircle, Loader2, X, AlertTriangle, Briefcase, TrendingUp, ShieldCheck, ChevronsUpDown, Check, Search, Coins, Clock } from "lucide-react";
 import { useState, useRef } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useLocation } from "react-router-dom";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -9,7 +9,7 @@ import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
-import { useQuery, useMutation } from "@tanstack/react-query";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { adminApi } from "@/api/admin";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 
@@ -29,17 +29,26 @@ const initialModalState = {
 };
 
 export default function AnalysisPage() {
+  const queryClient = useQueryClient();
   const [step, setStep] = useState(1);
   const [selectedJD, setSelectedJD] = useState<number | "">("");
   const [file, setFile] = useState<File | null>(null);
   const [resumeId, setResumeId] = useState<number | null>(null);
   const [showModal, setShowModal] = useState(false);
+  const [showSuccessModal, setShowSuccessModal] = useState(false);
   const [modalState, setModalState] = useState(initialModalState);
   const [searchJD, setSearchJD] = useState("");
   const [open, setOpen] = useState(false);
 
   const fileRef = useRef<HTMLInputElement>(null);
   const navigate = useNavigate();
+  const location = useLocation();
+
+  const handleSuccessModalClose = () => {
+    setShowSuccessModal(false);
+    const isUser = location.pathname.startsWith("/user");
+    navigate(isUser ? "/user/candidates" : "/admin/candidates");
+  };
 
   const querySearch = searchJD || undefined;
 
@@ -103,11 +112,13 @@ export default function AnalysisPage() {
 
       return adminApi.analyzeResume(analyzePayload);
     },
-    onSuccess: (res) => {
-      toast.success("Analysis complete!");
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["admin-analyses"] });
+      queryClient.invalidateQueries({ queryKey: ["comparison-candidates"] });
+      queryClient.invalidateQueries({ queryKey: ["admin-credit-balance"] });
+      queryClient.invalidateQueries({ queryKey: ["dashboard"] });
       setShowModal(false);
-      const reportId = res?.data?.id || res?.data?.analysis_id || res?.id || 1;
-      navigate(`/admin/report/${reportId}`);
+      setShowSuccessModal(true);
     },
     onError: (err: any) => {
       const msg = err.message || "Analysis failed";
@@ -547,6 +558,56 @@ export default function AnalysisPage() {
               </Button>
             </DialogFooter>
           </div>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={showSuccessModal} onOpenChange={handleSuccessModalClose}>
+        <DialogContent 
+          className="max-w-md p-6 bg-background/95 backdrop-blur-md border-border shadow-2xl rounded-2xl animate-in fade-in zoom-in-95 duration-200"
+          onInteractOutside={(e) => e.preventDefault()}
+        >
+          <DialogHeader className="flex flex-col items-center text-center space-y-4">
+            <div className="h-16 w-16 rounded-full bg-success/10 flex items-center justify-center border border-success/30 shadow-[0_0_20px_rgba(34,197,94,0.15)] animate-pulse">
+              <CheckCircle className="h-8 w-8 text-success" />
+            </div>
+            <DialogTitle className="text-xl font-bold text-foreground tracking-tight">
+              Analysis Initiated!
+            </DialogTitle>
+            <DialogDescription className="text-sm text-muted-foreground max-w-xs">
+              Your candidate analysis request has been successfully queued.
+            </DialogDescription>
+          </DialogHeader>
+
+          <div className="my-6 p-4 rounded-xl bg-secondary/30 border border-border/80 space-y-3.5">
+            <div className="flex items-center gap-3">
+              <div className="h-8 w-8 rounded-lg bg-primary/10 flex items-center justify-center text-primary border border-primary/20">
+                <Clock className="h-4 w-4" />
+              </div>
+              <div className="text-left">
+                <p className="text-xs font-semibold text-foreground">Processing Time</p>
+                <p className="text-[11px] text-muted-foreground">Takes about <span className="font-bold text-foreground">30 seconds</span> to analyze & compile.</p>
+              </div>
+            </div>
+
+            <div className="flex items-center gap-3">
+              <div className="h-8 w-8 rounded-lg bg-yellow-500/10 flex items-center justify-center text-yellow-600 dark:text-yellow-500 border border-yellow-500/20">
+                <Coins className="h-4 w-4" />
+              </div>
+              <div className="text-left">
+                <p className="text-xs font-semibold text-foreground">Credits Deducted</p>
+                <p className="text-[11px] text-muted-foreground"><span className="font-bold text-foreground">1 credit</span> has been used for this profile.</p>
+              </div>
+            </div>
+          </div>
+
+          <DialogFooter>
+            <Button
+              onClick={handleSuccessModalClose}
+              className="w-full font-semibold shadow-md bg-primary hover:bg-primary/95 text-primary-foreground py-2.5 rounded-xl transition-all"
+            >
+              Go to Candidates
+            </Button>
+          </DialogFooter>
         </DialogContent>
       </Dialog>
     </div>

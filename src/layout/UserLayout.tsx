@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Outlet, useNavigate, useLocation } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
 import {
@@ -24,10 +24,38 @@ export default function UserLayout() {
   const navigate = useNavigate();
   const location = useLocation();
 
+  const originalRole = user?.originalRole?.toUpperCase() || "";
+  const isViewer = originalRole === "VIEWER";
+  const isAnalyzer = originalRole === "ANALYZER";
+
+  useEffect(() => {
+    if (isViewer) {
+      if (
+        location.pathname.startsWith("/user/analysis") ||
+        location.pathname.startsWith("/user/compare") ||
+        location.pathname.startsWith("/user/team-management") ||
+        location.pathname.startsWith("/user/credits")
+      ) {
+        navigate("/user", { replace: true });
+      }
+    } else if (isAnalyzer) {
+      if (
+        location.pathname.startsWith("/user/team-management") ||
+        location.pathname.startsWith("/user/credits")
+      ) {
+        navigate("/user", { replace: true });
+      }
+    }
+  }, [user, location.pathname, navigate, isViewer, isAnalyzer]);
+
   const handleLogout = () => {
     logout();
     navigate("/");
   };
+
+  const allowedNavItems = isViewer
+    ? navItems.filter((item) => item.path !== "/user/analysis" && item.path !== "/user/compare")
+    : navItems;
 
   return (
     <div className="min-h-screen bg-background">
@@ -50,7 +78,7 @@ export default function UserLayout() {
         </div>
 
         <nav className="flex-1 p-3 space-y-0.5">
-          {navItems.map((item) => {
+          {allowedNavItems.map((item) => {
             const isActive = location.pathname === item.path;
             return (
               <button

@@ -14,11 +14,10 @@ const navItems = [
   { title: "Dashboard", path: "/admin", icon: LayoutDashboard },
   { title: "Job Descriptions", path: "/admin/jobs", icon: FileText },
   { title: "CV Analysis", path: "/admin/analysis", icon: Upload },
-
-  { title: "Credit Management", path: "/admin/credits", icon: CreditCard },
-  { title: "Compare", path: "/admin/compare", icon: GitCompare },
   { title: "Candidates", path: "/admin/candidates", icon: Users },
+  { title: "Compare", path: "/admin/compare", icon: GitCompare },
   { title: "Team Management", path: "/admin/team-management", icon: UserCog },
+  { title: "Credit Management", path: "/admin/credits", icon: CreditCard },
   { title: "Invitations", path: "/admin/invitations", icon: Mail },
   { title: "Settings", path: "/admin/settings", icon: Settings },
 ];

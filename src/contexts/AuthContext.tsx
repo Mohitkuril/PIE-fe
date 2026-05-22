@@ -22,6 +22,7 @@ export interface User {
   isBlocked?: boolean;
   creditBalance?: number;
   permissions?: UserPermissions;
+  originalRole?: string;
 }
 
 interface AuthContextType {
@@ -41,7 +42,14 @@ const mapRole = (apiRole: string): UserRole => {
   const normalized = apiRole.toLowerCase().trim();
   // Handle "Super Admin", "superadmin", "super_admin"
   if (normalized.includes("super")) return "super_admin";
-  if (normalized === "user" || normalized === "recruiter_user") return "user";
+  if (
+    normalized === "user" ||
+    normalized === "recruiter_user" ||
+    normalized === "viewer" ||
+    normalized === "analyzer"
+  ) {
+    return "user";
+  }
   return "admin";
 };
 
@@ -80,6 +88,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
               setUser({
                 ...userData,
                 role: mappedRole,
+                originalRole: userData.role,
               });
               console.log("Auth Init - User state set!");
             } else {
@@ -108,6 +117,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const formattedUser: User = {
       ...userData,
       role: mappedRole,
+      originalRole: userData.role,
     };
 
     setUser(formattedUser);

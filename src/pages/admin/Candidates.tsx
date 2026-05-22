@@ -132,6 +132,7 @@ export default function CandidatesPage() {
                 };
 
                 const successProbability = c.success_probability 
+                  ?? c.success_pct
                   ?? overviewObj.predictive_metrics?.success_probability 
                   ?? c.hiringDecision?.successProbability;
 

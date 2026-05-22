@@ -64,7 +64,7 @@ export default function SettingsPage() {
                 <span className="text-3xl font-bold text-primary-foreground tracking-wider">{initials}</span>
               </div>
               <Badge variant="outline" className="bg-background/50 backdrop-blur-sm px-3 py-1 text-xs uppercase tracking-widest font-semibold border-primary/20 text-primary">
-                {user?.role?.replace("_", " ") || "Administrator"}
+                {user?.originalRole || user?.role?.replace("_", " ") || "Administrator"}
               </Badge>
             </div>
 
@@ -152,7 +152,7 @@ export default function SettingsPage() {
                   <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider flex items-center gap-1.5">
                     <Shield className="h-3.5 w-3.5" /> Account Role
                   </span>
-                  <p className="text-sm font-medium text-foreground capitalize">{user?.role?.replace("_", " ") || "Admin"}</p>
+                  <p className="text-sm font-medium text-foreground capitalize">{(user?.originalRole || user?.role || "Admin").toLowerCase().replace("_", " ")}</p>
                 </div>
 
                 {user?.company_id && (

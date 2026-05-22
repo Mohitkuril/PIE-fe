@@ -47,7 +47,7 @@ export default function Login() {
       const rawRole = user?.role?.toLowerCase() || "";
       const targetPath = rawRole.includes("super") 
         ? "/super-admin" 
-        : rawRole === "user" 
+        : ["user", "recruiter_user", "viewer", "analyzer"].includes(rawRole)
           ? "/user" 
           : "/admin";
           

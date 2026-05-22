@@ -13,6 +13,7 @@ import { adminApi } from "@/api/admin";
 import { ConfirmModal } from "@/components/ui/confirm-modal";
 import { Badge } from "@/components/ui/badge";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { useAuth } from "@/contexts/AuthContext";
 
 const departments = ["Engineering", "Product", "Design", "Data", "Infrastructure", "Marketing", "Sales", "HR"];
 const experienceLevels = ["Intern", "Junior (0-2 yrs)", "Mid (2-5 yrs)", "Senior (5-8 yrs)", "Lead (8-12 yrs)", "Principal (12+ yrs)"];
@@ -21,6 +22,9 @@ const employmentTypes = ["Full-Time", "Part-Time", "Contract", "Freelance"];
 const emptyForm = { title: "", department: "", skills: "", experience: "", type: "Full-Time", description: "", location: "", responsibilities: "", qualifications: "" };
 
 export default function JobsPage() {
+  const { user } = useAuth();
+  const isViewer = user?.originalRole?.toUpperCase() === "VIEWER";
+  const isUser = user?.role === "user";
   const queryClient = useQueryClient();
   const [page, setPage] = useState(1);
   const [pageSize] = useState(20);
@@ -52,6 +56,8 @@ export default function JobsPage() {
     mutationFn: (data: any) => adminApi.createJD(data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["admin-jds"] });
+      queryClient.invalidateQueries({ queryKey: ["admin-jds-dropdown"] });
+      queryClient.invalidateQueries({ queryKey: ["comparison-jds"] });
       toast.success("Job Description created successfully");
       setShowAdd(false);
       setNewJob(emptyForm);
@@ -64,6 +70,8 @@ export default function JobsPage() {
     mutationFn: ({ id, data }: { id: number; data: any }) => adminApi.updateJD(id, data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["admin-jds"] });
+      queryClient.invalidateQueries({ queryKey: ["admin-jds-dropdown"] });
+      queryClient.invalidateQueries({ queryKey: ["comparison-jds"] });
       toast.success("Job Description updated successfully");
       setShowAdd(false);
       setEditingId(null);
@@ -77,6 +85,8 @@ export default function JobsPage() {
     mutationFn: (id: number) => adminApi.deleteJD(id),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["admin-jds"] });
+      queryClient.invalidateQueries({ queryKey: ["admin-jds-dropdown"] });
+      queryClient.invalidateQueries({ queryKey: ["comparison-jds"] });
       toast.success("Job Description deleted successfully");
       setDeleteModalOpen(false);
       setJobToDelete(null);
@@ -185,9 +195,11 @@ export default function JobsPage() {
           <h1 className="text-3xl font-bold text-foreground tracking-tight">Job Descriptions</h1>
           <p className="text-sm text-muted-foreground mt-1">Create and manage your organization's open roles.</p>
         </div>
-        <Button onClick={() => { setEditingId(null); setNewJob(emptyForm); setParsedFileName(null); setShowAdd(true); }} className="gap-2 shadow-sm">
-          <Plus className="h-4 w-4" /> Add New JD
-        </Button>
+        {!isViewer && (
+          <Button onClick={() => { setEditingId(null); setNewJob(emptyForm); setParsedFileName(null); setShowAdd(true); }} className="gap-2 shadow-sm">
+            <Plus className="h-4 w-4" /> Add New JD
+          </Button>
+        )}
       </div>
 
       <div className="mb-6 bg-card p-1 rounded-lg border border-border/60 shadow-sm flex flex-col sm:flex-row items-center gap-2">
@@ -253,9 +265,11 @@ export default function JobsPage() {
             </div>
             <h3 className="text-lg font-semibold text-foreground">No roles found</h3>
             <p className="text-sm text-muted-foreground max-w-sm mx-auto mt-1">Get started by creating a new job description to begin analyzing candidates.</p>
-            <Button onClick={() => setShowAdd(true)} variant="outline" className="mt-4 gap-2">
-              <Plus className="h-4 w-4" /> Create First JD
-            </Button>
+            {!isViewer && (
+              <Button onClick={() => setShowAdd(true)} variant="outline" className="mt-4 gap-2">
+                <Plus className="h-4 w-4" /> Create First JD
+              </Button>
+            )}
           </div>
         ) : filtered.map((j: any) => (
           <div key={j.id || j.jd_id} className="group relative flex flex-col rounded-xl bg-card border border-border shadow-sm hover:shadow-md hover:border-primary/30 transition-all duration-200 overflow-hidden">
@@ -266,26 +280,28 @@ export default function JobsPage() {
                 <Badge variant={j.status === "OPEN" || j.status === "Active" ? "success" : "secondary"} className="uppercase tracking-wider text-[10px]">
                   {j.status || "OPEN"}
                 </Badge>
-                <DropdownMenu>
-                  <DropdownMenuTrigger asChild>
-                    <Button variant="ghost" size="icon" className="h-8 w-8 -mr-2 text-muted-foreground hover:text-foreground">
-                      <MoreVertical className="h-4 w-4" />
-                    </Button>
-                  </DropdownMenuTrigger>
-                  <DropdownMenuContent align="end" className="w-40">
-                    <DropdownMenuItem onClick={() => handleEdit(j)} className="cursor-pointer">
-                      <Edit2 className="h-4 w-4 mr-2" /> Edit Details
-                    </DropdownMenuItem>
-                    <DropdownMenuItem onClick={() => toggleStatus(j)} className="cursor-pointer">
-                      <Briefcase className="h-4 w-4 mr-2" /> 
-                      {j.status === "OPEN" ? "Mark Closed" : "Mark Open"}
-                    </DropdownMenuItem>
-                    <Separator className="my-1" />
-                    <DropdownMenuItem onClick={() => confirmDelete(j)} className="cursor-pointer text-destructive focus:text-destructive">
-                      <Trash2 className="h-4 w-4 mr-2" /> Delete Role
-                    </DropdownMenuItem>
-                  </DropdownMenuContent>
-                </DropdownMenu>
+                {!isViewer && (
+                  <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                      <Button variant="ghost" size="icon" className="h-8 w-8 -mr-2 text-muted-foreground hover:text-foreground">
+                        <MoreVertical className="h-4 w-4" />
+                      </Button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="end" className="w-40">
+                      <DropdownMenuItem onClick={() => handleEdit(j)} className="cursor-pointer">
+                        <Edit2 className="h-4 w-4 mr-2" /> Edit Details
+                      </DropdownMenuItem>
+                      <DropdownMenuItem onClick={() => toggleStatus(j)} className="cursor-pointer">
+                        <Briefcase className="h-4 w-4 mr-2" /> 
+                        {j.status === "OPEN" ? "Mark Closed" : "Mark Open"}
+                      </DropdownMenuItem>
+                      <Separator className="my-1" />
+                      <DropdownMenuItem onClick={() => confirmDelete(j)} className="cursor-pointer text-destructive focus:text-destructive">
+                        <Trash2 className="h-4 w-4 mr-2" /> Delete Role
+                      </DropdownMenuItem>
+                    </DropdownMenuContent>
+                  </DropdownMenu>
+                )}
               </div>
 
               <h3 className="text-lg font-bold text-foreground leading-tight mb-1 group-hover:text-primary transition-colors line-clamp-2">

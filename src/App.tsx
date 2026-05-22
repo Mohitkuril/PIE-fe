@@ -54,6 +54,8 @@ const queryClient = new QueryClient({
         return failureCount < 1; // Retry once for other types of errors
       },
       refetchOnWindowFocus: false,
+      staleTime: 5 * 60 * 1000, // Keep data fresh for 5 minutes
+      gcTime: 10 * 60 * 1000, // Garbage collect unused data after 10 minutes
     },
   },
 });
@@ -86,7 +88,7 @@ const App = () => (
 
             {/* Admin routes */}
             <Route path="/admin" element={
-              <ProtectedRoute allowedRoles={["admin", "user"]}><AdminLayout /></ProtectedRoute>
+              <ProtectedRoute requiredRole="admin"><AdminLayout /></ProtectedRoute>
             }>
               <Route index element={<AdminDashboard />} />
               <Route path="jobs" element={<JobsPage />} />

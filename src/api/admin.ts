@@ -200,7 +200,7 @@ export const adminApi = {
   },
   activateUser: async (id: number) => {
     const response = await fetchWithAuth(`${BASE_URL}/company-users/users/${id}/activate`, {
-      method: "POST",
+      method: "PATCH",
     });
     const json = await response.json().catch(() => null);
     if (!response.ok || (json && json.success === false)) {
@@ -210,11 +210,30 @@ export const adminApi = {
   },
   deactivateUser: async (id: number) => {
     const response = await fetchWithAuth(`${BASE_URL}/company-users/users/${id}/deactivate`, {
-      method: "POST",
+      method: "PATCH",
     });
     const json = await response.json().catch(() => null);
     if (!response.ok || (json && json.success === false)) {
       throw new Error(json?.message || json?.detail || `Failed to deactivate user (${response.status})`);
+    }
+    return json;
+  },
+  createUser: async (data: {
+    name: string;
+    email: string;
+    role: string;
+    allocated_credits: number;
+    phone_number?: string;
+    password?: string;
+  }) => {
+    const response = await fetchWithAuth(`${BASE_URL}/company-users/users`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(data),
+    });
+    const json = await response.json().catch(() => null);
+    if (!response.ok || (json && json.success === false)) {
+      throw new Error(json?.message || json?.detail || `Failed to create user (${response.status})`);
     }
     return json;
   },

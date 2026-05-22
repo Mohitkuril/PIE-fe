@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Users, UserCheck, UserX, Wallet, MoreVertical, Loader2 } from "lucide-react";
+import { Users, UserCheck, UserX, Wallet, MoreVertical, Loader2, Eye, EyeOff } from "lucide-react";
 import { ResponsiveContainer, AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip } from "recharts";
 import { Switch } from "@/components/ui/switch";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
@@ -25,6 +25,17 @@ export default function TeamManagementPage() {
     allocated_credits: 0
   });
 
+  const [showCreateModal, setShowCreateModal] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
+  const [createForm, setCreateForm] = useState({
+    name: "",
+    email: "",
+    password: "",
+    role: "VIEWER",
+    allocated_credits: 0,
+    phone_number: ""
+  });
+
   const { data: usersData, isLoading: isLoadingUsers } = useQuery({
     queryKey: ["admin-users", 1, 100],
     queryFn: () => adminApi.getUsers(1, 100),
@@ -41,6 +52,44 @@ export default function TeamManagementPage() {
     },
     onError: (err: any) => toast.error(err.message || "Failed to update user"),
   });
+
+  const createMutation = useMutation({
+    mutationFn: (payload: any) => adminApi.createUser(payload),
+    onSuccess: () => {
+      toast.success("User created successfully!");
+      queryClient.invalidateQueries({ queryKey: ["admin-users"] });
+      setShowCreateModal(false);
+      setShowPassword(false);
+      setCreateForm({
+        name: "",
+        email: "",
+        password: "",
+        role: "VIEWER",
+        allocated_credits: 0,
+        phone_number: ""
+      });
+    },
+    onError: (err: any) => toast.error(err.message || "Failed to create user"),
+  });
+
+  const handleCreateUser = () => {
+    if (!createForm.name.trim()) {
+      toast.error("Please enter a name");
+      return;
+    }
+    if (!createForm.email.trim()) {
+      toast.error("Please enter an email");
+      return;
+    }
+    if (!createForm.password.trim()) {
+      toast.error("Please enter a password");
+      return;
+    }
+    createMutation.mutate({
+      ...createForm,
+      allocated_credits: Number(createForm.allocated_credits)
+    });
+  };
 
   const activateMutation = useMutation({
     mutationFn: (id: number) => adminApi.activateUser(id),
@@ -106,13 +155,23 @@ export default function TeamManagementPage() {
   const blockedUsers = teamUsers.length - activeUsers;
   const totalAssignedCredits = teamUsers.reduce((sum: number, member: any) => sum + (Number(member.allocated_credits) || Number(member.credits) || 0), 0);
 
-  const isPendingMutations = updateMutation.isPending || activateMutation.isPending || deactivateMutation.isPending;
+  const isPendingMutations = updateMutation.isPending || activateMutation.isPending || deactivateMutation.isPending || createMutation.isPending;
 
   return (
     <div className="p-6 lg:p-8 animate-fade-in">
-      <div className="mb-6">
-        <h1 className="text-2xl font-bold text-foreground">Team Management</h1>
-        <p className="text-sm text-muted-foreground mt-0.5">Manage user access, permissions, and team health</p>
+      <div className="mb-6 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+        <div>
+          <h1 className="text-2xl font-bold text-foreground">Team Management</h1>
+          <p className="text-sm text-muted-foreground mt-0.5">Manage user access, permissions, and team health</p>
+        </div>
+        {canManageTeam && (
+          <Button 
+            onClick={() => setShowCreateModal(true)} 
+            className="font-semibold shadow-md bg-primary hover:bg-primary/95 text-primary-foreground"
+          >
+            Create User
+          </Button>
+        )}
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 mb-4 w-full">
@@ -308,6 +367,108 @@ export default function TeamManagementPage() {
             <Button onClick={handleUpdateUser} disabled={updateMutation.isPending}>
               {updateMutation.isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
               Save Changes
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={showCreateModal} onOpenChange={(open) => {
+        if (!open) {
+          setShowCreateModal(false);
+          setShowPassword(false);
+        }
+      }}>
+        <DialogContent className="sm:max-w-[425px]">
+          <DialogHeader>
+            <DialogTitle>Create User</DialogTitle>
+          </DialogHeader>
+          
+          <div className="space-y-4 py-4">
+            <div className="space-y-2">
+              <label className="text-sm font-medium">Full Name</label>
+              <Input 
+                value={createForm.name} 
+                onChange={e => setCreateForm(p => ({ ...p, name: e.target.value }))}
+                placeholder="John Doe"
+              />
+            </div>
+            
+            <div className="space-y-2">
+              <label className="text-sm font-medium">Email Address</label>
+              <Input 
+                value={createForm.email} 
+                onChange={e => setCreateForm(p => ({ ...p, email: e.target.value }))}
+                placeholder="user@example.com"
+                type="email"
+              />
+            </div>
+
+            <div className="space-y-2">
+              <label className="text-sm font-medium">Password</label>
+              <div className="relative">
+                <Input 
+                  value={createForm.password} 
+                  onChange={e => setCreateForm(p => ({ ...p, password: e.target.value }))}
+                  placeholder="••••••••"
+                  type={showPassword ? "text" : "password"}
+                  className="pr-10"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword(!showPassword)}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground focus:outline-none"
+                >
+                  {showPassword ? (
+                    <EyeOff className="h-4 w-4" />
+                  ) : (
+                    <Eye className="h-4 w-4" />
+                  )}
+                </button>
+              </div>
+            </div>
+
+            <div className="space-y-2">
+              <label className="text-sm font-medium">Phone Number</label>
+              <Input 
+                value={createForm.phone_number} 
+                onChange={e => setCreateForm(p => ({ ...p, phone_number: e.target.value }))}
+                placeholder="+1234567890"
+              />
+            </div>
+
+            <div className="space-y-2">
+              <label className="text-sm font-medium">Role</label>
+              <Select value={createForm.role} onValueChange={v => setCreateForm(p => ({ ...p, role: v }))}>
+                <SelectTrigger>
+                  <SelectValue placeholder="Select role" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="VIEWER">Viewer</SelectItem>
+                  <SelectItem value="ANALYZER">Analyzer</SelectItem>
+                  <SelectItem value="ADMIN">Admin</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+
+            <div className="space-y-2">
+              <label className="text-sm font-medium">Allocated Credits</label>
+              <Input 
+                type="number" 
+                min={0}
+                value={createForm.allocated_credits} 
+                onChange={e => setCreateForm(p => ({ ...p, allocated_credits: Number(e.target.value) }))}
+              />
+            </div>
+          </div>
+
+          <DialogFooter>
+            <Button variant="outline" onClick={() => {
+              setShowCreateModal(false);
+              setShowPassword(false);
+            }}>Cancel</Button>
+            <Button onClick={handleCreateUser} disabled={createMutation.isPending}>
+              {createMutation.isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+              Create User
             </Button>
           </DialogFooter>
         </DialogContent>

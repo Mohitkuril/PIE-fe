@@ -4,10 +4,11 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Mail, Send, UserCircle, Loader2 } from "lucide-react";
-import { useMutation } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { adminApi } from "@/api/admin";
 
 export default function InvitationsPage() {
+  const queryClient = useQueryClient();
   const [formData, setFormData] = useState({
     email: "",
     role: "VIEWER"
@@ -16,6 +17,7 @@ export default function InvitationsPage() {
   const inviteMutation = useMutation({
     mutationFn: (data: { email: string; role: string }) => adminApi.inviteUser(data),
     onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["admin-users"] });
       toast.success("Invitation sent successfully!");
       toast.info("An email has been dispatched to the user.");
       setFormData({ email: "", role: "VIEWER" });
