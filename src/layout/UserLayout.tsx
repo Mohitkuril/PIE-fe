@@ -1,6 +1,8 @@
 import { useState, useEffect } from "react";
 import { Outlet, useNavigate, useLocation } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
+import { useQuery } from "@tanstack/react-query";
+import { adminApi } from "@/api/admin";
 import {
   LayoutDashboard, FileText, Upload, BarChart3, Settings, LogOut,
   Brain, Users, GitCompare, UserCog, CreditCard
@@ -24,6 +26,14 @@ export default function UserLayout() {
   const navigate = useNavigate();
   const location = useLocation();
 
+  const { data: balanceData, isLoading: isLoadingBalance } = useQuery({
+    queryKey: ["admin-credit-balance"],
+    queryFn: adminApi.getCreditBalance,
+  });
+
+  const extractedBalance = balanceData?.data?.current_balance ?? balanceData?.data?.balance ?? (typeof balanceData?.data === 'number' || typeof balanceData?.data === 'string' ? balanceData.data : undefined) ?? balanceData?.balance;
+  const liveBalance = extractedBalance !== undefined ? extractedBalance : (user?.creditBalance ?? 0);
+
   const originalRole = user?.originalRole?.toUpperCase() || "";
   const isViewer = originalRole === "VIEWER";
   const isAnalyzer = originalRole === "ANALYZER";
@@ -31,7 +41,6 @@ export default function UserLayout() {
   useEffect(() => {
     if (isViewer) {
       if (
-        location.pathname.startsWith("/user/analysis") ||
         location.pathname.startsWith("/user/compare") ||
         location.pathname.startsWith("/user/team-management") ||
         location.pathname.startsWith("/user/credits")
@@ -54,7 +63,7 @@ export default function UserLayout() {
   };
 
   const allowedNavItems = isViewer
-    ? navItems.filter((item) => item.path !== "/user/analysis" && item.path !== "/user/compare")
+    ? navItems.filter((item) => item.path !== "/user/compare")
     : navItems;
 
   return (
@@ -101,7 +110,9 @@ export default function UserLayout() {
           <div className="rounded-xl border border-border bg-card p-3 shadow-sm flex flex-col gap-0.5">
             <p className="text-[10px] font-medium uppercase tracking-wider text-muted-foreground">Credit Balance</p>
             <div className="flex items-baseline gap-1">
-              <p className="text-lg font-bold text-foreground">{user?.creditBalance ?? 0}</p>
+              <p className="text-lg font-bold text-foreground">
+                {isLoadingBalance ? "..." : liveBalance}
+              </p>
               <span className="text-sm font-medium text-muted-foreground">credits</span>
             </div>
           </div>

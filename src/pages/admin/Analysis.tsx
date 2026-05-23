@@ -12,6 +12,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, Di
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { adminApi } from "@/api/admin";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { useAuth } from "@/contexts/AuthContext";
 
 const initialModalState = {
   truthfulness_bullets: "",
@@ -43,6 +44,121 @@ export default function AnalysisPage() {
   const fileRef = useRef<HTMLInputElement>(null);
   const navigate = useNavigate();
   const location = useLocation();
+
+  const { user } = useAuth();
+  const isViewer = user?.originalRole?.toUpperCase() === "VIEWER";
+  
+  const [requestedRole, setRequestedRole] = useState("ANALYZER");
+  const [upgradeReason, setUpgradeReason] = useState("");
+  const [requestSuccess, setRequestSuccess] = useState(false);
+
+  const upgradeMutation = useMutation({
+    mutationFn: (payload: { requested_role: string; reason: string }) => adminApi.requestRoleUpgrade(payload),
+    onSuccess: () => {
+      toast.success("Role upgrade request submitted successfully!");
+      setRequestSuccess(true);
+    },
+    onError: (err: any) => {
+      toast.error(err.message || "Failed to submit upgrade request");
+    }
+  });
+
+  const handleRequestUpgradeSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!upgradeReason.trim()) {
+      toast.error("Please provide a reason for the upgrade request");
+      return;
+    }
+    upgradeMutation.mutate({
+      requested_role: requestedRole,
+      reason: upgradeReason
+    });
+  };
+
+  if (isViewer) {
+    return (
+      <div className="p-4 lg:p-6 animate-fade-in max-w-xl mx-auto flex flex-col justify-center min-h-[80vh]">
+        <Card className="border-border shadow-lg relative overflow-hidden backdrop-blur-sm bg-card/60">
+          <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-warning via-primary to-info" />
+          <CardHeader className="text-center pt-8">
+            <div className="h-14 w-14 rounded-full bg-warning/10 border border-warning/20 flex items-center justify-center mx-auto mb-4 animate-pulse">
+              <AlertTriangle className="h-6 w-6 text-warning" />
+            </div>
+            <CardTitle className="text-2xl font-bold tracking-tight text-foreground">Access Restricted</CardTitle>
+            <p className="text-sm text-muted-foreground mt-2 px-4">
+              You currently have <strong>Viewer</strong> privileges. CV Analysis and running intelligence reports are restricted for your role.
+            </p>
+          </CardHeader>
+          
+          <CardContent className="px-6 pb-8 pt-4">
+            {requestSuccess ? (
+              <div className="rounded-xl bg-success/15 border border-success/30 p-5 text-center animate-scale-in">
+                <CheckCircle className="h-10 w-10 text-success mx-auto mb-3" />
+                <h4 className="text-base font-semibold text-foreground">Upgrade Request Submitted</h4>
+                <p className="text-xs text-muted-foreground mt-1 px-2">
+                  Your request to upgrade to <strong>{requestedRole === "ANALYZER" ? "Analyzer" : requestedRole === "ADMIN" ? "Admin" : "Viewer"}</strong> has been sent to the administrator. They will review and upgrade your account shortly.
+                </p>
+                <Button 
+                  onClick={() => setRequestSuccess(false)} 
+                  variant="outline" 
+                  size="sm" 
+                  className="mt-4"
+                >
+                  Submit Another Request
+                </Button>
+              </div>
+            ) : (
+              <form onSubmit={handleRequestUpgradeSubmit} className="space-y-4">
+                <div className="space-y-1.5">
+                  <Label htmlFor="requested-role" className="text-xs font-semibold text-foreground">
+                    Requested Role
+                  </Label>
+                  <Select value={requestedRole} onValueChange={setRequestedRole}>
+                    <SelectTrigger id="requested-role" className="w-full bg-background border-border">
+                      <SelectValue placeholder="Select role to request..." />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="VIEWER">Viewer</SelectItem>
+                      <SelectItem value="ANALYZER">Analyzer</SelectItem>
+                      <SelectItem value="ADMIN">Admin</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+                
+                <div className="space-y-1.5">
+                  <Label htmlFor="upgrade-reason" className="text-xs font-semibold text-foreground">
+                    Reason for Request
+                  </Label>
+                  <Textarea 
+                    id="upgrade-reason"
+                    placeholder="Describe why you need access to run CV analysis and view full reports..." 
+                    className="h-28 text-sm resize-none bg-background border-border focus-visible:ring-primary/50"
+                    value={upgradeReason}
+                    onChange={e => setUpgradeReason(e.target.value)}
+                  />
+                </div>
+                
+                <Button 
+                  type="submit" 
+                  disabled={upgradeMutation.isPending} 
+                  className="w-full font-semibold shadow-md bg-primary hover:bg-primary/95 text-primary-foreground mt-2 py-2.5 rounded-xl transition-all"
+                >
+                  {upgradeMutation.isPending ? (
+                    <>
+                      <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                      Submitting Request...
+                    </>
+                  ) : (
+                    "Request Access Upgrade"
+                  )}
+                </Button>
+              </form>
+            )}
+          </CardContent>
+        </Card>
+      </div>
+    );
+  }
 
   const handleSuccessModalClose = () => {
     setShowSuccessModal(false);

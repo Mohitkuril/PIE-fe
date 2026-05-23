@@ -263,4 +263,16 @@ export const adminApi = {
     }
     return json;
   },
+  requestRoleUpgrade: async (data: { requested_role: string; reason: string }) => {
+    const response = await fetchWithAuth(`${BASE_URL}/company-users/users/request-role-upgrade`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(data),
+    });
+    const json = await response.json().catch(() => null);
+    if (!response.ok || (json && json.success === false)) {
+      throw new Error(json?.message || json?.detail || `Failed to request role upgrade (${response.status})`);
+    }
+    return json;
+  },
 };
