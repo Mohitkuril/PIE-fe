@@ -24,11 +24,12 @@ export default function Index() {
           <span className="text-lg font-bold text-foreground tracking-tight">PIE</span>
         </div>
         <div className="flex items-center gap-3">
-          <Button variant="ghost" size="sm" onClick={() => navigate("/login")}>
-            Login
+          <Button variant="outline" size="sm" onClick={() => navigate("/login")} className="w-32 justify-center">
+            Sign In
           </Button>
-          <Button variant="outline" size="sm" onClick={() => navigate("/login")}>
-            Role Access
+          <Button size="sm" onClick={() => navigate("/register")} className="w-32 justify-center gap-1.5">
+            Get Started
+            <ArrowRight className="h-3.5 w-3.5" />
           </Button>
         </div>
       </header>
@@ -50,18 +51,6 @@ export default function Index() {
             A scientific hiring brain for recruiters. Go beyond scoring —
             get deep intelligence, decision support, and predictive insights.
           </p>
-
-          <div className="flex flex-col sm:flex-row gap-3 justify-center mb-16">
-            <Button size="lg" onClick={() => navigate("/login")} className="gap-2">
-              <Brain className="h-4 w-4" />
-              Get Started
-              <ArrowRight className="h-4 w-4" />
-            </Button>
-            <Button variant="outline" size="lg" onClick={() => navigate("/login")} className="gap-2">
-              <Shield className="h-4 w-4" />
-              Platform Admin
-            </Button>
-          </div>
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 max-w-4xl w-full animate-slide-up mb-12">
