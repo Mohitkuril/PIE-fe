@@ -28,6 +28,20 @@ export const api = {
       }
       return json;
     },
+    registerFromInvite: async (data: { invite_token: string; name: string; password: string; phone_number: string }) => {
+      const response = await fetch(`${BASE_URL}/company-users/users/register`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify(data),
+      });
+      const json = await response.json().catch(() => null);
+      if (!response.ok || (json && json.success === false)) {
+        throw new Error(json?.message || json?.detail || "Registration from invitation failed");
+      }
+      return json;
+    },
     login: async (data: any) => {
       const response = await fetch(`${BASE_URL}/auth/login`, {
         method: "POST",

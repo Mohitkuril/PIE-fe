@@ -71,10 +71,13 @@ export default function AdminsPage() {
 
   const updateMutation = useMutation({
     mutationFn: ({ id, data }: { id: number; data: any }) => superAdminApi.updateCompany(id, data),
-    onSuccess: () => {
+    onSuccess: (_, variables) => {
       queryClient.invalidateQueries({ queryKey: ["super-admin-admins"] });
       toast.success("Admin updated successfully");
       setShowEdit(false);
+      if (selectedAdmin && selectedAdmin.id === variables.id) {
+        setSelectedAdmin((prev: any) => ({ ...prev, ...variables.data }));
+      }
     },
     onError: (err: any) => toast.error(err.message || "Failed to update admin"),
   });
@@ -216,8 +219,8 @@ export default function AdminsPage() {
                   <td className="px-4 py-3 text-sm text-muted-foreground">{a.industry || "N/A"}</td>
                   <td className="px-4 py-3 text-sm text-foreground font-medium">{a.remaining_credits ?? 0}</td>
                   <td className="px-4 py-3">
-                    <Badge variant={(a.status || "").toLowerCase() === "active" ? "success" : (a.status || "").toLowerCase() === "trial" ? "warning" : "destructive"}>
-                      {a.status || "Unknown"}
+                    <Badge variant={a.is_active ? "success" : "destructive"}>
+                      {a.is_active ? "Active" : "Inactive"}
                     </Badge>
                   </td>
                   <td className="px-4 py-3 text-left">
@@ -395,8 +398,8 @@ export default function AdminsPage() {
                       <h2 className="text-2xl font-bold text-foreground">
                         {selectedAdmin.name}
                       </h2>
-                      <Badge variant={selectedAdmin.status === "Active" ? "success" : selectedAdmin.status === "Trial" ? "warning" : "destructive"}>
-                        {selectedAdmin.status}
+                      <Badge variant={selectedAdmin.is_active ? "success" : "destructive"}>
+                        {selectedAdmin.is_active ? "Active" : "Inactive"}
                       </Badge>
                       <div className="bg-background border border-border px-2.5 py-1 rounded-md flex items-center gap-1.5 shadow-sm">
                          <span className="text-[10px] text-muted-foreground uppercase tracking-wider font-semibold">Plan:</span>

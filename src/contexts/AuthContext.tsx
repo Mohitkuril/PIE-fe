@@ -23,6 +23,26 @@ export interface User {
   creditBalance?: number;
   permissions?: UserPermissions;
   originalRole?: string;
+  phone_number?: string;
+  company_name?: string;
+  admin_name?: string;
+  industry?: string;
+  company_size?: string;
+  city?: string;
+  country?: string;
+  website?: string;
+  remaining_credits?: number;
+  company_details?: {
+    id: string | number;
+    name: string;
+    admin_name?: string;
+    industry?: string;
+    company_size?: string;
+    city?: string;
+    country?: string;
+    website?: string;
+    remaining_credits?: number;
+  };
 }
 
 interface AuthContextType {

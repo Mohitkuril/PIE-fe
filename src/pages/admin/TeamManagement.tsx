@@ -36,18 +36,20 @@ export default function TeamManagementPage() {
     phone_number: ""
   });
 
-  const { data: usersData, isLoading: isLoadingUsers } = useQuery({
-    queryKey: ["admin-users", 1, 100],
-    queryFn: () => adminApi.getUsers(1, 100),
+  const { data: dashboardData, isLoading: isLoadingDashboard } = useQuery({
+    queryKey: ["team-dashboard"],
+    queryFn: () => adminApi.getTeamDashboard(),
   });
 
-  const teamUsers = usersData?.data?.items || usersData?.data || usersData || [];
+  const dashboard = dashboardData?.data || {};
+  const summary = dashboard.summary || {};
+  const teamUsers = dashboard.users || [];
 
   const updateMutation = useMutation({
     mutationFn: (data: { id: number; payload: any }) => adminApi.updateUser(data.id, data.payload),
     onSuccess: () => {
       toast.success("User updated successfully");
-      queryClient.invalidateQueries({ queryKey: ["admin-users"] });
+      queryClient.invalidateQueries({ queryKey: ["team-dashboard"] });
       setManageUserId(null);
     },
     onError: (err: any) => toast.error(err.message || "Failed to update user"),
@@ -57,7 +59,7 @@ export default function TeamManagementPage() {
     mutationFn: (payload: any) => adminApi.createUser(payload),
     onSuccess: () => {
       toast.success("User created successfully!");
-      queryClient.invalidateQueries({ queryKey: ["admin-users"] });
+      queryClient.invalidateQueries({ queryKey: ["team-dashboard"] });
       setShowCreateModal(false);
       setShowPassword(false);
       setCreateForm({
@@ -95,7 +97,7 @@ export default function TeamManagementPage() {
     mutationFn: (id: number) => adminApi.activateUser(id),
     onSuccess: () => {
       toast.success("User activated");
-      queryClient.invalidateQueries({ queryKey: ["admin-users"] });
+      queryClient.invalidateQueries({ queryKey: ["team-dashboard"] });
     },
     onError: (err: any) => toast.error(err.message || "Failed to activate user"),
   });
@@ -104,7 +106,7 @@ export default function TeamManagementPage() {
     mutationFn: (id: number) => adminApi.deactivateUser(id),
     onSuccess: () => {
       toast.success("User deactivated");
-      queryClient.invalidateQueries({ queryKey: ["admin-users"] });
+      queryClient.invalidateQueries({ queryKey: ["team-dashboard"] });
     },
     onError: (err: any) => toast.error(err.message || "Failed to deactivate user"),
   });
@@ -145,17 +147,23 @@ export default function TeamManagementPage() {
   const maxUsers = 50; // Increased limit or handled dynamically
   const remainingSlots = maxUsers - teamUsers.length;
 
-  const teamPerformance = [
-    { label: "User A", value: 74, nodeColor: "#2563eb" },
-    { label: "User B", value: 79, nodeColor: "#16a34a" },
-    { label: "User C", value: 69, nodeColor: "#d97706" },
-  ];
+  const creditUsageList = dashboard.credit_usage || [];
+  const chartData = creditUsageList.map((item: any, idx: number) => {
+    const colors = ["#2563eb", "#16a34a", "#d97706", "#db2777", "#7c3aed"];
+    return {
+      label: item.name || `User ${item.user_id}`,
+      value: Number(item.credits_used) || 0,
+      nodeColor: colors[idx % colors.length]
+    };
+  });
 
-  const activeUsers = teamUsers.filter((member: any) => member.is_active ?? member.status?.toLowerCase() !== "inactive").length;
-  const blockedUsers = teamUsers.length - activeUsers;
-  const totalAssignedCredits = teamUsers.reduce((sum: number, member: any) => sum + (Number(member.allocated_credits) || Number(member.credits) || 0), 0);
+  const totalUsersCount = summary.total_users ?? teamUsers.length;
+  const activeUsers = summary.active_users ?? teamUsers.filter((member: any) => member.is_active ?? member.status?.toLowerCase() !== "inactive").length;
+  const blockedUsers = summary.inactive_users ?? (totalUsersCount - activeUsers);
+  const totalAssignedCredits = summary.total_assigned_credits ?? teamUsers.reduce((sum: number, member: any) => sum + (Number(member.allocated_credits) || Number(member.credits) || 0), 0);
 
   const isPendingMutations = updateMutation.isPending || activateMutation.isPending || deactivateMutation.isPending || createMutation.isPending;
+  const isLoading = isLoadingDashboard;
 
   return (
     <div className="p-6 lg:p-8 animate-fade-in">
@@ -179,44 +187,52 @@ export default function TeamManagementPage() {
           <div className="flex items-center justify-between">
             <Users className="h-4 w-4 text-primary" />
           </div>
-          <p className="text-xl font-semibold text-foreground mt-2">{teamUsers.length}</p>
+          <p className="text-xl font-semibold text-foreground mt-2">
+            {isLoading ? "..." : totalUsersCount}
+          </p>
           <p className="text-xs text-muted-foreground">Team users</p>
         </div>
         <div className="rounded-lg border border-border bg-card p-4">
           <div className="flex items-center justify-between">
             <UserCheck className="h-4 w-4 text-success" />
           </div>
-          <p className="text-xl font-semibold text-foreground mt-2">{activeUsers}</p>
+          <p className="text-xl font-semibold text-foreground mt-2">
+            {isLoading ? "..." : activeUsers}
+          </p>
           <p className="text-xs text-muted-foreground">Active users</p>
         </div>
         <div className="rounded-lg border border-border bg-card p-4">
           <div className="flex items-center justify-between">
             <UserX className="h-4 w-4 text-destructive" />
           </div>
-          <p className="text-xl font-semibold text-foreground mt-2">{blockedUsers}</p>
+          <p className="text-xl font-semibold text-foreground mt-2">
+            {isLoading ? "..." : blockedUsers}
+          </p>
           <p className="text-xs text-muted-foreground">Blocked / Inactive</p>
         </div>
         <div className="rounded-lg border border-border bg-card p-4">
           <div className="flex items-center justify-between">
             <Wallet className="h-4 w-4 text-primary" />
           </div>
-          <p className="text-xl font-semibold text-foreground mt-2">{totalAssignedCredits}</p>
+          <p className="text-xl font-semibold text-foreground mt-2">
+            {isLoading ? "..." : totalAssignedCredits}
+          </p>
           <p className="text-xs text-muted-foreground">Assigned credits</p>
         </div>
       </div>
 
       <div className="space-y-4 w-full">
         <div className="p-5 rounded-lg bg-card border border-border hidden md:block">
-          <h3 className="font-semibold text-foreground text-sm mb-3">Team Performance Overview</h3>
+          <h3 className="font-semibold text-foreground text-sm mb-3">Team Credit Usage Overview</h3>
           <div className="h-72 w-full">
             <ResponsiveContainer width="100%" height="100%">
-              <AreaChart data={teamPerformance} margin={{ top: 8, right: 12, left: 0, bottom: 8 }}>
+              <AreaChart data={chartData} margin={{ top: 8, right: 12, left: 0, bottom: 8 }}>
                 <CartesianGrid strokeDasharray="3 3" vertical={false} />
                 <XAxis dataKey="label" tickLine={false} axisLine={false} />
-                <YAxis domain={[0, 100]} tickLine={false} axisLine={false} />
+                <YAxis tickLine={false} axisLine={false} />
                 <Tooltip
                   cursor={{ stroke: "hsl(var(--primary))", strokeDasharray: "4 4" }}
-                  formatter={(value: number) => [`${value}%`, "Performance"]}
+                  formatter={(value: number) => [value, "Credits Used"]}
                 />
                 <Area
                   type="monotone"
@@ -239,7 +255,7 @@ export default function TeamManagementPage() {
         <div className="p-5 rounded-lg bg-card border border-border">
           <h3 className="font-semibold text-foreground text-sm mb-4">User Access Management</h3>
           
-          {isLoadingUsers ? (
+          {isLoading ? (
             <div className="py-12 flex flex-col items-center justify-center">
               <Loader2 className="h-8 w-8 text-primary animate-spin mb-4" />
               <p className="text-sm text-muted-foreground">Loading users...</p>

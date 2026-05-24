@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { User, Mail, Shield, Building2, Save, Loader2, PencilLine, Check, X } from "lucide-react";
+import { User, Mail, Shield, Building2, Save, Loader2, PencilLine, Check, X, Phone, Globe, MapPin, Briefcase } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
@@ -10,6 +10,13 @@ import { toast } from "sonner";
 
 export default function SettingsPage() {
   const { user } = useAuth();
+
+  const adminName = user?.admin_name || user?.company_details?.admin_name;
+  const companyName = user?.company_name || user?.company_details?.name;
+  const industry = user?.industry || user?.company_details?.industry;
+  const city = user?.city || user?.company_details?.city;
+  const country = user?.country || user?.company_details?.country;
+  const website = user?.website || user?.company_details?.website;
   
   const [name, setName] = useState(user?.name || "");
   const [isEditingName, setIsEditingName] = useState(false);
@@ -130,37 +137,75 @@ export default function SettingsPage() {
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 pt-4 border-t border-border/50">
-                <div className="space-y-2">
-                  <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider flex items-center gap-1.5">
-                    <User className="h-3.5 w-3.5" /> Full Name
-                  </span>
-                  <div className="flex items-center min-h-[36px]">
-                    <p className="text-sm font-medium text-foreground">{user?.name || "Not provided"}</p>
-                  </div>
-                </div>
-
-                <div className="space-y-2">
-                  <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider flex items-center gap-1.5">
-                    <Mail className="h-3.5 w-3.5" /> Email Address
-                  </span>
-                  <div className="flex items-center min-h-[36px]">
-                    <p className="text-sm font-medium text-foreground">{user?.email}</p>
-                  </div>
-                </div>
-                
-                <div className="space-y-2">
-                  <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider flex items-center gap-1.5">
-                    <Shield className="h-3.5 w-3.5" /> Account Role
-                  </span>
-                  <p className="text-sm font-medium text-foreground capitalize">{(user?.originalRole || user?.role || "Admin").toLowerCase().replace("_", " ")}</p>
-                </div>
-
-                {user?.company_id && (
+                {adminName && (
                   <div className="space-y-2">
                     <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider flex items-center gap-1.5">
-                      <Building2 className="h-3.5 w-3.5" /> Company ID
+                      <User className="h-3.5 w-3.5" /> Admin Name
                     </span>
-                    <p className="text-sm font-medium text-foreground">{user.company_id}</p>
+                    <div className="flex items-center min-h-[36px]">
+                      <p className="text-sm font-medium text-foreground">{adminName}</p>
+                    </div>
+                  </div>
+                )}
+
+                {companyName && (
+                  <div className="space-y-2">
+                    <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider flex items-center gap-1.5">
+                      <Building2 className="h-3.5 w-3.5" /> Company Name
+                    </span>
+                    <div className="flex items-center min-h-[36px]">
+                      <p className="text-sm font-medium text-foreground">{companyName}</p>
+                    </div>
+                  </div>
+                )}
+
+                {user?.phone_number && (
+                  <div className="space-y-2">
+                    <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider flex items-center gap-1.5">
+                      <Phone className="h-3.5 w-3.5" /> Phone Number
+                    </span>
+                    <div className="flex items-center min-h-[36px]">
+                      <p className="text-sm font-medium text-foreground">{user.phone_number}</p>
+                    </div>
+                  </div>
+                )}
+
+                {industry && (
+                  <div className="space-y-2">
+                    <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider flex items-center gap-1.5">
+                      <Briefcase className="h-3.5 w-3.5" /> Industry
+                    </span>
+                    <div className="flex items-center min-h-[36px]">
+                      <p className="text-sm font-medium text-foreground">{industry}</p>
+                    </div>
+                  </div>
+                )}
+
+                {(city || country) && (
+                  <div className="space-y-2">
+                    <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider flex items-center gap-1.5">
+                      <MapPin className="h-3.5 w-3.5" /> Location
+                    </span>
+                    <div className="flex items-center min-h-[36px]">
+                      <p className="text-sm font-medium text-foreground">
+                        {[city, country].filter(Boolean).join(", ")}
+                      </p>
+                    </div>
+                  </div>
+                )}
+
+                {website && (
+                  <div className="space-y-2">
+                    <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider flex items-center gap-1.5">
+                      <Globe className="h-3.5 w-3.5" /> Website
+                    </span>
+                    <div className="flex items-center min-h-[36px]">
+                      <p className="text-sm font-medium text-primary hover:underline">
+                        <a href={website.startsWith("http") ? website : `http://${website}`} target="_blank" rel="noopener noreferrer">
+                          {website}
+                        </a>
+                      </p>
+                    </div>
                   </div>
                 )}
               </div>
