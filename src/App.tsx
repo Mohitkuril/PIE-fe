@@ -14,6 +14,7 @@ import Register from "./pages/Register";
 import ForgotPassword from "./pages/ForgotPassword";
 import CreateUser from "./pages/CreateUser";
 import CommonSettings from "./common/pages/Settings";
+import WebsiteLanding from "./website/index";
 
 import SuperAdminLayout from "./layout/SuperAdminLayout";
 import SuperAdminDashboard from "./pages/super-admin/Dashboard";
@@ -70,6 +71,7 @@ const App = () => (
         <BrowserRouter>
           <Routes>
             <Route path="/" element={<Index />} />
+            <Route path="/new" element={<WebsiteLanding />} />
             <Route path="/login" element={<Login />} />
             <Route path="/register" element={<Register />} />
             <Route path="/forgot-password" element={<ForgotPassword />} />

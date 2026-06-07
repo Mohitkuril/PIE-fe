@@ -1,0 +1,158 @@
+/* ============================================================
+   PIE Hire — design tokens
+   Scoped via :root and .dark on document root.
+   Uses Tailwind hsl(var(--token)) pattern.
+   ============================================================ */
+
+.pie-hire-root {
+  --background: 0 0% 100%;
+  --foreground: 222.2 84% 4.9%;
+  --card: 0 0% 100%;
+  --card-foreground: 222.2 84% 4.9%;
+  --popover: 0 0% 100%;
+  --popover-foreground: 222.2 84% 4.9%;
+  --primary: 222.2 47.4% 11.2%;
+  --primary-foreground: 210 40% 98%;
+  --secondary: 210 40% 96.1%;
+  --secondary-foreground: 222.2 47.4% 11.2%;
+  --muted: 210 40% 96.1%;
+  --muted-foreground: 215.4 16.3% 46.9%;
+  --accent: 210 40% 96.1%;
+  --accent-foreground: 222.2 47.4% 11.2%;
+  --destructive: 0 84.2% 60.2%;
+  --destructive-foreground: 210 40% 98%;
+  --border: 214.3 31.8% 91.4%;
+  --input: 214.3 31.8% 91.4%;
+  --ring: 222.2 84% 4.9%;
+  --success: 142 71% 45%;
+  --warning: 38 92% 50%;
+  --info: 217 91% 60%;
+  --radius: 0.5rem;
+}
+
+.dark .pie-hire-root {
+  --background: 222.2 84% 4.9%;
+  --foreground: 210 40% 98%;
+  --card: 222.2 84% 4.9%;
+  --card-foreground: 210 40% 98%;
+  --popover: 222.2 84% 4.9%;
+  --popover-foreground: 210 40% 98%;
+  --primary: 210 40% 98%;
+  --primary-foreground: 222.2 47.4% 11.2%;
+  --secondary: 217.2 32.6% 17.5%;
+  --secondary-foreground: 210 40% 98%;
+  --muted: 217.2 32.6% 17.5%;
+  --muted-foreground: 215 20.2% 65.1%;
+  --accent: 217.2 32.6% 17.5%;
+  --accent-foreground: 210 40% 98%;
+  --destructive: 0 62.8% 30.6%;
+  --destructive-foreground: 210 40% 98%;
+  --border: 217.2 32.6% 17.5%;
+  --input: 217.2 32.6% 17.5%;
+  --ring: 212.7 26.8% 83.9%;
+}
+
+.pie-hire-root {
+  background-color: hsl(var(--background));
+  color: hsl(var(--foreground));
+  font-family: "Inter", ui-sans-serif, system-ui, sans-serif;
+  font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+  -webkit-font-smoothing: antialiased;
+}
+
+.pie-hire-root .font-mono {
+  font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+/* ===== Animations ===== */
+@keyframes pie-fade-in {
+  from { opacity: 0 }
+  to   { opacity: 1 }
+}
+@keyframes pie-slide-up {
+  from { opacity: 0; transform: translateY(16px) }
+  to   { opacity: 1; transform: translateY(0) }
+}
+@keyframes pie-scale-in {
+  from { opacity: 0; transform: scale(0.97) }
+  to   { opacity: 1; transform: scale(1) }
+}
+@keyframes pie-glow {
+  0%, 100% { opacity: 0.55; }
+  50%      { opacity: 0.9;  }
+}
+@keyframes pie-float {
+  0%, 100% { transform: translateY(0) }
+  50%      { transform: translateY(-8px) }
+}
+@keyframes pie-shimmer {
+  0%   { background-position: -200% 0; }
+  100% { background-position:  200% 0; }
+}
+
+.pie-anim-fade-in    { animation: pie-fade-in  0.4s ease-out both; }
+.pie-anim-slide-up   { animation: pie-slide-up 0.5s cubic-bezier(0.22, 1, 0.36, 1) both; }
+.pie-anim-scale-in   { animation: pie-scale-in 0.25s ease-out both; }
+.pie-anim-glow       { animation: pie-glow 4s ease-in-out infinite; }
+.pie-anim-float      { animation: pie-float 6s ease-in-out infinite; }
+
+.pie-shimmer-text {
+  background: linear-gradient(
+    90deg,
+    hsl(var(--foreground)) 0%,
+    hsl(var(--muted-foreground)) 45%,
+    hsl(var(--foreground)) 55%,
+    hsl(var(--muted-foreground)) 100%
+  );
+  background-size: 200% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: pie-shimmer 6s linear infinite;
+}
+
+/* Grid backdrop */
+.pie-grid-bg {
+  background-image:
+    linear-gradient(hsl(var(--border) / 0.4) 1px, transparent 1px),
+    linear-gradient(90deg, hsl(var(--border) / 0.4) 1px, transparent 1px);
+  background-size: 48px 48px;
+  mask-image: radial-gradient(ellipse at center, black 30%, transparent 75%);
+}
+
+/* Glass card */
+.pie-glass {
+  background-color: hsl(var(--card) / 0.6);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid hsl(var(--border));
+}
+
+.pie-gradient-border {
+  position: relative;
+  background: hsl(var(--card));
+  border-radius: var(--radius);
+}
+.pie-gradient-border::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  padding: 1px;
+  border-radius: inherit;
+  background: linear-gradient(135deg,
+    hsl(var(--info) / 0.5),
+    hsl(var(--success) / 0.3),
+    hsl(var(--warning) / 0.4));
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+          mask-composite: exclude;
+  pointer-events: none;
+}
+
+/* Scrollbar polish */
+.pie-hire-root ::-webkit-scrollbar { width: 8px; height: 8px }
+.pie-hire-root ::-webkit-scrollbar-track { background: transparent }
+.pie-hire-root ::-webkit-scrollbar-thumb { background: hsl(var(--border)); border-radius: 8px }
+.pie-hire-root ::-webkit-scrollbar-thumb:hover { background: hsl(var(--muted-foreground) / 0.5) }

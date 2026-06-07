@@ -1,0 +1,82 @@
+[
+  {
+    "id": "tech",
+    "icon": "Code2",
+    "audience": "Tech Companies & Startups",
+    "headline": "Hire senior engineers and architects",
+    "blurb": "Screen thousands of engineering candidates, validate architecture thinking, and identify high-impact talent quickly.",
+    "challenges": [
+      "Finding senior engineers in competitive markets",
+      "Validating technical depth claims",
+      "Assessing architecture thinking",
+      "Predicting team fit"
+    ],
+    "helps": [
+      "Depth-based skill validation",
+      "Project complexity scoring",
+      "Architecture assessment",
+      "Team dynamic compatibility analysis"
+    ],
+    "accent": "info"
+  },
+  {
+    "id": "agencies",
+    "icon": "Briefcase",
+    "audience": "Recruitment Agencies",
+    "headline": "Deliver better candidates faster",
+    "blurb": "Quality-screen your database, improve shortlist quality, and reduce client rejection rates with data-backed recommendations.",
+    "challenges": [
+      "High candidate rejection rates",
+      "Time spent on unsuitable matches",
+      "Lack of candidate depth insights",
+      "Difficult negotiations with candidates"
+    ],
+    "helps": [
+      "Shortlist quality improvement",
+      "Authenticity verification",
+      "Negotiation probability scoring",
+      "Market compensation insights"
+    ],
+    "accent": "success"
+  },
+  {
+    "id": "hr",
+    "icon": "Building2",
+    "audience": "HR & In-house Recruiting",
+    "headline": "Standardize hiring at scale",
+    "blurb": "Remove unconscious bias, standardize evaluation, and build a transparent, data-driven hiring process.",
+    "challenges": [
+      "Inconsistent hiring decisions",
+      "Unconscious bias in screening",
+      "Manual evaluation takes weeks",
+      "High cost-per-hire"
+    ],
+    "helps": [
+      "Standardized evaluation framework",
+      "Bias-free skill assessment",
+      "Fast candidate ranking",
+      "Scalable hiring process"
+    ],
+    "accent": "warning"
+  },
+  {
+    "id": "enterprise",
+    "icon": "Building",
+    "audience": "Enterprise & Large Teams",
+    "headline": "Enterprise-grade hiring intelligence",
+    "blurb": "Scale hiring operations with custom workflows, team collaboration features, and governance controls.",
+    "challenges": [
+      "Recruiting bottleneck at scale",
+      "Complex multi-round evaluations",
+      "Lack of centralized intelligence",
+      "Coordination challenges"
+    ],
+    "helps": [
+      "Batch evaluation workflows",
+      "Collaboration & approval features",
+      "Audit trail & compliance",
+      "Custom role templates"
+    ],
+    "accent": "info"
+  }
+]
