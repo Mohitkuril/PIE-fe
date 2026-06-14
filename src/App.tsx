@@ -21,6 +21,7 @@ import SuperAdminDashboard from "./pages/super-admin/Dashboard";
 import AdminsPage from "./pages/super-admin/Admins";
 import SASubscriptions from "./common/pages/SubscriptionPlans";
 import AnalyticsPage from "./pages/super-admin/Analytics";
+import GlobalDatabase from "./pages/super-admin/GlobalDatabase";
 
 import AdminLayout from "./layout/AdminLayout";
 import UserLayout from "./layout/UserLayout";
@@ -87,6 +88,7 @@ const App = () => (
               <Route path="admins" element={<AdminsPage />} />
               <Route path="subscriptions" element={<SASubscriptions />} />
               <Route path="analytics" element={<AnalyticsPage />} />
+              <Route path="global-database" element={<GlobalDatabase />} />
               <Route path="settings" element={<CommonSettings />} />
             </Route>
 

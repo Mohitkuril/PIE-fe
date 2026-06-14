@@ -3,7 +3,7 @@ import { Outlet, useNavigate, useLocation } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
 import {
   LayoutDashboard, Users, CreditCard, Settings, LogOut,
-  Shield, BarChart3, Building2, Brain
+  Shield, BarChart3, Building2, Brain, Database
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
@@ -13,6 +13,7 @@ const navItems = [
   { title: "Admins", path: "/super-admin/admins", icon: Users },
   { title: "Subscriptions", path: "/super-admin/subscriptions", icon: CreditCard },
   { title: "Analytics", path: "/super-admin/analytics", icon: BarChart3 },
+  { title: "Global Database", path: "/super-admin/global-database", icon: Database },
   { title: "Settings", path: "/super-admin/settings", icon: Settings },
 ];
 
