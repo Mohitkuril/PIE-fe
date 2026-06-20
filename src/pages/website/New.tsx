@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { Link } from "react-router-dom";
 import { AnimatePresence, motion, useMotionValue, useSpring } from "framer-motion";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
@@ -18,6 +19,8 @@ import {
   Radar,
   ShieldCheck,
   Sparkles,
+  Sun,
+  Moon,
   Users,
   X,
   Zap,
@@ -26,17 +29,17 @@ import {
 import "./New.css";
 
 const dimensions = [
-  { name: "Skill intelligence", value: 94, icon: BrainCircuit, color: "#bafc58", detail: "Maps demonstrated depth against role-critical capabilities." },
-  { name: "Authenticity", value: 91, icon: Fingerprint, color: "#7ee7ff", detail: "Detects inconsistencies while preserving a human review layer." },
-  { name: "Risk assessment", value: 84, icon: ShieldCheck, color: "#c7a8ff", detail: "Surfaces hiring risk with traceable, evidence-backed signals." },
-  { name: "Negotiation", value: 88, icon: Gauge, color: "#ffb978", detail: "Models offer fit, motivation, and compensation alignment." },
-  { name: "Market intelligence", value: 96, icon: Radar, color: "#7ee7ff", detail: "Benchmarks every profile against live talent-market context." },
-  { name: "Role compatibility", value: 92, icon: CircleDot, color: "#bafc58", detail: "Scores the complete match, not just keyword overlap." },
+  { name: "Skill intelligence", value: 94, icon: BrainCircuit, color: "#CA061E", detail: "Maps demonstrated depth against role-critical capabilities." },
+  { name: "Authenticity", value: 91, icon: Fingerprint, color: "#FFFFFF", detail: "Detects inconsistencies while preserving a human review layer." },
+  { name: "Risk assessment", value: 84, icon: ShieldCheck, color: "#E0DEDF", detail: "Surfaces hiring risk with traceable, evidence-backed signals." },
+  { name: "Negotiation", value: 88, icon: Gauge, color: "#E0DEDF", detail: "Models offer fit, motivation, and compensation alignment." },
+  { name: "Market intelligence", value: 96, icon: Radar, color: "#FFFFFF", detail: "Benchmarks every profile against live talent-market context." },
+  { name: "Role compatibility", value: 92, icon: CircleDot, color: "#CA061E", detail: "Scores the complete match, not just keyword overlap." },
 ];
 
 const candidates = [
-  { name: "Maya Chen", role: "Staff Product Engineer", score: 94, match: "Exceptional", initials: "MC", color: "#bafc58", values: [95, 91, 82, 92, 96, 94] },
-  { name: "Noah Williams", role: "Senior Platform Engineer", score: 87, match: "Strong", initials: "NW", color: "#7ee7ff", values: [88, 94, 90, 79, 84, 87] },
+  { name: "Maya Chen", role: "Staff Product Engineer", score: 94, match: "Exceptional", initials: "MC", color: "#CA061E", values: [95, 91, 82, 92, 96, 94] },
+  { name: "Noah Williams", role: "Senior Platform Engineer", score: 87, match: "Strong", initials: "NW", color: "#FFFFFF", values: [88, 94, 90, 79, 84, 87] },
 ];
 
 const solutions = [
@@ -105,6 +108,15 @@ function RadarChart({ values, color, id }: { values: number[]; color: string; id
 export default function NewWebsitePage() {
   const root = useRef<HTMLDivElement>(null);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [isDarkMode, setIsDarkMode] = useState(() => {
+    const saved = localStorage.getItem("pie-theme");
+    return saved ? saved === "dark" : false;
+  });
+
+  useEffect(() => {
+    localStorage.setItem("pie-theme", isDarkMode ? "dark" : "light");
+  }, [isDarkMode]);
+
   const [activeDimension, setActiveDimension] = useState(0);
   const [activeCandidate, setActiveCandidate] = useState(0);
   const mouseX = useMotionValue(0);
@@ -162,7 +174,7 @@ export default function NewWebsitePage() {
   return (
     <div
       ref={root}
-      className="site-shell"
+      className={`site-shell ${!isDarkMode ? "light-mode" : ""}`}
       onMouseMove={(event) => {
         mouseX.set(event.clientX);
         mouseY.set(event.clientY);
@@ -171,16 +183,26 @@ export default function NewWebsitePage() {
       <motion.div className="cursor-glow" style={{ left: glowX, top: glowY }} />
       <div className="noise" />
 
-      <nav className="nav-wrap">
-        <a className="brand" href="#top"><PieMark /><span>PIE <b>HIRE</b></span></a>
-        <div className="nav-links">
-          <a href="#intelligence">Intelligence</a>
-          <a href="#platform">Platform</a>
-          <a href="#solutions">Solutions</a>
-        </div>
-        <a className="nav-cta" href="#contact">Request access <ArrowRight size={15} /></a>
-        <button className="menu-button" onClick={() => setMenuOpen(true)} aria-label="Open menu"><Menu /></button>
-      </nav>
+      <header className="site-header">
+        <nav className="nav-wrap">
+          <a className="brand" href="#top">
+            <img src="/favicon.png" alt="PIE Hire Logo" style={{ width: 28, height: 28, objectFit: 'contain', borderRadius: '8px' }} />
+            <span>PIE <b>HIRE</b></span>
+          </a>
+          <div className="nav-links">
+            <a href="#intelligence">Intelligence</a>
+            <a href="#platform">Platform</a>
+            <a href="#solutions">Solutions</a>
+          </div>
+          <div style={{ display: 'flex', gap: '15px', alignItems: 'center' }}>
+            <button className="theme-toggle" onClick={() => setIsDarkMode(!isDarkMode)} aria-label="Toggle theme">
+              {isDarkMode ? <Sun size={18} /> : <Moon size={18} />}
+            </button>
+            <Link className="nav-cta" to="/login">Sign in <ArrowRight size={15} /></Link>
+            <button className="menu-button" onClick={() => setMenuOpen(true)} aria-label="Open menu"><Menu /></button>
+          </div>
+        </nav>
+      </header>
 
       <AnimatePresence>
         {menuOpen && (
@@ -329,8 +351,8 @@ export default function NewWebsitePage() {
               <div className="pipeline"><small>PIPELINE</small>{["Screen", "Technical", "Panel", "Decision"].map((stage, index) => <div className={index === 2 ? "current" : ""} key={stage}><span>{index < 2 ? <Check size={12} /> : index + 1}</span>{stage}</div>)}</div>
               <div className="activity">
                 <div className="activity-head"><strong>Decision room</strong><span><i /> 4 online</span></div>
-                <div className="comment"><b style={{ background: "#bafc58" }}>AR</b><div><strong>Amelia R.</strong><small>2m ago</small><p>The architecture example strongly validates the systems-thinking score.</p><span>Linked evidence · Interview 3:42</span></div></div>
-                <div className="comment"><b style={{ background: "#7ee7ff" }}>KS</b><div><strong>Kai S.</strong><small>just now</small><p>Agreed. Raising my recommendation to strong hire.</p><span className="recommendation"><BadgeCheck size={13} /> Strong hire</span></div></div>
+                <div className="comment"><b style={{ background: "#CA061E" }}>AR</b><div><strong>Amelia R.</strong><small>2m ago</small><p>The architecture example strongly validates the systems-thinking score.</p><span>Linked evidence · Interview 3:42</span></div></div>
+                <div className="comment"><b style={{ background: "#FFFFFF" }}>KS</b><div><strong>Kai S.</strong><small>just now</small><p>Agreed. Raising my recommendation to strong hire.</p><span className="recommendation"><BadgeCheck size={13} /> Strong hire</span></div></div>
                 <div className="composer"><span>Add evidence or comment...</span><button><ArrowRight size={15} /></button></div>
               </div>
             </div>
@@ -357,12 +379,12 @@ export default function NewWebsitePage() {
             <span className="section-number">THE NEXT DECISION STARTS HERE</span>
             <h2>Hire for what&apos;s next.</h2>
             <p>See how PIE turns candidate complexity into your clearest competitive advantage.</p>
-            <a className="primary-button light" href="mailto:hello@piehire.com">Request early access <ArrowRight size={17} /></a>
+            <Link className="primary-button light" to="/login">Sign in <ArrowRight size={17} /></Link>
           </div>
         </section>
       </main>
 
-      <footer><a className="brand" href="#top"><PieMark /><span>PIE <b>HIRE</b></span></a><p>Plutus Intelligence Engine © 2026</p><div><a href="#">Privacy</a><a href="#">LinkedIn</a><a href="mailto:hello@piehire.com">Contact</a></div></footer>
+      <footer><a className="brand" href="#top"><img src="/favicon.png" alt="PIE Hire Logo" style={{ width: 28, height: 28, objectFit: 'contain', borderRadius: '8px' }} /><span>PIE <b>HIRE</b></span></a><p>Plutus Intelligence Engine © 2026</p><div><a href="#">Privacy</a><a href="#">LinkedIn</a><a href="mailto:hello@piehire.com">Contact</a></div></footer>
     </div>
   );
 }
