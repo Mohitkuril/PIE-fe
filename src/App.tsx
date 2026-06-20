@@ -8,6 +8,7 @@ import { AuthProvider } from "@/contexts/AuthContext";
 import { ProtectedRoute } from "@/components/ProtectedRoute";
 
 import Index from "./common/pages/Index";
+import NewWebsitePage from "./pages/website/New";
 import NotFound from "./common/pages/NotFound";
 import Login from "./pages/Login";
 import Register from "./pages/Register";
@@ -71,6 +72,7 @@ const App = () => (
         <BrowserRouter>
           <Routes>
             <Route path="/" element={<Index />} />
+            <Route path="/new" element={<NewWebsitePage />} />
             <Route path="/login" element={<Login />} />
             <Route path="/register" element={<Register />} />
             <Route path="/forgot-password" element={<ForgotPassword />} />
