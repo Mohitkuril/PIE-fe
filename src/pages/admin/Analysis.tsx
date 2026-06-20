@@ -15,11 +15,6 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { useAuth } from "@/contexts/AuthContext";
 
 const initialModalState = {
-  truthfulness_bullets: "",
-  suspicious_flags: "",
-  expected_salary_range: "",
-  salary_alignment_label: "",
-  insights: "",
   scarcity_score: "",
   replacement_difficulty_score: "",
   competition_score: "",
@@ -27,6 +22,11 @@ const initialModalState = {
   market_insights: "",
   performance_percentile: "",
   offer_drop: "",
+  offers_in_hand: "",
+  notice_period: "",
+  actively_interviewing: false,
+  current_ctc: "",
+  expected_ctc: "",
 };
 
 export default function AnalysisPage() {
@@ -195,21 +195,19 @@ export default function AnalysisPage() {
     mutationFn: async ({ isSkip, resumeId, selectedJD, modalState }: { isSkip: boolean; resumeId: number; selectedJD: number; modalState: any }) => {
       // 1. Build optional_data payload directly
       const optionalDataObj = {
-        authenticity_engine: {
-          truthfulness_bullets: isSkip ? "" : modalState.truthfulness_bullets,
-          suspicious_flags: isSkip ? "" : modalState.suspicious_flags
-        },
-        negotiation_intelligence: {
-          expected_salary_range: isSkip ? "" : modalState.expected_salary_range,
-          salary_alignment_label: isSkip ? "" : modalState.salary_alignment_label,
-          insights: isSkip ? "" : modalState.insights
-        },
         market_intelligence: {
           scarcity_score: isSkip ? 0 : Number(modalState.scarcity_score) || 0,
           replacement_difficulty_score: isSkip ? 0 : Number(modalState.replacement_difficulty_score) || 0,
           competition_score: isSkip ? 0 : Number(modalState.competition_score) || 0,
           demand_trend_label: isSkip ? "" : modalState.demand_trend_label,
           market_insights: isSkip ? "" : modalState.market_insights
+        },
+        recruiter_insights: {
+          offers_in_hand: isSkip ? 0 : Number(modalState.offers_in_hand) || 0,
+          notice_period_days: isSkip ? 0 : Number(modalState.notice_period) || 0,
+          actively_interviewing: isSkip ? false : Boolean(modalState.actively_interviewing),
+          current_ctc: isSkip ? "" : String(modalState.current_ctc),
+          expected_ctc: isSkip ? "" : String(modalState.expected_ctc)
         },
         overview: {},
         risk_prediction: {
@@ -509,71 +507,69 @@ export default function AnalysisPage() {
           <div className="p-6 grid grid-cols-1 lg:grid-cols-2 gap-6 bg-secondary/5">
             {/* Left Column */}
             <div className="space-y-6">
-              {/* Authenticity Engine */}
-              <div className="bg-card rounded-xl border border-border shadow-sm overflow-hidden">
-                <div className="bg-warning/10 border-b border-warning/20 px-4 py-3 flex items-center gap-2">
-                  <ShieldCheck className="h-4 w-4 text-warning" />
-                  <h3 className="text-sm font-semibold text-foreground">Authenticity Engine</h3>
-                </div>
-                <div className="p-4 space-y-4">
-                  <div className="space-y-1.5">
-                    <Label className="text-xs font-semibold text-foreground">Truthfulness Bullets (Cross-referenced)</Label>
-                    <Textarea 
-                      placeholder="e.g. Verified tenure at previous company via LinkedIn..." 
-                      className="h-20 text-sm resize-none bg-background focus-visible:ring-warning/50"
-                      value={modalState.truthfulness_bullets}
-                      onChange={e => setModalState(p => ({ ...p, truthfulness_bullets: e.target.value }))}
-                    />
-                  </div>
-                  <div className="space-y-1.5">
-                    <Label className="text-xs font-semibold text-foreground">Suspicious Flags</Label>
-                    <Input 
-                      placeholder="e.g. Overlapping job dates, unverified degree" 
-                      className="h-9 text-sm bg-background focus-visible:ring-warning/50"
-                      value={modalState.suspicious_flags}
-                      onChange={e => setModalState(p => ({ ...p, suspicious_flags: e.target.value }))}
-                    />
-                  </div>
-                </div>
-              </div>
-
-              {/* Negotiation Intelligence */}
+              {/* Recruiter Intelligence */}
               <div className="bg-card rounded-xl border border-border shadow-sm overflow-hidden">
                 <div className="bg-primary/10 border-b border-primary/20 px-4 py-3 flex items-center gap-2">
                   <Briefcase className="h-4 w-4 text-primary" />
-                  <h3 className="text-sm font-semibold text-foreground">Negotiation Intelligence</h3>
+                  <h3 className="text-sm font-semibold text-foreground">Recruiter Intelligence</h3>
                 </div>
                 <div className="p-4 space-y-4">
                   <div className="grid grid-cols-2 gap-4">
                     <div className="space-y-1.5">
-                      <Label className="text-xs font-semibold text-foreground">Expected Salary</Label>
+                      <Label className="text-xs font-semibold text-foreground">Offers in Hand</Label>
                       <Input 
-                        placeholder="e.g. $120k-$140k" 
+                        type="number"
+                        min="0"
+                        placeholder="Number of offers" 
                         className="h-9 text-sm bg-background"
-                        value={modalState.expected_salary_range}
-                        onChange={e => setModalState(p => ({ ...p, expected_salary_range: e.target.value }))}
+                        value={modalState.offers_in_hand}
+                        onChange={e => setModalState(p => ({ ...p, offers_in_hand: e.target.value }))}
                       />
                     </div>
                     <div className="space-y-1.5">
-                      <Label className="text-xs font-semibold text-foreground">Salary Alignment</Label>
-                      <Select value={modalState.salary_alignment_label} onValueChange={v => setModalState(p => ({ ...p, salary_alignment_label: v }))}>
-                        <SelectTrigger className="h-9 text-sm bg-background"><SelectValue placeholder="Select..." /></SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="Below Market">Below Market</SelectItem>
-                          <SelectItem value="Aligned">Aligned</SelectItem>
-                          <SelectItem value="Above Market">Above Market</SelectItem>
-                        </SelectContent>
-                      </Select>
+                      <Label className="text-xs font-semibold text-foreground">Notice Period (Days)</Label>
+                      <Input 
+                        type="number"
+                        min="0"
+                        placeholder="e.g. 30" 
+                        className="h-9 text-sm bg-background"
+                        value={modalState.notice_period}
+                        onChange={e => setModalState(p => ({ ...p, notice_period: e.target.value }))}
+                      />
                     </div>
                   </div>
-                  <div className="space-y-1.5">
-                    <Label className="text-xs font-semibold text-foreground">Candidate Motivations / ESOPs</Label>
-                    <Input 
-                      placeholder="e.g. Leaving due to lack of growth, heavily invested in ESOPs..." 
-                      className="h-9 text-sm bg-background"
-                      value={modalState.insights}
-                      onChange={e => setModalState(p => ({ ...p, insights: e.target.value }))}
-                    />
+                  <div className="grid grid-cols-2 gap-4">
+                    <div className="space-y-1.5">
+                      <Label className="text-xs font-semibold text-foreground">Current CTC</Label>
+                      <Input 
+                        placeholder="e.g. $100k or 20 LPA" 
+                        className="h-9 text-sm bg-background"
+                        value={modalState.current_ctc}
+                        onChange={e => setModalState(p => ({ ...p, current_ctc: e.target.value }))}
+                      />
+                    </div>
+                    <div className="space-y-1.5">
+                      <Label className="text-xs font-semibold text-foreground">Expected CTC</Label>
+                      <Input 
+                        placeholder="e.g. $130k or 30 LPA" 
+                        className="h-9 text-sm bg-background"
+                        value={modalState.expected_ctc}
+                        onChange={e => setModalState(p => ({ ...p, expected_ctc: e.target.value }))}
+                      />
+                    </div>
+                  </div>
+                  <div className="space-y-2 pt-2 border-t border-border flex items-center justify-between">
+                    <Label className="text-xs font-semibold text-foreground">Actively Interviewing?</Label>
+                    <Select 
+                      value={modalState.actively_interviewing ? "Yes" : "No"} 
+                      onValueChange={v => setModalState(p => ({ ...p, actively_interviewing: v === "Yes" }))}
+                    >
+                      <SelectTrigger className="h-9 w-32 text-sm bg-background"><SelectValue /></SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="Yes">Yes</SelectItem>
+                        <SelectItem value="No">No</SelectItem>
+                      </SelectContent>
+                    </Select>
                   </div>
                 </div>
               </div>

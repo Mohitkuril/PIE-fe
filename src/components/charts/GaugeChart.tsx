@@ -12,7 +12,7 @@ export default function GaugeChart({ value, max = 100, label, size = 120, color,
   const numericValue = isAvailable ? Number(value) : 0;
   const percentage = Math.min((numericValue / max) * 100, 100);
   const radius = (size - 16) / 2;
-  const circumference = 2 * Math.PI * radius * 0.75;
+  const circumference = 2 * Math.PI * radius;
   const strokeDashoffset = isAvailable ? (circumference - (percentage / 100) * circumference) : circumference;
 
   const getColor = () => {
@@ -34,10 +34,6 @@ export default function GaugeChart({ value, max = 100, label, size = 120, color,
           fill="none"
           stroke="hsl(var(--border))"
           strokeWidth="8"
-          strokeDasharray={circumference}
-          strokeDashoffset={circumference * 0.25}
-          strokeLinecap="round"
-          transform={`rotate(135 ${size / 2} ${size / 2})`}
         />
         <circle
           cx={size / 2}
@@ -49,7 +45,7 @@ export default function GaugeChart({ value, max = 100, label, size = 120, color,
           strokeDasharray={circumference}
           strokeDashoffset={strokeDashoffset}
           strokeLinecap="round"
-          transform={`rotate(135 ${size / 2} ${size / 2})`}
+          transform={`rotate(-90 ${size / 2} ${size / 2})`}
           className="transition-all duration-1000 ease-out"
         />
         <text

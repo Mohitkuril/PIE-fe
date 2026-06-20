@@ -11,6 +11,7 @@ import { useState } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
 import { Badge } from "@/components/ui/badge";
+import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { useQuery } from "@tanstack/react-query";
 import { adminApi } from "@/api/admin";
 
@@ -351,24 +352,22 @@ export default function AnalysisReportPage() {
       }`}>
         <CardContent className="p-4">
           <div className="flex items-start gap-4">
-            <div className="hidden sm:block">
+            <div className="hidden sm:flex flex-col gap-3">
               <HiringClassificationBadge classification={d.classification} size="lg" />
-            </div>
-            <div className="flex-1 min-w-0">
-              <p className="text-sm text-muted-foreground leading-relaxed">{d.narrative}</p>
-              <div className="flex flex-wrap gap-6 mt-3">
+              <div className="flex gap-4 justify-center">
                 {[
                   { val: d.successProbability !== undefined ? `${d.successProbability}%` : "N/A", label: "Success" },
                   { val: d.performanceBand || "N/A", label: "Performance" },
-                  { val: d.rampUp || "N/A", label: "Ramp-Up" },
-                  { val: d.retentionProbability !== undefined ? `${d.retentionProbability}%` : "N/A", label: "Retention" },
                 ].map(item => (
                   <div key={item.label} className="text-center">
-                    <p className="text-lg font-bold text-foreground">{item.val}</p>
-                    <p className="text-[10px] text-muted-foreground uppercase tracking-wider">{item.label}</p>
+                    <p className="text-base font-bold text-foreground">{item.val}</p>
+                    <p className="text-[9px] text-muted-foreground uppercase tracking-wider">{item.label}</p>
                   </div>
                 ))}
               </div>
+            </div>
+            <div className="flex-1 min-w-0">
+              <p className="text-sm text-muted-foreground leading-relaxed">{d.narrative}</p>
             </div>
           </div>
         </CardContent>
@@ -550,18 +549,26 @@ export default function AnalysisReportPage() {
                 <p className="text-xs text-muted-foreground italic mt-1">"{candidate.authenticity.verdict}"</p>
               </CardHeader>
               <CardContent className="p-4 pt-2">
-                <div className="flex items-center gap-4">
-                  <GaugeChart value={candidate.authenticity.truthfulness} label="Truthfulness" size={120} />
-                  <div className="flex-1 space-y-1.5">
-                    {candidate.authenticity.details.length === 0 ? (
-                      <p className="text-xs text-muted-foreground">No pattern analysis detail available.</p>
-                    ) : (
-                      candidate.authenticity.details.map((d, i) => (
-                        <p key={i} className="text-xs text-muted-foreground flex items-start gap-1.5">
-                          <span className="text-foreground">•</span> {d}
-                        </p>
-                      ))
-                    )}
+                <div className="flex flex-col md:flex-row items-start md:items-center gap-6">
+                  <div className="shrink-0 flex justify-center w-full md:w-auto">
+                    <GaugeChart value={candidate.authenticity.truthfulness} label="Truthfulness" size={120} />
+                  </div>
+                  <div className="flex-1 w-full space-y-2">
+                    <h4 className="text-xs font-semibold text-foreground flex items-center gap-1.5">
+                      Pattern Analysis
+                    </h4>
+                    <div className="space-y-2 bg-secondary/30 p-3 rounded-lg border border-border/50">
+                      {candidate.authenticity.details.length === 0 ? (
+                        <p className="text-xs text-muted-foreground">No pattern analysis detail available.</p>
+                      ) : (
+                        candidate.authenticity.details.map((d, i) => (
+                          <div key={i} className="flex items-start gap-2">
+                            <ChevronRight className="h-3.5 w-3.5 text-primary mt-0.5 shrink-0" />
+                            <p className="text-xs text-foreground leading-relaxed">{d}</p>
+                          </div>
+                        ))
+                      )}
+                    </div>
                   </div>
                 </div>
               </CardContent>
@@ -588,24 +595,6 @@ export default function AnalysisReportPage() {
               </Card>
             )}
 
-            <Card>
-              <CardHeader className="p-4 pb-2">
-                <CardTitle className="text-sm">Pattern Analysis</CardTitle>
-              </CardHeader>
-              <CardContent className="p-4 pt-1">
-                {candidate.authenticity.patterns.length === 0 ? (
-                  <p className="text-xs text-muted-foreground">No pattern analysis available.</p>
-                ) : (
-                  <ul className="space-y-1.5">
-                    {candidate.authenticity.patterns.map((p, i) => (
-                      <li key={i} className="text-xs text-foreground flex items-start gap-1.5">
-                        <ChevronRight className="h-3 w-3 text-muted-foreground mt-0.5 shrink-0" /> {p}
-                      </li>
-                    ))}
-                  </ul>
-                )}
-              </CardContent>
-            </Card>
           </>
         )}
 
@@ -922,19 +911,61 @@ export default function AnalysisReportPage() {
               <CardHeader className="p-4 pb-2">
                 <CardTitle className="text-sm flex items-center gap-2"><FileText className="h-3.5 w-3.5 text-primary" /> Interview Questions</CardTitle>
               </CardHeader>
-              <CardContent className="p-4 pt-1 space-y-2">
+              <CardContent className="p-4 pt-1 space-y-4">
                 {candidate.recruiterInsights.interviewQuestions.length === 0 ? (
                   <p className="text-xs text-muted-foreground text-center py-4">No interview questions generated.</p>
                 ) : (
-                  candidate.recruiterInsights.interviewQuestions.map((q, i) => (
-                    <div key={i} className="p-3 rounded-md bg-secondary">
-                      <p className="text-xs font-medium text-foreground mb-1.5">Q{i + 1}: {q.question}</p>
-                      <div className="grid grid-cols-2 gap-2">
-                        <p className="text-[11px] text-muted-foreground"><span className="font-medium text-primary">Why:</span> {q.why}</p>
-                        <p className="text-[11px] text-muted-foreground"><span className="font-medium text-warning">Probe:</span> {q.probes}</p>
-                      </div>
-                    </div>
-                  ))
+                  <Accordion type="single" collapsible className="w-full space-y-3">
+                    {candidate.recruiterInsights.interviewQuestions.map((q, i) => (
+                      <AccordionItem value={`item-${i}`} key={i} className="border border-border/60 bg-card rounded-xl shadow-sm overflow-hidden group">
+                        <AccordionTrigger className="hover:no-underline hover:bg-secondary/40 px-5 py-4 transition-colors">
+                          <div className="flex items-start gap-3 w-full pr-4 text-left">
+                            <span className="text-primary font-bold whitespace-nowrap mt-0.5">Q{i + 1}</span>
+                            <span className="text-sm font-semibold leading-relaxed text-foreground group-data-[state=open]:text-primary transition-colors">{q.question}</span>
+                          </div>
+                        </AccordionTrigger>
+                        <AccordionContent className="px-5 pb-5 pt-1">
+                          <div className="ml-7 border-l-2 border-border/80 pl-4 py-1 space-y-5">
+                            <div>
+                              <h5 className="text-xs font-bold text-foreground mb-1.5 flex items-center gap-1.5">
+                                <Target className="h-3.5 w-3.5 text-muted-foreground" />
+                                Why ask this?
+                              </h5>
+                              <p className="text-xs text-muted-foreground leading-relaxed">{q.why}</p>
+                            </div>
+                            
+                            <div>
+                              <h5 className="text-xs font-bold text-foreground mb-2 flex items-center gap-1.5">
+                                <Eye className="h-3.5 w-3.5 text-muted-foreground" />
+                                What to look for:
+                              </h5>
+                              <div className="space-y-3 text-xs text-muted-foreground leading-relaxed">
+                                {q.probes.split(/(?=GOOD answer:|RED FLAG answer:)/i).map((part: string, pIdx: number) => {
+                                  if (part.toLowerCase().startsWith("good answer:")) {
+                                    return (
+                                      <div key={pIdx} className="flex gap-2 items-start bg-success/10 p-3 rounded-md border border-success/20">
+                                        <span className="text-success font-bold shrink-0">Good:</span>
+                                        <span className="text-foreground">{part.replace(/good answer:/i, "").trim()}</span>
+                                      </div>
+                                    );
+                                  }
+                                  if (part.toLowerCase().startsWith("red flag answer:")) {
+                                    return (
+                                      <div key={pIdx} className="flex gap-2 items-start bg-destructive/10 p-3 rounded-md border border-destructive/20">
+                                        <span className="text-destructive font-bold shrink-0">Red Flag:</span>
+                                        <span className="text-foreground">{part.replace(/red flag answer:/i, "").trim()}</span>
+                                      </div>
+                                    );
+                                  }
+                                  return part.trim() ? <div key={pIdx} className="px-1">{part.replace(/^Probe:\s*/i, "").trim()}</div> : null;
+                                })}
+                              </div>
+                            </div>
+                          </div>
+                        </AccordionContent>
+                      </AccordionItem>
+                    ))}
+                  </Accordion>
                 )}
               </CardContent>
             </Card>

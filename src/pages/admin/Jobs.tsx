@@ -19,7 +19,7 @@ const departments = ["Engineering", "Product", "Design", "Data", "Infrastructure
 const experienceLevels = ["Intern", "Junior (0-2 yrs)", "Mid (2-5 yrs)", "Senior (5-8 yrs)", "Lead (8-12 yrs)", "Principal (12+ yrs)"];
 const employmentTypes = ["Full-Time", "Part-Time", "Contract", "Freelance"];
 
-const emptyForm = { title: "", department: "", skills: "", experience: "", type: "Full-Time", description: "", location: "", responsibilities: "", qualifications: "" };
+const emptyForm = { title: "", department: "", skills: "", nice_to_have_skills: "", experience: "", type: "Full-Time", description: "", location: "", responsibilities: "", qualifications: "" };
 
 export default function JobsPage() {
   const { user } = useAuth();
@@ -116,6 +116,7 @@ export default function JobsPage() {
         title: parsedData.title || prev.title,
         department: parsedData.department || prev.department,
         skills: parsedData.skills ? (Array.isArray(parsedData.skills) ? parsedData.skills.join(", ") : parsedData.skills) : prev.skills,
+        nice_to_have_skills: parsedData.nice_to_have_skills ? (Array.isArray(parsedData.nice_to_have_skills) ? parsedData.nice_to_have_skills.join(", ") : parsedData.nice_to_have_skills) : prev.nice_to_have_skills,
         experience: parsedData.experience_level || parsedData.experience || prev.experience,
         type: parsedData.type || prev.type,
         location: parsedData.location || prev.location,
@@ -134,16 +135,19 @@ export default function JobsPage() {
   };
 
   const handleAdd = () => {
-    if (!newJob.title || !newJob.department) {
-      toast.error("Title and Department are required");
+    if (!newJob.title || !newJob.department || !newJob.experience || !newJob.type || !newJob.description || !newJob.skills || !newJob.nice_to_have_skills) {
+      toast.error("Please fill in all required fields");
       return;
     }
     
     const payload = {
       title: newJob.title,
       department: newJob.department,
-      experience_level: newJob.experience || "Entry",
-      description: newJob.description || "Description not provided",
+      experience_level: newJob.experience,
+      type: newJob.type,
+      description: newJob.description,
+      skills: Array.isArray(newJob.skills) ? newJob.skills : newJob.skills.split(",").map(s => s.trim()).filter(Boolean),
+      nice_to_have_skills: Array.isArray(newJob.nice_to_have_skills) ? newJob.nice_to_have_skills : newJob.nice_to_have_skills.split(",").map(s => s.trim()).filter(Boolean),
       status: "OPEN"
     };
 
@@ -160,6 +164,7 @@ export default function JobsPage() {
       title: job.title || "",
       department: job.department || "",
       skills: job.skills || "",
+      nice_to_have_skills: job.nice_to_have_skills || "",
       experience: job.experience_level || job.experience || "",
       type: job.type || "Full-Time",
       description: job.description || "",
@@ -226,7 +231,6 @@ export default function JobsPage() {
               <SelectItem value="ALL">All Status</SelectItem>
               <SelectItem value="OPEN">Open</SelectItem>
               <SelectItem value="CLOSED">Closed</SelectItem>
-              <SelectItem value="DRAFT">Draft</SelectItem>
             </SelectContent>
           </Select>
           <Select value={experienceFilter} onValueChange={setExperienceFilter}>
@@ -401,7 +405,7 @@ export default function JobsPage() {
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div className="space-y-1.5">
-                <Label className="text-sm font-medium">Experience Level</Label>
+                <Label className="text-sm font-medium">Experience Level <span className="text-destructive">*</span></Label>
                 <Select value={newJob.experience} onValueChange={v => setNewJob(p => ({ ...p, experience: v }))}>
                   <SelectTrigger className="h-10">
                     <SelectValue placeholder="Select level" />
@@ -412,7 +416,7 @@ export default function JobsPage() {
                 </Select>
               </div>
               <div className="space-y-1.5">
-                <Label className="text-sm font-medium">Employment Type</Label>
+                <Label className="text-sm font-medium">Employment Type <span className="text-destructive">*</span></Label>
                 <Select value={newJob.type} onValueChange={v => setNewJob(p => ({ ...p, type: v }))}>
                   <SelectTrigger className="h-10">
                     <SelectValue placeholder="Select type" />
@@ -425,16 +429,22 @@ export default function JobsPage() {
             </div>
 
             <div className="space-y-1.5">
-              <Label className="text-sm font-medium">Role Description</Label>
+              <Label className="text-sm font-medium">Role Description <span className="text-destructive">*</span></Label>
               <Textarea value={newJob.description} onChange={e => setNewJob(p => ({ ...p, description: e.target.value }))} placeholder="Brief summary of the role and team..." rows={5} className="resize-y min-h-[120px]" />
             </div>
 
             <div className="space-y-1.5">
               <Label className="text-sm font-medium flex justify-between">
-                Required Skills
-                <span className="text-xs font-normal text-muted-foreground">(Optional local tracking)</span>
+                <span>Required Skills <span className="text-destructive">*</span></span>
               </Label>
               <Input value={newJob.skills} onChange={e => setNewJob(p => ({ ...p, skills: e.target.value }))} placeholder="e.g. React, TypeScript, Node.js" className="h-10" />
+            </div>
+
+            <div className="space-y-1.5">
+              <Label className="text-sm font-medium flex justify-between">
+                <span>Nice to Have Skills <span className="text-destructive">*</span></span>
+              </Label>
+              <Input value={newJob.nice_to_have_skills} onChange={e => setNewJob(p => ({ ...p, nice_to_have_skills: e.target.value }))} placeholder="e.g. Next.js, Postgres (comma separated)" className="h-10" />
             </div>
 
             <Button onClick={handleAdd} disabled={createMutation.isPending || updateMutation.isPending} className="w-full h-11 mt-2 text-base font-medium">
