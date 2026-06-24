@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -18,8 +18,9 @@ import {
 } from "@/components/ui/dialog";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Separator } from "@/components/ui/separator";
-import { Upload, Edit, Eye, Search, User, Briefcase, FileText } from "lucide-react";
+import { Upload, Edit, Eye, Search, User, Briefcase, FileText, Loader2, X } from "lucide-react";
 import { toast } from "sonner";
+import { superAdminApi } from "@/api/superAdmin";
 
 // Mock Data Type
 interface Candidate {
@@ -35,40 +36,51 @@ interface Candidate {
   noticePeriod?: string;
   resumeUrl?: string;
   resumeName?: string;
+  resumeFile?: File;
 }
 
-const mockCandidates: Candidate[] = [
-  {
-    id: "1",
-    name: "John Doe",
-    email: "john.doe@example.com",
-    phone: "+1 234 567 890",
-    currentCompany: "Tech Corp",
-    skills: "React, Node.js, TypeScript",
-    currentCTC: "$120k",
-    expectedCTC: "$150k",
-    location: "New York",
-    noticePeriod: "30 Days",
-    resumeName: "john_doe_resume.pdf"
-  },
-  {
-    id: "2",
-    name: "Jane Smith",
-    email: "jane.smith@example.com",
-    phone: "+44 987 654 321",
-    currentCompany: "Innovate Ltd",
-    skills: "Python, Django, AWS",
-    currentCTC: "£80k",
-    expectedCTC: "£95k",
-    location: "London",
-    noticePeriod: "60 Days",
-    resumeName: "jane_smith_cv.pdf"
-  }
-];
-
 export default function GlobalDatabase() {
-  const [candidates, setCandidates] = useState<Candidate[]>(mockCandidates);
+  const [candidates, setCandidates] = useState<Candidate[]>([]);
   const [searchQuery, setSearchQuery] = useState("");
+  const [page, setPage] = useState(1);
+  const [pageSize] = useState(20);
+  const [total, setTotal] = useState(0);
+  const [isLoading, setIsLoading] = useState(true);
+
+  useEffect(() => {
+    const fetchCandidates = async () => {
+      setIsLoading(true);
+      try {
+        const data = await superAdminApi.getCandidates(page, pageSize, searchQuery);
+        const mappedCandidates: Candidate[] = (data.items || []).map((item: any) => ({
+          id: item.id?.toString(),
+          name: item.name,
+          email: item.email,
+          phone: item.phone_number,
+          currentCompany: item.current_company,
+          skills: item.skills,
+          currentCTC: item.current_ctc,
+          expectedCTC: item.expected_ctc,
+          location: item.location,
+          noticePeriod: item.notice_period,
+          resumeUrl: item.resume_file_path,
+        }));
+        setCandidates(mappedCandidates);
+        setTotal(data.total || 0);
+      } catch (error: any) {
+        toast.error(error.message || "Failed to load candidates");
+      } finally {
+        setIsLoading(false);
+      }
+    };
+
+    const timer = setTimeout(() => {
+      fetchCandidates();
+    }, 500);
+
+    return () => clearTimeout(timer);
+  }, [page, pageSize, searchQuery]);
+
   
   // Modal states
   const [isUploadModalOpen, setIsUploadModalOpen] = useState(false);
@@ -81,25 +93,56 @@ export default function GlobalDatabase() {
   // New candidate upload state
   const [newCandidate, setNewCandidate] = useState<Partial<Candidate>>({});
 
+  const [isParsing, setIsParsing] = useState(false);
+  const [isSaving, setIsSaving] = useState(false);
+  const [fileInputKey, setFileInputKey] = useState(Date.now());
+
   // Handle fake file upload for adding candidate
-  const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (file) {
-      toast.success("Resume uploaded. Extracting details...");
+      setIsParsing(true);
+      toast.info("Extracting details from resume...");
       
-      // Simulate auto-fill
-      setTimeout(() => {
+      try {
+        const response = await superAdminApi.parseCV(file);
+        const data = response.data || {};
+        
+        const cleanVal = (val: any) => {
+          if (!val) return "";
+          if (typeof val === "string" && val.toLowerCase() === "not stated") return "";
+          return val;
+        };
+        
         setNewCandidate(prev => ({
           ...prev,
-          name: "Extracted Name",
-          email: "extracted@example.com",
-          phone: "+1 000 000 0000",
-          currentCompany: "Extracted Corp",
-          skills: "JavaScript, React",
-          resumeName: file.name
+          name: cleanVal(data.name),
+          email: cleanVal(data.email),
+          phone: cleanVal(data.phone_number),
+          currentCompany: cleanVal(data.current_company),
+          skills: cleanVal(data.skills),
+          currentCTC: cleanVal(data.current_ctc),
+          expectedCTC: cleanVal(data.expected_ctc),
+          location: cleanVal(data.location),
+          noticePeriod: cleanVal(data.notice_period),
+          resumeName: file.name,
+          resumeFile: file
         }));
         toast.success("Details extracted successfully!");
-      }, 1000);
+      } catch (error: any) {
+        let errorMsg = error.message || "Failed to parse CV";
+        if (errorMsg.includes("503") || errorMsg.includes("UNAVAILABLE") || errorMsg.includes("high demand")) {
+          errorMsg = "Parse fails, please retry.";
+        }
+        toast.error(errorMsg);
+        setNewCandidate(prev => ({
+          ...prev,
+          resumeName: file.name,
+          resumeFile: file
+        }));
+      } finally {
+        setIsParsing(false);
+      }
     }
   };
 
@@ -109,36 +152,75 @@ export default function GlobalDatabase() {
     if (file && selectedCandidate) {
       setSelectedCandidate({
         ...selectedCandidate,
-        resumeName: file.name
+        resumeName: file.name,
+        resumeFile: file
       });
       toast.success("Resume updated successfully!");
     }
   };
 
-  const handleSaveNewCandidate = () => {
-    if (!newCandidate.name || !newCandidate.email || !newCandidate.phone || !newCandidate.currentCompany || !newCandidate.skills || !newCandidate.resumeName) {
-      toast.error("Please fill all mandatory fields and upload a resume.");
+  const handleSaveNewCandidate = async () => {
+    if (!newCandidate.name || !newCandidate.email || !newCandidate.phone || !newCandidate.currentCompany || !newCandidate.skills) {
+      toast.error("Please fill all mandatory fields.");
       return;
     }
-    
-    const candidate: Candidate = {
-      id: Math.random().toString(36).substr(2, 9),
-      name: newCandidate.name,
-      email: newCandidate.email,
-      phone: newCandidate.phone,
-      currentCompany: newCandidate.currentCompany,
-      skills: newCandidate.skills,
-      currentCTC: newCandidate.currentCTC,
-      expectedCTC: newCandidate.expectedCTC,
-      location: newCandidate.location,
-      noticePeriod: newCandidate.noticePeriod,
-      resumeName: newCandidate.resumeName,
-    };
 
-    setCandidates([candidate, ...candidates]);
-    setIsUploadModalOpen(false);
-    setNewCandidate({});
-    toast.success("Candidate added to Global Database!");
+    const noticeNum = parseInt(newCandidate.noticePeriod || "0", 10);
+    if (!isNaN(noticeNum) && noticeNum > 90) {
+      toast.error("Notice Period cannot be more than 90 days.");
+      return;
+    }
+
+    let currentCtc = newCandidate.currentCTC || "";
+    if (currentCtc && !currentCtc.toUpperCase().includes("LPA")) {
+      currentCtc += " LPA";
+    }
+
+    let expectedCtc = newCandidate.expectedCTC || "";
+    if (expectedCtc && !expectedCtc.toUpperCase().includes("LPA")) {
+      expectedCtc += " LPA";
+    }
+    
+    setIsSaving(true);
+    try {
+      const payload = {
+        skills: newCandidate.skills,
+        notice_period: newCandidate.noticePeriod || "",
+        expected_ctc: expectedCtc,
+        name: newCandidate.name,
+        current_ctc: currentCtc,
+        location: newCandidate.location || "",
+        current_company: newCandidate.currentCompany,
+        phone_number: newCandidate.phone,
+        email: newCandidate.email
+      };
+
+      const response = await superAdminApi.saveCandidate(newCandidate.resumeFile, payload);
+      
+      const candidate: Candidate = {
+        id: response.id?.toString() || Math.random().toString(36).substr(2, 9),
+        name: response.name,
+        email: response.email,
+        phone: response.phone_number,
+        currentCompany: response.current_company,
+        skills: response.skills,
+        currentCTC: response.current_ctc,
+        expectedCTC: response.expected_ctc,
+        location: response.location,
+        noticePeriod: response.notice_period,
+        resumeUrl: response.resume_file_path,
+        resumeName: newCandidate.resumeName,
+      };
+
+      setCandidates([candidate, ...candidates]);
+      setIsUploadModalOpen(false);
+      setNewCandidate({});
+      toast.success("Candidate added to Global Database!");
+    } catch (error: any) {
+      toast.error(error.message || "Failed to save candidate");
+    } finally {
+      setIsSaving(false);
+    }
   };
 
   const handleUpdateCandidate = () => {
@@ -177,7 +259,7 @@ export default function GlobalDatabase() {
         <div className="relative flex-1 max-w-sm">
           <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
           <Input
-            placeholder="Search candidates..."
+            placeholder="Search candidates with name, skills and CTC..."
             className="pl-8"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
@@ -194,40 +276,59 @@ export default function GlobalDatabase() {
               <TableHead>Phone No</TableHead>
               <TableHead>Current Company</TableHead>
               <TableHead>Skills</TableHead>
+              <TableHead>Current CTC</TableHead>
               <TableHead className="text-right">Actions</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
-            {filteredCandidates.length > 0 ? (
-              filteredCandidates.map((candidate) => (
+            {isLoading ? (
+              <TableRow>
+                <TableCell colSpan={7} className="text-center py-8">
+                  <Loader2 className="h-6 w-6 animate-spin mx-auto text-muted-foreground" />
+                  <p className="mt-2 text-sm text-muted-foreground">Loading candidates...</p>
+                </TableCell>
+              </TableRow>
+            ) : candidates.length === 0 ? (
+              <TableRow>
+                <TableCell colSpan={7} className="text-center py-8 text-muted-foreground">
+                  No candidates found
+                </TableCell>
+              </TableRow>
+            ) : (
+              candidates.map((candidate) => (
                 <TableRow key={candidate.id} className="cursor-pointer" onClick={() => {
                   setSelectedCandidate(candidate);
                   setIsDetailsModalOpen(true);
                   setIsEditing(false);
                 }}>
-                  <TableCell className="font-medium">{candidate.name}</TableCell>
+                  <TableCell className="font-medium">
+                    <div className="flex items-center space-x-3">
+                      <Avatar className="h-8 w-8">
+                        <AvatarFallback>{candidate.name.substring(0, 2).toUpperCase()}</AvatarFallback>
+                      </Avatar>
+                      <span>{candidate.name}</span>
+                    </div>
+                  </TableCell>
                   <TableCell>{candidate.email}</TableCell>
                   <TableCell>{candidate.phone}</TableCell>
                   <TableCell>{candidate.currentCompany}</TableCell>
-                  <TableCell className="max-w-[200px] truncate" title={candidate.skills}>{candidate.skills}</TableCell>
+                  <TableCell className="max-w-[200px] truncate" title={candidate.skills}>
+                    {candidate.skills}
+                  </TableCell>
+                  <TableCell>{candidate.currentCTC || "N/A"}</TableCell>
                   <TableCell className="text-right">
-                    <Button variant="ghost" size="icon" onClick={(e) => {
-                      e.stopPropagation();
-                      setSelectedCandidate(candidate);
-                      setIsDetailsModalOpen(true);
-                      setIsEditing(false);
-                    }}>
-                      <Eye className="h-4 w-4" />
-                    </Button>
+                    <div className="flex justify-end space-x-2">
+                      <Button variant="ghost" size="icon" onClick={(e) => {
+                        e.stopPropagation();
+                        setSelectedCandidate(candidate);
+                        setIsDetailsModalOpen(true);
+                      }}>
+                        <Eye className="h-4 w-4" />
+                      </Button>
+                    </div>
                   </TableCell>
                 </TableRow>
               ))
-            ) : (
-              <TableRow>
-                <TableCell colSpan={6} className="h-24 text-center">
-                  No candidates found.
-                </TableCell>
-              </TableRow>
             )}
           </TableBody>
         </Table>
@@ -235,16 +336,32 @@ export default function GlobalDatabase() {
 
       {/* Upload/Add Candidate Modal */}
       <Dialog open={isUploadModalOpen} onOpenChange={setIsUploadModalOpen}>
-        <DialogContent className="sm:max-w-[800px]">
+        <DialogContent onInteractOutside={(e) => e.preventDefault()} className="sm:max-w-[800px]">
           <DialogHeader>
             <DialogTitle>Add New Candidate</DialogTitle>
           </DialogHeader>
           <div className="grid gap-4 py-4">
             <div className="grid gap-2">
-              <Label htmlFor="resume">Upload Resume/CV (Mandatory)</Label>
-              <Input id="resume" type="file" accept=".pdf,.doc,.docx" onChange={handleFileUpload} />
-              {newCandidate.resumeName && (
-                <p className="text-sm text-muted-foreground">Uploaded: {newCandidate.resumeName}</p>
+              <Label htmlFor="resume">Upload Resume/CV (Optional)</Label>
+              <div className="relative">
+                <Input key={fileInputKey} id="resume" type="file" accept=".pdf,.doc,.docx" onChange={handleFileUpload} disabled={isParsing || isSaving} className="cursor-pointer pr-10" />
+                {!isParsing && newCandidate.resumeName && (
+                  <button 
+                    type="button" 
+                    onClick={() => {
+                      setNewCandidate(prev => ({...prev, resumeName: undefined, resumeFile: undefined}));
+                      setFileInputKey(Date.now());
+                    }} 
+                    className="absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground bg-background p-0.5 rounded-full"
+                    title="Remove file"
+                  >
+                    <X className="h-4 w-4" />
+                  </button>
+                )}
+              </div>
+              {isParsing && <p className="text-sm text-muted-foreground flex items-center gap-2 mt-1"><Loader2 className="h-4 w-4 animate-spin"/> Extracting details from resume...</p>}
+              {!isParsing && newCandidate.resumeName && (
+                <p className="text-sm text-muted-foreground mt-1">Uploaded: {newCandidate.resumeName}</p>
               )}
             </div>
             
@@ -286,13 +403,26 @@ export default function GlobalDatabase() {
                 <Input id="location" value={newCandidate.location || ""} onChange={e => setNewCandidate({...newCandidate, location: e.target.value})} />
               </div>
               <div className="grid gap-2">
-                <Label htmlFor="noticePeriod">Notice Period</Label>
-                <Input id="noticePeriod" value={newCandidate.noticePeriod || ""} onChange={e => setNewCandidate({...newCandidate, noticePeriod: e.target.value})} />
+                <Label htmlFor="noticePeriod">Notice Period (Days)</Label>
+                <Input id="noticePeriod" type="number" value={newCandidate.noticePeriod || ""} onChange={e => {
+                  const val = e.target.value;
+                  if (val === "") {
+                    setNewCandidate({...newCandidate, noticePeriod: val});
+                  } else {
+                    const num = parseInt(val, 10);
+                    if (!isNaN(num) && num > 90) {
+                      toast.error("Notice Period cannot be more than 90 days.");
+                    } else {
+                      setNewCandidate({...newCandidate, noticePeriod: val});
+                    }
+                  }
+                }} />
               </div>
             </div>
             
-            <Button className="w-full mt-4" onClick={handleSaveNewCandidate}>
-              Save Candidate
+            <Button className="w-full mt-4 gap-2" onClick={handleSaveNewCandidate} disabled={isParsing || isSaving}>
+              {isSaving && <Loader2 className="h-4 w-4 animate-spin" />}
+              {isSaving ? "Saving..." : "Save Candidate"}
             </Button>
           </div>
         </DialogContent>
@@ -300,7 +430,7 @@ export default function GlobalDatabase() {
 
       {/* Details/Edit Modal */}
       <Dialog open={isDetailsModalOpen} onOpenChange={setIsDetailsModalOpen}>
-        <DialogContent className="sm:max-w-[800px]">
+        <DialogContent onInteractOutside={(e) => e.preventDefault()} className="sm:max-w-[800px]">
           <DialogHeader className="flex flex-row items-center justify-between pb-2">
             <DialogTitle>{isEditing ? "Edit Candidate Details" : "Candidate Details"}</DialogTitle>
             {!isEditing && (

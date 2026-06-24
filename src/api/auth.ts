@@ -76,6 +76,20 @@ export const api = {
       }
       return json;
     },
+    resendOTP: async (data: { email: string; context: "login" }) => {
+      const response = await fetch(`${BASE_URL}/auth/resend-otp`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify(data),
+      });
+      const json = await response.json().catch(() => null);
+      if (!response.ok || (json && json.success === false)) {
+        throw new Error(json?.message || "Failed to resend OTP");
+      }
+      return json;
+    },
     forgotPassword: async (data: { email: string }) => {
       const response = await fetch(`${BASE_URL}/auth/forgot-password`, {
         method: "POST",

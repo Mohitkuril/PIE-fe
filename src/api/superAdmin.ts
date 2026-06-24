@@ -1,6 +1,69 @@
 import { BASE_URL, fetchWithAuth } from "./auth";
 
 export const superAdminApi = {
+  parseCV: async (file: File) => {
+    const formData = new FormData();
+    formData.append("file", file);
+    const response = await fetchWithAuth(`${BASE_URL}/super-admin/global-database/parse-cv`, {
+      method: "POST",
+      body: formData,
+    });
+    const json = await response.json().catch(() => null);
+    if (!response.ok || (json && json.success === false)) {
+      throw new Error(json?.message || "Failed to parse CV");
+    }
+    return json;
+  },
+  saveCandidate: async (file: File | null, payload: any) => {
+    const formData = new FormData();
+
+    if (file) {
+      formData.append("file", file);
+      
+      // The /candidates/upload endpoint expects individual fields
+      Object.keys(payload).forEach(key => {
+        if (payload[key] !== undefined && payload[key] !== null && payload[key] !== "") {
+          formData.append(key, payload[key]);
+        }
+      });
+
+      const response = await fetchWithAuth(`${BASE_URL}/super-admin/global-database/candidates/upload`, {
+        method: "POST",
+        body: formData,
+      });
+      const json = await response.json().catch(() => null);
+      if (!response.ok || (json && json.success === false)) {
+        throw new Error(json?.message || "Failed to save candidate with file");
+      }
+      return json.data || json;
+    } else {
+      // The /candidates endpoint expects a single stringified payload field
+      formData.append("payload", JSON.stringify(payload));
+      
+      const response = await fetchWithAuth(`${BASE_URL}/super-admin/global-database/candidates`, {
+        method: "POST",
+        body: formData,
+      });
+      const json = await response.json().catch(() => null);
+      if (!response.ok || (json && json.success === false)) {
+        throw new Error(json?.message || "Failed to save candidate");
+      }
+      return json.data || json;
+    }
+  },
+  getCandidates: async (page: number = 1, pageSize: number = 20, search?: string, skills?: string, ctc?: string) => {
+    let url = `${BASE_URL}/super-admin/global-database/candidates?page=${page}&page_size=${pageSize}`;
+    if (search) url += `&search=${encodeURIComponent(search)}`;
+    if (skills) url += `&skills=${encodeURIComponent(skills)}`;
+    if (ctc) url += `&ctc=${encodeURIComponent(ctc)}`;
+    
+    const response = await fetchWithAuth(url, { method: "GET" });
+    const json = await response.json().catch(() => null);
+    if (!response.ok || (json && json.success === false)) {
+      throw new Error(json?.message || "Failed to fetch candidates");
+    }
+    return json.data || json;
+  },
   getDashboard: async () => {
     const response = await fetchWithAuth(`${BASE_URL}/super-admin/dashboard`, {
       method: "GET",
@@ -72,9 +135,29 @@ export const superAdminApi = {
     });
     const json = await response.json().catch(() => null);
     if (!response.ok || (json && json.success === false)) {
-      throw new Error(json?.message || `Failed to fetch company users (${response.status})`);
+      throw new Error(json?.message || "Failed to fetch company users");
     }
     return json;
+  },
+  getCompanyResumes: async (companyId: number, page: number = 1, pageSize: number = 20) => {
+    const response = await fetchWithAuth(`${BASE_URL}/super-admin/companies/${companyId}/resumes?page=${page}&page_size=${pageSize}`, {
+      method: "GET",
+    });
+    const json = await response.json().catch(() => null);
+    if (!response.ok || (json && json.success === false)) {
+      throw new Error(json?.message || "Failed to fetch company resumes");
+    }
+    return json;
+  },
+  downloadCompanyResume: async (companyId: number, resumeId: number) => {
+    const response = await fetchWithAuth(`${BASE_URL}/super-admin/companies/${companyId}/resumes/${resumeId}/download`, {
+      method: "GET",
+    });
+    if (!response.ok) {
+      const json = await response.json().catch(() => null);
+      throw new Error(json?.message || "Failed to download resume");
+    }
+    return await response.blob();
   },
   getCompanyDetails: async (companyId: number) => {
     const response = await fetchWithAuth(`${BASE_URL}/super-admin/companies/${companyId}/details`, {

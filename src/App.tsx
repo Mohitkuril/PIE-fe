@@ -11,6 +11,7 @@ import Index from "./common/pages/Index";
 import NewWebsitePage from "./pages/website/New";
 import NotFound from "./common/pages/NotFound";
 import Login from "./pages/Login";
+import VerifyOtp from "./pages/VerifyOtp";
 import Register from "./pages/Register";
 import ForgotPassword from "./pages/ForgotPassword";
 import CreateUser from "./pages/CreateUser";
@@ -74,6 +75,7 @@ const App = () => (
             <Route path="/" element={<Index />} />
             <Route path="/new" element={<NewWebsitePage />} />
             <Route path="/login" element={<Login />} />
+            <Route path="/verify-otp" element={<VerifyOtp />} />
             <Route path="/register" element={<Register />} />
             <Route path="/forgot-password" element={<ForgotPassword />} />
             <Route path="/create-user/:token" element={<CreateUser />} />

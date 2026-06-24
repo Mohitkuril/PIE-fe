@@ -1,4 +1,4 @@
-import { Search, Plus, MoreVertical, X, Trash2, Eye, Calendar, CreditCard, Activity, Mail, ChevronLeft, ChevronRight, Loader2, Settings, PlusCircle, Shield } from "lucide-react";
+import { Search, Plus, MoreVertical, X, Trash2, Eye, Calendar, CreditCard, Activity, Mail, ChevronLeft, ChevronRight, Loader2, Settings, PlusCircle, Shield, Download } from "lucide-react";
 import { useState, useMemo, useEffect } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { superAdminApi } from "@/api/superAdmin";
@@ -51,6 +51,9 @@ export default function AdminsPage() {
 
   const [showCredits, setShowCredits] = useState(false);
   const [creditForm, setCreditForm] = useState({ amount: 0, notes: "" });
+
+  const [resumePage, setResumePage] = useState(1);
+  const [resumePageSize] = useState(20);
 
   const [debouncedSearch, setDebouncedSearch] = useState("");
 
@@ -105,8 +108,17 @@ export default function AdminsPage() {
     enabled: !!selectedAdmin?.id && showDetails,
   });
 
+  const { data: resumesData, isLoading: isLoadingResumes } = useQuery({
+    queryKey: ["company-resumes", selectedAdmin?.id, resumePage],
+    queryFn: () => superAdminApi.getCompanyResumes(selectedAdmin?.id, resumePage, resumePageSize),
+    enabled: !!selectedAdmin?.id && showDetails,
+  });
+
   const teamUsers = teamData?.data?.items || [];
   const companyDetails = detailsData?.data || {};
+  const companyResumes = resumesData?.data?.items || resumesData?.items || [];
+  const resumesTotal = resumesData?.data?.total || resumesData?.total || 0;
+  const resumesTotalPages = Math.ceil(resumesTotal / resumePageSize);
 
   const blockMutation = useMutation({
     mutationFn: (id: number) => superAdminApi.blockCompany(id),
@@ -124,6 +136,23 @@ export default function AdminsPage() {
       toast.success("Admin unblocked successfully");
     },
     onError: (err: any) => toast.error(err.message || "Failed to unblock admin"),
+  });
+
+  const downloadMutation = useMutation({
+    mutationFn: ({ companyId, resumeId, fileName }: { companyId: number, resumeId: number, fileName: string }) => 
+      superAdminApi.downloadCompanyResume(companyId, resumeId).then(blob => ({ blob, fileName })),
+    onSuccess: ({ blob, fileName }) => {
+      const url = window.URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = fileName || "resume.pdf";
+      document.body.appendChild(a);
+      a.click();
+      window.URL.revokeObjectURL(url);
+      document.body.removeChild(a);
+      toast.success("Download started");
+    },
+    onError: (err: any) => toast.error(err.message || "Failed to download resume"),
   });
 
   const adminList = data?.data?.items || [];
@@ -507,6 +536,9 @@ export default function AdminsPage() {
                       <TabsTrigger value="credits" className="rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent px-4 py-3 font-medium">
                         Credit History
                       </TabsTrigger>
+                      <TabsTrigger value="resumes" className="rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent px-4 py-3 font-medium">
+                        Resumes ({resumesTotal})
+                      </TabsTrigger>
                     </TabsList>
                   </div>
 
@@ -597,6 +629,95 @@ export default function AdminsPage() {
                             )}
                           </tbody>
                         </table>
+                      </div>
+                    </TabsContent>
+
+                    <TabsContent value="resumes" className="mt-0 outline-none">
+                      <div className="rounded-lg border border-border overflow-hidden">
+                        <table className="w-full text-sm">
+                          <thead className="bg-secondary/30 border-b border-border">
+                            <tr>
+                              <th className="text-left py-3 px-4 text-xs font-medium text-muted-foreground uppercase tracking-wider">Name</th>
+                              <th className="text-left py-3 px-4 text-xs font-medium text-muted-foreground uppercase tracking-wider">Phone / Email</th>
+                              <th className="text-left py-3 px-4 text-xs font-medium text-muted-foreground uppercase tracking-wider">Current Company</th>
+                              <th className="text-left py-3 px-4 text-xs font-medium text-muted-foreground uppercase tracking-wider">Skills</th>
+                              <th className="text-right py-3 px-4 text-xs font-medium text-muted-foreground uppercase tracking-wider">Actions</th>
+                            </tr>
+                          </thead>
+                          <tbody>
+                            {isLoadingResumes ? (
+                              <tr>
+                                <td colSpan={5} className="py-8 text-center text-muted-foreground">
+                                  <Loader2 className="h-5 w-5 animate-spin mx-auto mb-2" />
+                                  Loading resumes...
+                                </td>
+                              </tr>
+                            ) : companyResumes.length === 0 ? (
+                              <tr>
+                                <td colSpan={5} className="py-8 text-center text-muted-foreground">No resumes found for this company</td>
+                              </tr>
+                            ) : (
+                              companyResumes.map((r: any) => (
+                                <tr key={r.id} className="border-b border-border last:border-0 hover:bg-muted/30 transition-colors">
+                                  <td className="py-3 px-4">
+                                    <p className="font-medium text-foreground">{r.name || "N/A"}</p>
+                                  </td>
+                                  <td className="py-3 px-4">
+                                    <p className="text-xs text-foreground font-medium">{r.phone_number || "N/A"}</p>
+                                    <p className="text-xs text-muted-foreground mt-0.5">{r.email}</p>
+                                  </td>
+                                  <td className="py-3 px-4 text-muted-foreground">
+                                    {r.current_company || "-"}
+                                  </td>
+                                  <td className="py-3 px-4 text-muted-foreground max-w-[200px] truncate" title={r.skills}>
+                                    {r.skills || "-"}
+                                  </td>
+                                  <td className="py-3 px-4 text-right">
+                                    <Button 
+                                      variant="ghost" 
+                                      size="sm" 
+                                      onClick={() => downloadMutation.mutate({ companyId: selectedAdmin?.id, resumeId: r.id, fileName: r.file_name })}
+                                      disabled={downloadMutation.isPending}
+                                    >
+                                      {downloadMutation.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />}
+                                    </Button>
+                                  </td>
+                                </tr>
+                              ))
+                            )}
+                          </tbody>
+                        </table>
+                        
+                        {!isLoadingResumes && resumesTotal > 0 && (
+                          <div className="px-4 py-3 border-t border-border bg-secondary/10 flex items-center justify-between">
+                            <p className="text-xs text-muted-foreground">
+                              Showing <span className="font-medium text-foreground">{Math.min(companyResumes.length, resumePageSize)}</span> of <span className="font-medium text-foreground">{resumesTotal}</span> resumes
+                            </p>
+                            <div className="flex items-center gap-2">
+                              <Button 
+                                variant="outline" 
+                                size="icon" 
+                                className="h-7 w-7" 
+                                onClick={() => setResumePage(p => Math.max(1, p - 1))}
+                                disabled={resumePage === 1}
+                              >
+                                <ChevronLeft className="h-3 w-3" />
+                              </Button>
+                              <span className="text-xs text-muted-foreground">
+                                {resumePage} / {resumesTotalPages}
+                              </span>
+                              <Button 
+                                variant="outline" 
+                                size="icon" 
+                                className="h-7 w-7" 
+                                onClick={() => setResumePage(p => Math.min(resumesTotalPages, p + 1))}
+                                disabled={resumePage === resumesTotalPages || resumesTotalPages === 0}
+                              >
+                                <ChevronRight className="h-3 w-3" />
+                              </Button>
+                            </div>
+                          </div>
+                        )}
                       </div>
                     </TabsContent>
                   </div>
