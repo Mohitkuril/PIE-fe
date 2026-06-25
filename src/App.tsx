@@ -72,8 +72,8 @@ const App = () => (
       <AuthProvider>
         <BrowserRouter>
           <Routes>
-            <Route path="/" element={<Index />} />
-            <Route path="/new" element={<NewWebsitePage />} />
+            {/* <Route path="/" element={<Index />} /> */}
+            <Route path="/" element={<NewWebsitePage />} />
             <Route path="/login" element={<Login />} />
             <Route path="/verify-otp" element={<VerifyOtp />} />
             <Route path="/register" element={<Register />} />

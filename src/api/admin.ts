@@ -186,7 +186,7 @@ export const adminApi = {
     }
     return json;
   },
-  updateUser: async (id: number, data: { name: string; email: string; role: string; allocated_credits: number }) => {
+  updateUser: async (id: number, data: any) => {
     const response = await fetchWithAuth(`${BASE_URL}/company-users/users/${id}`, {
       method: "PUT",
       headers: { "Content-Type": "application/json" },
@@ -234,6 +234,16 @@ export const adminApi = {
     const json = await response.json().catch(() => null);
     if (!response.ok || (json && json.success === false)) {
       throw new Error(json?.message || json?.detail || `Failed to create user (${response.status})`);
+    }
+    return json;
+  },
+  deleteUser: async (id: number) => {
+    const response = await fetchWithAuth(`${BASE_URL}/company-users/users/${id}`, {
+      method: "DELETE",
+    });
+    const json = await response.json().catch(() => null);
+    if (!response.ok || (json && json.success === false)) {
+      throw new Error(json?.message || json?.detail || `Failed to delete user (${response.status})`);
     }
     return json;
   },

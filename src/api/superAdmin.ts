@@ -37,12 +37,10 @@ export const superAdminApi = {
       }
       return json.data || json;
     } else {
-      // The /candidates endpoint expects a single stringified payload field
-      formData.append("payload", JSON.stringify(payload));
-      
       const response = await fetchWithAuth(`${BASE_URL}/super-admin/global-database/candidates`, {
         method: "POST",
-        body: formData,
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
       });
       const json = await response.json().catch(() => null);
       if (!response.ok || (json && json.success === false)) {
@@ -63,6 +61,38 @@ export const superAdminApi = {
       throw new Error(json?.message || "Failed to fetch candidates");
     }
     return json.data || json;
+  },
+  updateCandidate: async (candidateId: string, payload: any, file?: File | null) => {
+    const formData = new FormData();
+    if (file) {
+      formData.append("file", file);
+    }
+
+    Object.keys(payload).forEach(key => {
+      if (payload[key] !== undefined && payload[key] !== null) {
+        formData.append(key, payload[key]);
+      }
+    });
+
+    const response = await fetchWithAuth(`${BASE_URL}/super-admin/global-database/candidates/${candidateId}`, {
+      method: "PUT",
+      body: formData,
+    });
+    const json = await response.json().catch(() => null);
+    if (!response.ok || (json && json.success === false)) {
+      throw new Error(json?.message || "Failed to update candidate");
+    }
+    return json.data || json;
+  },
+  deleteCandidate: async (candidateId: string) => {
+    const response = await fetchWithAuth(`${BASE_URL}/super-admin/global-database/candidates/${candidateId}`, {
+      method: "DELETE",
+    });
+    const json = await response.json().catch(() => null);
+    if (!response.ok || (json && json.success === false)) {
+      throw new Error(json?.message || "Failed to delete candidate");
+    }
+    return json;
   },
   getDashboard: async () => {
     const response = await fetchWithAuth(`${BASE_URL}/super-admin/dashboard`, {

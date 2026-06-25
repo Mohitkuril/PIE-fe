@@ -24,6 +24,14 @@ import {
   Users,
   X,
   Zap,
+  LockKeyhole,
+  ArrowUpCircle,
+  Mail,
+  Eye,
+  Briefcase,
+  Rocket,
+  Building2,
+  Globe2
 } from "lucide-react";
 
 import "./New.css";
@@ -37,16 +45,13 @@ const dimensions = [
   { name: "Role compatibility", value: 92, icon: CircleDot, color: "#CA061E", detail: "Scores the complete match, not just keyword overlap." },
 ];
 
-const candidates = [
-  { name: "Maya Chen", role: "Staff Product Engineer", score: 94, match: "Exceptional", initials: "MC", color: "#CA061E", values: [95, 91, 82, 92, 96, 94] },
-  { name: "Noah Williams", role: "Senior Platform Engineer", score: 87, match: "Strong", initials: "NW", color: "#FFFFFF", values: [88, 94, 90, 79, 84, 87] },
-];
+
 
 const solutions = [
-  { id: "01", title: "Tech & startups", text: "Move at product speed without compromising the signal.", metric: "3.2x", label: "faster shortlists" },
-  { id: "02", title: "Recruitment agencies", text: "Turn expertise into a repeatable, client-visible advantage.", metric: "41%", label: "more placements" },
-  { id: "03", title: "In-house recruiting", text: "Give every stakeholder one trusted source of candidate truth.", metric: "62%", label: "less review time" },
-  { id: "04", title: "Enterprise teams", text: "Standardize evaluation across roles, regions, and permissions.", metric: "100%", label: "auditable decisions" },
+  { id: "01", title: "Tech & startups", text: "Move at product speed without compromising the signal.", metric: "3.2x", label: "faster shortlists", icon: Rocket },
+  { id: "02", title: "Recruitment agencies", text: "Turn expertise into a repeatable, client-visible advantage.", metric: "41%", label: "more placements", icon: Briefcase },
+  { id: "03", title: "In-house recruiting", text: "Give every stakeholder one trusted source of candidate truth.", metric: "62%", label: "less review time", icon: Building2 },
+  { id: "04", title: "Enterprise teams", text: "Standardize evaluation across roles, regions, and permissions.", metric: "100%", label: "auditable decisions", icon: Globe2 },
 ];
 
 function PieMark({ small = false }: { small?: boolean }) {
@@ -59,20 +64,16 @@ function PieMark({ small = false }: { small?: boolean }) {
   );
 }
 
-function RadarChart({ values, color, id }: { values: number[]; color: string; id: string }) {
-  const points = values.map((value, index) => {
-    const angle = (Math.PI * 2 * index) / values.length - Math.PI / 2;
-    const radius = value * 0.76;
-    return `${100 + Math.cos(angle) * radius},${100 + Math.sin(angle) * radius}`;
-  }).join(" ");
+function RadarChart({ candidates }: { candidates: any[] }) {
+  const numPoints = candidates[0].values.length;
 
   return (
     <svg viewBox="0 0 200 200" className="radar-chart" aria-label="Candidate intelligence radar chart">
       {[30, 55, 80].map((radius) => (
         <polygon
           key={radius}
-          points={values.map((_, index) => {
-            const angle = (Math.PI * 2 * index) / values.length - Math.PI / 2;
+          points={candidates[0].values.map((_: any, index: number) => {
+            const angle = (Math.PI * 2 * index) / numPoints - Math.PI / 2;
             return `${100 + Math.cos(angle) * radius},${100 + Math.sin(angle) * radius}`;
           }).join(" ")}
           fill="none"
@@ -80,27 +81,42 @@ function RadarChart({ values, color, id }: { values: number[]; color: string; id
           strokeWidth="1"
         />
       ))}
-      {values.map((_, index) => {
-        const angle = (Math.PI * 2 * index) / values.length - Math.PI / 2;
+      {candidates[0].values.map((_: any, index: number) => {
+        const angle = (Math.PI * 2 * index) / numPoints - Math.PI / 2;
         return <line key={index} x1="100" y1="100" x2={100 + Math.cos(angle) * 80} y2={100 + Math.sin(angle) * 80} stroke="rgba(255,255,255,.08)" />;
       })}
-      <defs>
-        <linearGradient id={id} x1="0" x2="1">
-          <stop stopColor={color} stopOpacity=".5" />
-          <stop offset="1" stopColor={color} stopOpacity=".08" />
-        </linearGradient>
-      </defs>
-      <motion.polygon
-        initial={{ opacity: 0, scale: 0.3 }}
-        whileInView={{ opacity: 1, scale: 1 }}
-        transition={{ duration: 1, ease: "easeOut" }}
-        viewport={{ once: true }}
-        points={points}
-        fill={`url(#${id})`}
-        stroke={color}
-        strokeWidth="2"
-        style={{ transformOrigin: "center" }}
-      />
+      
+      {candidates.map((c, i) => {
+        const points = c.values.map((value: number, index: number) => {
+          const angle = (Math.PI * 2 * index) / numPoints - Math.PI / 2;
+          const radius = value * 0.76;
+          return `${100 + Math.cos(angle) * radius},${100 + Math.sin(angle) * radius}`;
+        }).join(" ");
+        
+        const id = `radar-grad-${i}`;
+        
+        return (
+          <g key={c.name}>
+            <defs>
+              <linearGradient id={id} x1="0" x2="1">
+                <stop stopColor={c.color} stopOpacity=".4" />
+                <stop offset="1" stopColor={c.color} stopOpacity=".05" />
+              </linearGradient>
+            </defs>
+            <motion.polygon
+              initial={{ opacity: 0, scale: 0.3 }}
+              whileInView={{ opacity: 1, scale: 1 }}
+              transition={{ duration: 1, ease: "easeOut", delay: i * 0.2 }}
+              viewport={{ once: true }}
+              points={points}
+              fill={`url(#${id})`}
+              stroke={c.color}
+              strokeWidth="2"
+              style={{ transformOrigin: "center" }}
+            />
+          </g>
+        );
+      })}
     </svg>
   );
 }
@@ -118,7 +134,11 @@ export default function NewWebsitePage() {
   }, [isDarkMode]);
 
   const [activeDimension, setActiveDimension] = useState(0);
-  const [activeCandidate, setActiveCandidate] = useState(0);
+
+  const candidates = [
+    { name: "Maya Chen", role: "Staff Product Engineer", score: 94, match: "Perfect", initials: "MC", color: "#CA061E", values: [95, 91, 82, 92, 96, 94] },
+    { name: "Noah Williams", role: "Senior Platform Engineer", score: 87, match: "Strong", initials: "NW", color: !isDarkMode ? "#0a0d0a" : "#FFFFFF", values: [88, 94, 90, 79, 84, 87] },
+  ];
   const mouseX = useMotionValue(0);
   const mouseY = useMotionValue(0);
   const glowX = useSpring(mouseX, { stiffness: 80, damping: 25 });
@@ -308,27 +328,72 @@ export default function NewWebsitePage() {
             <p>See the whole field, understand the tradeoffs, and move with conviction.</p>
           </div>
           <div className="terminal reveal">
-            <div className="terminal-bar"><div className="terminal-brand"><PieMark small /><span>PIE / COMPARE</span></div><div className="terminal-status"><i /> LIVE ANALYSIS</div><button><Command size={14} /> K</button></div>
-            <div className="terminal-body">
-              <div className="candidate-tabs">
-                {candidates.map((candidate, index) => (
-                  <button key={candidate.name} className={activeCandidate === index ? "active" : ""} onClick={() => setActiveCandidate(index)}>
-                    <span style={{ background: candidate.color }}>{candidate.initials}</span><div><strong>{candidate.name}</strong><small>{candidate.role}</small></div><b>{candidate.score}</b>
-                  </button>
-                ))}
+            <div className="terminal-bar">
+              <div className="terminal-brand" style={{ gap: '6px' }}>
+                <img src="/favicon.png" alt="PIE Logo" style={{ width: 16, height: 16, objectFit: 'contain', borderRadius: '4px' }} />
+                <span>PIE / COMPARE</span>
               </div>
-              <div className="candidate-main">
-                <AnimatePresence mode="wait">
-                  <motion.div key={activeCandidate} className="candidate-overview" initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -20 }}>
-                    <div className="radar-wrap"><RadarChart values={candidates[activeCandidate].values} color={candidates[activeCandidate].color} id={`radar-${activeCandidate}`} /><span className="radar-score"><strong>{candidates[activeCandidate].score}</strong><small>PIE SCORE</small></span></div>
-                    <div className="analysis-panel"><span>AI SUMMARY</span><h3>{candidates[activeCandidate].match} match</h3><p>{activeCandidate === 0 ? "Unusually strong systems thinker with clear evidence of cross-functional leadership and high-complexity delivery." : "High-integrity platform specialist with exceptional risk awareness and a consistent record of operational excellence."}</p><div className="evidence-row"><span><Check size={14} /> 14 strengths</span><span><CircleDot size={14} /> 2 watchpoints</span></div></div>
-                  </motion.div>
-                </AnimatePresence>
-                <div className="score-table">
-                  {dimensions.map((dimension, index) => (
-                    <div key={dimension.name}><span>{dimension.name}</span><div><motion.i initial={{ width: 0 }} whileInView={{ width: `${candidates[activeCandidate].values[index]}%` }} /></div><b>{candidates[activeCandidate].values[index]}</b></div>
+              <div className="terminal-status"><i /> LIVE ANALYSIS</div>
+            </div>
+            <div className="terminal-body">
+              {/* TOP: Shared Radar Section */}
+              <div className="shared-radar-section">
+                <div style={{ width: '100%', maxWidth: 220 }}>
+                  <RadarChart candidates={candidates} />
+                </div>
+                <div className="radar-legend">
+                  {candidates.map((c) => (
+                    <span key={c.name}>
+                      <i style={{ background: c.color }} /> {c.name}
+                    </span>
                   ))}
                 </div>
+              </div>
+
+              {/* BOTTOM: Side-by-side Candidates */}
+              <div className="candidates-compare-grid">
+                {candidates.map((candidate, i) => (
+                  <div key={candidate.name} className="candidate-compare-col" style={{ borderTop: `3px solid ${candidate.color}` }}>
+                    <div className="candidate-header">
+                      <h3>{candidate.name}</h3>
+                      <div className="candidate-badge" style={{ color: candidate.color, backgroundColor: `${candidate.color}15` }}>
+                        {candidate.match === "Perfect" || candidate.match === "Strong" ? <Sparkles /> : <ShieldCheck />}
+                        {candidate.match} Match
+                      </div>
+                    </div>
+                    
+                    <div className="candidate-score-row">
+                      <h4>{candidate.score}</h4>
+                      <div>
+                        <span className="overall">Overall</span>
+                        <br />
+                        <div className={`candidate-confidence ${!isDarkMode ? "light-mode" : ""}`}>
+                          <Check size={10} color={candidate.color} /> 85% Confidence
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="score-table">
+                      {dimensions.map((dim, index) => (
+                        <div key={dim.name} className="score-row">
+                          <span>{dim.name}</span>
+                          <div className="score-bar-bg">
+                            <motion.div 
+                              className="score-bar-fill" 
+                              style={{ 
+                                backgroundColor: candidate.color,
+                                width: 0 
+                              }}
+                              whileInView={{ width: `${candidate.values[index]}%` }}
+                              transition={{ duration: 1, ease: "easeOut", delay: 0.2 }}
+                            />
+                          </div>
+                          <b>{candidate.values[index]}</b>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                ))}
               </div>
             </div>
           </div>
@@ -336,38 +401,64 @@ export default function NewWebsitePage() {
 
         <section className="collaboration section-pad">
           <div className="collab-copy reveal">
-            <span className="section-number">04 / SHARED INTELLIGENCE</span>
-            <h2>One decision.<br /><em>Every voice aligned.</em></h2>
-            <p>Move from scattered opinions to a transparent evaluation system. Every comment tied to evidence. Every decision recorded.</p>
+            <span className="section-number">04 / ACCESS & ROLES</span>
+            <h2>Structured teams.<br /><em>Controlled intelligence.</em></h2>
+            <p>Administer your organization with precise access levels. Assign Viewers for oversight, Analyzers for active processing, and let roles evolve seamlessly with automated request workflows.</p>
             <div className="feature-list">
-              <span><Users size={17} /> Live team calibration</span>
-              <span><MessageSquareText size={17} /> Evidence-backed comments</span>
-              <span><ShieldCheck size={17} /> Complete audit trails</span>
+              <span><ShieldCheck size={17} /> Admin-controlled assignments</span>
+              <span><LockKeyhole size={17} /> Secure Viewer & Analyzer permissions</span>
+              <span><ArrowUpCircle size={17} /> Automated upgrade requests</span>
             </div>
           </div>
           <div className="workspace reveal">
-            <div className="workspace-head"><span>STAFF ENGINEER / EVALUATION</span><div><i>AR</i><i>KS</i><i>+3</i></div></div>
+            <div className="workspace-head"><span>TEAM MANAGEMENT / PIE HIRE</span><div><i>AD</i><i>V1</i><i>A1</i></div></div>
             <div className="workspace-content">
-              <div className="pipeline"><small>PIPELINE</small>{["Screen", "Technical", "Panel", "Decision"].map((stage, index) => <div className={index === 2 ? "current" : ""} key={stage}><span>{index < 2 ? <Check size={12} /> : index + 1}</span>{stage}</div>)}</div>
+              <div className="pipeline">
+                <small>ROLES</small>
+                <div className="current"><span><ShieldCheck size={12} /></span>Admin (1)</div>
+                <div><span><Briefcase size={12} /></span>Analyzer (2)</div>
+                <div><span><Eye size={12} /></span>Viewer (3)</div>
+              </div>
               <div className="activity">
-                <div className="activity-head"><strong>Decision room</strong><span><i /> 4 online</span></div>
-                <div className="comment"><b style={{ background: "#CA061E" }}>AR</b><div><strong>Amelia R.</strong><small>2m ago</small><p>The architecture example strongly validates the systems-thinking score.</p><span>Linked evidence · Interview 3:42</span></div></div>
-                <div className="comment"><b style={{ background: "#FFFFFF" }}>KS</b><div><strong>Kai S.</strong><small>just now</small><p>Agreed. Raising my recommendation to strong hire.</p><span className="recommendation"><BadgeCheck size={13} /> Strong hire</span></div></div>
-                <div className="composer"><span>Add evidence or comment...</span><button><ArrowRight size={15} /></button></div>
+                <div className="activity-head"><strong>Team Access</strong><span><i /> 5 active users</span></div>
+                
+                <div className="comment"><b style={{ background: "#CA061E", color: "#FFF" }}>AD</b><div><strong>Sarah K. (Admin)</strong><small>Owner</small><p>Full access. Can invite users and manage roles.</p></div></div>
+                
+                <div className="comment"><b style={{ background: "#333", color: "#FFF" }}>AN</b><div><strong>Alex M. (Analyzer)</strong><small>Joined 2d ago</small><p>Uploads JDs, analyzes resumes, and compares candidates.</p></div></div>
+                
+                <div className="comment"><b style={{ background: "#555", color: "#FFF" }}>VW</b><div><strong>Jamie L. (Viewer)</strong><small>Pending Upgrade</small><p>Reviews candidates and JDs. Has requested Admin access.</p><span className="recommendation" style={{ color: "#f5a623", borderColor: "rgba(245,166,35,0.2)" }}><ArrowUpCircle size={13} /> Requesting Upgrade</span></div></div>
+                
+                <div className="composer"><span>Approve Jamie's request?</span><button style={{ color: "var(--lime)" }}><Check size={15} /></button></div>
               </div>
             </div>
-            <motion.div className="decision-toast" animate={{ y: [0, -5, 0] }} transition={{ duration: 3, repeat: Infinity }}><div><Sparkles size={16} /><span><small>CONSENSUS UPDATED</small><strong>Strong hire · 92% confidence</strong></span></div><BadgeCheck /></motion.div>
+            <motion.div className="decision-toast" animate={{ y: [0, -5, 0] }} transition={{ duration: 3, repeat: Infinity }}><div><Mail size={16} /><span><small>NOTIFICATION</small><strong>Upgrade request approved</strong></span></div><Check /></motion.div>
           </div>
         </section>
 
         <section className="solutions section-pad" id="solutions">
           <div className="section-heading reveal"><span className="section-number">05 / BUILT FOR YOUR REALITY</span><h2>Intelligence that<br /><em>adapts to the mission.</em></h2></div>
           <div className="solution-grid reveal">
-            {solutions.map((solution) => (
-              <motion.article key={solution.id} whileHover={{ y: -8 }} transition={{ type: "spring", stiffness: 250, damping: 20 }}>
-                <div className="solution-top"><span>{solution.id}</span><ArrowRight /></div><h3>{solution.title}</h3><p>{solution.text}</p><div className="solution-metric"><strong>{solution.metric}</strong><span>{solution.label}</span></div><div className="solution-glow" />
-              </motion.article>
-            ))}
+            {solutions.map((solution) => {
+              const Icon = solution.icon;
+              return (
+                <motion.article key={solution.id} whileHover={{ y: -8 }} transition={{ type: "spring", stiffness: 250, damping: 20 }}>
+                  <div className="solution-top">
+                    <span className="solution-id">{solution.id}</span>
+                    <div className="solution-icon-wrap"><Icon size={22} strokeWidth={1.5} /></div>
+                  </div>
+                  <div className="solution-content">
+                    <h3>{solution.title}</h3>
+                    <p>{solution.text}</p>
+                    <div className="solution-metric">
+                      <strong>{solution.metric}</strong>
+                      <span>{solution.label}</span>
+                    </div>
+                  </div>
+                  <div className="solution-glow" />
+                  <div className="solution-bg-icon"><Icon size={160} strokeWidth={0.5} /></div>
+                </motion.article>
+              );
+            })}
           </div>
         </section>
 

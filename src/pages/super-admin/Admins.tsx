@@ -1,5 +1,6 @@
 import { Search, Plus, MoreVertical, X, Trash2, Eye, Calendar, CreditCard, Activity, Mail, ChevronLeft, ChevronRight, Loader2, Settings, PlusCircle, Shield, Download } from "lucide-react";
 import { useState, useMemo, useEffect } from "react";
+import { useNavigate } from "react-router-dom";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { superAdminApi } from "@/api/superAdmin";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -36,6 +37,7 @@ const mockCreditHistory = [
 ];
 
 export default function AdminsPage() {
+  const navigate = useNavigate();
   const queryClient = useQueryClient();
   const [page, setPage] = useState(1);
   const [pageSize] = useState(20);
@@ -638,9 +640,9 @@ export default function AdminsPage() {
                           <thead className="bg-secondary/30 border-b border-border">
                             <tr>
                               <th className="text-left py-3 px-4 text-xs font-medium text-muted-foreground uppercase tracking-wider">Name</th>
-                              <th className="text-left py-3 px-4 text-xs font-medium text-muted-foreground uppercase tracking-wider">Phone / Email</th>
-                              <th className="text-left py-3 px-4 text-xs font-medium text-muted-foreground uppercase tracking-wider">Current Company</th>
-                              <th className="text-left py-3 px-4 text-xs font-medium text-muted-foreground uppercase tracking-wider">Skills</th>
+                              <th className="text-left py-3 px-4 text-xs font-medium text-muted-foreground uppercase tracking-wider">Role</th>
+                              <th className="text-left py-3 px-4 text-xs font-medium text-muted-foreground uppercase tracking-wider">Match</th>
+                              <th className="text-center py-3 px-4 text-xs font-medium text-muted-foreground uppercase tracking-wider">Score</th>
                               <th className="text-right py-3 px-4 text-xs font-medium text-muted-foreground uppercase tracking-wider">Actions</th>
                             </tr>
                           </thead>
@@ -660,17 +662,29 @@ export default function AdminsPage() {
                               companyResumes.map((r: any) => (
                                 <tr key={r.id} className="border-b border-border last:border-0 hover:bg-muted/30 transition-colors">
                                   <td className="py-3 px-4">
-                                    <p className="font-medium text-foreground">{r.name || "N/A"}</p>
+                                    <p 
+                                      className="font-medium text-primary hover:underline cursor-pointer"
+                                      onClick={() => {
+                                        if (r.analysis?.id) {
+                                          navigate(`/user/report/${r.analysis.id}/${r.job_description_id || 0}`);
+                                        }
+                                      }}
+                                    >
+                                      {r.analysis?.raw_json?.global_context?.candidate_name || r.file_name || "N/A"}
+                                    </p>
                                   </td>
                                   <td className="py-3 px-4">
-                                    <p className="text-xs text-foreground font-medium">{r.phone_number || "N/A"}</p>
-                                    <p className="text-xs text-muted-foreground mt-0.5">{r.email}</p>
+                                    <p className="text-sm text-foreground">{r.analysis?.raw_json?.global_context?.target_role || "-"}</p>
                                   </td>
-                                  <td className="py-3 px-4 text-muted-foreground">
-                                    {r.current_company || "-"}
+                                  <td className="py-3 px-4">
+                                    <Badge variant="outline" className="font-medium">
+                                      {r.analysis?.raw_json?.global_context?.overall_recommendation_label || "-"}
+                                    </Badge>
                                   </td>
-                                  <td className="py-3 px-4 text-muted-foreground max-w-[200px] truncate" title={r.skills}>
-                                    {r.skills || "-"}
+                                  <td className="py-3 px-4 text-center">
+                                    <div className="inline-flex items-center justify-center font-bold text-sm bg-primary/10 text-primary px-2 py-1 rounded">
+                                      {r.analysis?.score ?? "-"}
+                                    </div>
                                   </td>
                                   <td className="py-3 px-4 text-right">
                                     <Button 

@@ -1,33 +1,57 @@
 import { useState } from "react";
-import { User, Mail, Shield, Building2, Save, Loader2, PencilLine, Check, X, Phone, Globe, MapPin, Briefcase } from "lucide-react";
+import { User, Users, Mail, Shield, Building2, Save, Loader2, PencilLine, Check, X, Phone, Globe, MapPin, Briefcase } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import { useMutation } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { api } from "@/api/auth";
+import { adminApi } from "@/api/admin";
 import { toast } from "sonner";
 
 export default function SettingsPage() {
-  const { user } = useAuth();
+  const { user, login } = useAuth();
+  const queryClient = useQueryClient();
 
-  const adminName = user?.admin_name || user?.company_details?.admin_name;
-  const companyName = user?.company_name || user?.company_details?.name;
-  const industry = user?.industry || user?.company_details?.industry;
-  const city = user?.city || user?.company_details?.city;
-  const country = user?.country || user?.company_details?.country;
-  const website = user?.website || user?.company_details?.website;
+  const adminName = user?.admin_name || user?.company_details?.admin_name || "";
+  const companyName = user?.company_name || user?.company_details?.name || "";
+  const industry = user?.industry || user?.company_details?.industry || "";
+  const city = user?.city || user?.company_details?.city || "";
+  const country = user?.country || user?.company_details?.country || "";
+  const website = user?.website || user?.company_details?.website || "";
+  const companySize = user?.company_size || user?.company_details?.company_size || "";
+  const designation = user?.designation || "";
   
-  const [name, setName] = useState(user?.name || "");
-  const [isEditingName, setIsEditingName] = useState(false);
+  const [isEditing, setIsEditing] = useState(false);
+  const [editForm, setEditForm] = useState({
+    name: user?.name || "",
+    admin_name: adminName,
+    company_name: companyName,
+    email: user?.email || "",
+    role: user?.role || "",
+    allocated_credits: user?.allocated_credits || user?.credits || 0,
+    phone_number: user?.phone_number || "",
+    industry: industry,
+    company_size: companySize,
+    city: city,
+    country: country,
+    website: website,
+    designation: designation
+  });
 
   const updateMutation = useMutation({
-    mutationFn: (data: { name: string }) => api.auth.updateMe(data),
-    onSuccess: () => {
+    mutationFn: (data: any) => adminApi.updateUser(user?.id, data),
+    onSuccess: (data) => {
       toast.success("Profile updated successfully");
-      setIsEditingName(false);
-      // Let the app know context state might be slightly stale, but it's fine for simple display.
-      // Next time they login or refresh it will sync.
+      setIsEditing(false);
+      
+      // Update local storage and context if backend returns the new user
+      if (data?.data) {
+        const token = localStorage.getItem("pie_token");
+        if (token) {
+          login(token, data.data);
+        }
+      }
     },
     onError: (err: any) => {
       toast.error(err.message || "Failed to update profile");
@@ -35,21 +59,34 @@ export default function SettingsPage() {
   });
 
   const handleSave = () => {
-    if (!name.trim()) {
+    if (!editForm.name.trim()) {
       toast.error("Name cannot be empty");
       return;
     }
-    updateMutation.mutate({ name });
+    updateMutation.mutate(editForm);
   };
 
   const handleCancel = () => {
-    setName(user?.name || "");
-    setIsEditingName(false);
+    setEditForm({
+      name: user?.name || "",
+      admin_name: adminName,
+      company_name: companyName,
+      email: user?.email || "",
+      role: user?.role || "",
+      allocated_credits: user?.allocated_credits || user?.credits || 0,
+      phone_number: user?.phone_number || "",
+      industry: industry,
+      company_size: companySize,
+      city: city,
+      country: country,
+      website: website,
+      designation: designation
+    });
+    setIsEditing(false);
   };
 
   const role = user?.role?.toLowerCase() || "";
-  const isEditableRole = role === "admin" || role === "user";
-  const initials = ((isEditingName ? user?.name : name) || user?.name || "SA").substring(0, 2).toUpperCase();
+  const initials = ((isEditing ? editForm.name : user?.name) || "SA").substring(0, 2).toUpperCase();
 
   return (
     <div className="p-6 lg:p-10 animate-fade-in max-w-4xl mx-auto">
@@ -77,139 +114,236 @@ export default function SettingsPage() {
 
             {/* Details Section */}
             <div className="flex-1 w-full space-y-6 pt-2">
-              <div>
-                {isEditableRole ? (
-                  <div className="flex items-center min-h-[40px] group">
-                    {isEditingName ? (
-                      <div className="flex items-center gap-2 animate-in fade-in slide-in-from-left-2 duration-200">
+              <div className="flex items-start justify-between">
+                {isEditing ? (
+                  <div className="w-full space-y-4 animate-in fade-in slide-in-from-left-2 duration-200">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                      <div className="space-y-2">
+                        <label className="text-sm font-medium">Name</label>
                         <Input 
-                          value={name} 
-                          onChange={(e) => setName(e.target.value)} 
-                          className="h-10 text-xl font-bold w-[250px] bg-background focus-visible:ring-1"
-                          placeholder="Enter your name"
-                          autoFocus
+                          value={editForm.name} 
+                          onChange={(e) => setEditForm({ ...editForm, name: e.target.value })} 
+                          placeholder="Name"
                           disabled={updateMutation.isPending}
-                          onKeyDown={(e) => {
-                            if (e.key === "Enter") handleSave();
-                            if (e.key === "Escape") handleCancel();
-                          }}
                         />
-                        <Button 
-                          size="icon" 
-                          variant="ghost" 
-                          className="h-9 w-9 bg-success/10 text-success hover:bg-success/20 hover:text-success shadow-sm"
-                          onClick={handleSave}
-                          disabled={updateMutation.isPending || !name.trim() || name === user?.name}
-                        >
-                          {updateMutation.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Check className="h-5 w-5" />}
-                        </Button>
-                        <Button 
-                          size="icon" 
-                          variant="ghost" 
-                          className="h-9 w-9 text-muted-foreground hover:bg-muted hover:text-foreground"
-                          onClick={handleCancel}
+                      </div>
+                      <div className="space-y-2">
+                        <label className="text-sm font-medium">Admin Name</label>
+                        <Input 
+                          value={editForm.admin_name} 
+                          onChange={(e) => setEditForm({ ...editForm, admin_name: e.target.value })} 
+                          placeholder="Admin Name"
                           disabled={updateMutation.isPending}
-                        >
-                          <X className="h-5 w-5" />
-                        </Button>
+                        />
                       </div>
-                    ) : (
-                      <div className="flex items-center gap-3">
-                        <h2 className="text-2xl font-bold text-foreground tracking-tight">{user?.name || "User"}</h2>
-                        <button 
-                          onClick={() => setIsEditingName(true)}
-                          className="text-muted-foreground hover:text-primary hover:bg-secondary transition-colors p-1.5 rounded-md"
-                          title="Edit Name"
-                        >
-                          <PencilLine className="h-4 w-4" />
-                        </button>
+                      <div className="space-y-2">
+                        <label className="text-sm font-medium">Company Name</label>
+                        <Input 
+                          value={editForm.company_name} 
+                          onChange={(e) => setEditForm({ ...editForm, company_name: e.target.value })} 
+                          placeholder="Company Name"
+                          disabled={updateMutation.isPending}
+                        />
                       </div>
-                    )}
+                      <div className="space-y-2">
+                        <label className="text-sm font-medium">Email Address</label>
+                        <Input 
+                          value={editForm.email} 
+                          onChange={(e) => setEditForm({ ...editForm, email: e.target.value })} 
+                          placeholder="Email"
+                          type="email"
+                          disabled={updateMutation.isPending}
+                        />
+                      </div>
+                      <div className="space-y-2">
+                        <label className="text-sm font-medium">Phone Number</label>
+                        <Input 
+                          value={editForm.phone_number} 
+                          onChange={(e) => setEditForm({ ...editForm, phone_number: e.target.value })} 
+                          placeholder="Phone Number"
+                          disabled={updateMutation.isPending}
+                        />
+                      </div>
+                      <div className="space-y-2">
+                        <label className="text-sm font-medium">Designation</label>
+                        <Input 
+                          value={editForm.designation} 
+                          onChange={(e) => setEditForm({ ...editForm, designation: e.target.value })} 
+                          placeholder="Designation"
+                          disabled={updateMutation.isPending}
+                        />
+                      </div>
+                      <div className="space-y-2">
+                        <label className="text-sm font-medium">Industry</label>
+                        <Input 
+                          value={editForm.industry} 
+                          onChange={(e) => setEditForm({ ...editForm, industry: e.target.value })} 
+                          placeholder="Industry"
+                          disabled={updateMutation.isPending}
+                        />
+                      </div>
+                      <div className="space-y-2">
+                        <label className="text-sm font-medium">Company Size</label>
+                        <Input 
+                          value={editForm.company_size} 
+                          onChange={(e) => setEditForm({ ...editForm, company_size: e.target.value })} 
+                          placeholder="Company Size"
+                          disabled={updateMutation.isPending}
+                        />
+                      </div>
+                      <div className="space-y-2">
+                        <label className="text-sm font-medium">City</label>
+                        <Input 
+                          value={editForm.city} 
+                          onChange={(e) => setEditForm({ ...editForm, city: e.target.value })} 
+                          placeholder="City"
+                          disabled={updateMutation.isPending}
+                        />
+                      </div>
+                      <div className="space-y-2">
+                        <label className="text-sm font-medium">Country</label>
+                        <Input 
+                          value={editForm.country} 
+                          onChange={(e) => setEditForm({ ...editForm, country: e.target.value })} 
+                          placeholder="Country"
+                          disabled={updateMutation.isPending}
+                        />
+                      </div>
+                      <div className="space-y-2 sm:col-span-2">
+                        <label className="text-sm font-medium">Website</label>
+                        <Input 
+                          value={editForm.website} 
+                          onChange={(e) => setEditForm({ ...editForm, website: e.target.value })} 
+                          placeholder="Website"
+                          disabled={updateMutation.isPending}
+                        />
+                      </div>
+                    </div>
+                    
+                    <div className="flex items-center gap-3 pt-4 border-t border-border/50">
+                      <Button 
+                        className="gap-2"
+                        onClick={handleSave}
+                        disabled={updateMutation.isPending}
+                      >
+                        {updateMutation.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
+                        Save Changes
+                      </Button>
+                      <Button 
+                        variant="outline" 
+                        onClick={handleCancel}
+                        disabled={updateMutation.isPending}
+                      >
+                        Cancel
+                      </Button>
+                    </div>
                   </div>
                 ) : (
-                  <h2 className="text-2xl font-bold text-foreground tracking-tight">{user?.name || "User"}</h2>
+                  <div className="w-full">
+                    <div className="flex items-center justify-between gap-3 mb-1">
+                      <h2 className="text-2xl font-bold text-foreground tracking-tight">{user?.name || "User"}</h2>
+                      <Button 
+                        variant="outline" 
+                        size="sm" 
+                        onClick={() => setIsEditing(true)}
+                        className="gap-2 shadow-sm"
+                      >
+                        <PencilLine className="h-4 w-4" />
+                        Edit Profile
+                      </Button>
+                    </div>
+                    <p className="text-muted-foreground text-sm flex items-center gap-1.5 mb-6">
+                      <Mail className="h-3.5 w-3.5" />
+                      {user?.email || "user@example.com"}
+                    </p>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 pt-4 border-t border-border/50">
+                      {adminName && (
+                        <div className="space-y-2">
+                          <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider flex items-center gap-1.5">
+                            <User className="h-3.5 w-3.5" /> Admin Name
+                          </span>
+                          <div className="flex items-center min-h-[36px]">
+                            <p className="text-sm font-medium text-foreground">{adminName}</p>
+                          </div>
+                        </div>
+                      )}
+
+                      {companyName && (
+                        <div className="space-y-2">
+                          <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider flex items-center gap-1.5">
+                            <Building2 className="h-3.5 w-3.5" /> Company Name
+                          </span>
+                          <div className="flex items-center min-h-[36px]">
+                            <p className="text-sm font-medium text-foreground">{companyName}</p>
+                          </div>
+                        </div>
+                      )}
+
+                      {user?.phone_number && (
+                        <div className="space-y-2">
+                          <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider flex items-center gap-1.5">
+                            <Phone className="h-3.5 w-3.5" /> Phone Number
+                          </span>
+                          <div className="flex items-center min-h-[36px]">
+                            <p className="text-sm font-medium text-foreground">{user.phone_number}</p>
+                          </div>
+                        </div>
+                      )}
+
+                      {industry && (
+                        <div className="space-y-2">
+                          <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider flex items-center gap-1.5">
+                            <Briefcase className="h-3.5 w-3.5" /> Industry
+                          </span>
+                          <div className="flex items-center min-h-[36px]">
+                            <p className="text-sm font-medium text-foreground">{industry}</p>
+                          </div>
+                        </div>
+                      )}
+                      
+                      {companySize && (
+                        <div className="space-y-2">
+                          <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider flex items-center gap-1.5">
+                            <Users className="h-3.5 w-3.5" /> Company Size
+                          </span>
+                          <div className="flex items-center min-h-[36px]">
+                            <p className="text-sm font-medium text-foreground">{companySize}</p>
+                          </div>
+                        </div>
+                      )}
+
+                      {(city || country) && (
+                        <div className="space-y-2">
+                          <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider flex items-center gap-1.5">
+                            <MapPin className="h-3.5 w-3.5" /> Location
+                          </span>
+                          <div className="flex items-center min-h-[36px]">
+                            <p className="text-sm font-medium text-foreground">
+                              {[city, country].filter(Boolean).join(", ")}
+                            </p>
+                          </div>
+                        </div>
+                      )}
+
+                      {website && (
+                        <div className="space-y-2">
+                          <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider flex items-center gap-1.5">
+                            <Globe className="h-3.5 w-3.5" /> Website
+                          </span>
+                          <div className="flex items-center min-h-[36px]">
+                            <p className="text-sm font-medium text-primary hover:underline">
+                              <a href={website.startsWith("http") ? website : `http://${website}`} target="_blank" rel="noopener noreferrer">
+                                {website}
+                              </a>
+                            </p>
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  </div>
                 )}
-                
-                <p className="text-muted-foreground text-sm flex items-center gap-1.5 mt-1">
-                  <Mail className="h-3.5 w-3.5" />
-                  {user?.email || "user@example.com"}
-                </p>
               </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 pt-4 border-t border-border/50">
-                {adminName && (
-                  <div className="space-y-2">
-                    <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider flex items-center gap-1.5">
-                      <User className="h-3.5 w-3.5" /> Admin Name
-                    </span>
-                    <div className="flex items-center min-h-[36px]">
-                      <p className="text-sm font-medium text-foreground">{adminName}</p>
-                    </div>
-                  </div>
-                )}
-
-                {companyName && (
-                  <div className="space-y-2">
-                    <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider flex items-center gap-1.5">
-                      <Building2 className="h-3.5 w-3.5" /> Company Name
-                    </span>
-                    <div className="flex items-center min-h-[36px]">
-                      <p className="text-sm font-medium text-foreground">{companyName}</p>
-                    </div>
-                  </div>
-                )}
-
-                {user?.phone_number && (
-                  <div className="space-y-2">
-                    <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider flex items-center gap-1.5">
-                      <Phone className="h-3.5 w-3.5" /> Phone Number
-                    </span>
-                    <div className="flex items-center min-h-[36px]">
-                      <p className="text-sm font-medium text-foreground">{user.phone_number}</p>
-                    </div>
-                  </div>
-                )}
-
-                {industry && (
-                  <div className="space-y-2">
-                    <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider flex items-center gap-1.5">
-                      <Briefcase className="h-3.5 w-3.5" /> Industry
-                    </span>
-                    <div className="flex items-center min-h-[36px]">
-                      <p className="text-sm font-medium text-foreground">{industry}</p>
-                    </div>
-                  </div>
-                )}
-
-                {(city || country) && (
-                  <div className="space-y-2">
-                    <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider flex items-center gap-1.5">
-                      <MapPin className="h-3.5 w-3.5" /> Location
-                    </span>
-                    <div className="flex items-center min-h-[36px]">
-                      <p className="text-sm font-medium text-foreground">
-                        {[city, country].filter(Boolean).join(", ")}
-                      </p>
-                    </div>
-                  </div>
-                )}
-
-                {website && (
-                  <div className="space-y-2">
-                    <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider flex items-center gap-1.5">
-                      <Globe className="h-3.5 w-3.5" /> Website
-                    </span>
-                    <div className="flex items-center min-h-[36px]">
-                      <p className="text-sm font-medium text-primary hover:underline">
-                        <a href={website.startsWith("http") ? website : `http://${website}`} target="_blank" rel="noopener noreferrer">
-                          {website}
-                        </a>
-                      </p>
-                    </div>
-                  </div>
-                )}
-              </div>
-
             </div>
 
           </div>

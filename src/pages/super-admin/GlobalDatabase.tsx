@@ -18,9 +18,10 @@ import {
 } from "@/components/ui/dialog";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Separator } from "@/components/ui/separator";
-import { Upload, Edit, Eye, Search, User, Briefcase, FileText, Loader2, X } from "lucide-react";
+import { Upload, Edit, Eye, Search, User, Briefcase, FileText, Loader2, X, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { superAdminApi } from "@/api/superAdmin";
+import { ConfirmModal } from "@/components/ui/confirm-modal";
 
 // Mock Data Type
 interface Candidate {
@@ -64,6 +65,7 @@ export default function GlobalDatabase() {
           location: item.location,
           noticePeriod: item.notice_period,
           resumeUrl: item.resume_file_path,
+          resumeName: item.resume_file_path ? item.resume_file_path.split('/').pop() : undefined,
         }));
         setCandidates(mappedCandidates);
         setTotal(data.total || 0);
@@ -95,6 +97,9 @@ export default function GlobalDatabase() {
 
   const [isParsing, setIsParsing] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
+  const [isDeleting, setIsDeleting] = useState(false);
+  const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
+  const [candidateToDelete, setCandidateToDelete] = useState<string | null>(null);
   const [fileInputKey, setFileInputKey] = useState(Date.now());
 
   // Handle fake file upload for adding candidate
@@ -223,17 +228,78 @@ export default function GlobalDatabase() {
     }
   };
 
-  const handleUpdateCandidate = () => {
+  const handleUpdateCandidate = async () => {
     if (!selectedCandidate) return;
     
-    if (!selectedCandidate.name || !selectedCandidate.email || !selectedCandidate.phone || !selectedCandidate.currentCompany || !selectedCandidate.skills || !selectedCandidate.resumeName) {
+    if (!selectedCandidate.name || !selectedCandidate.email || !selectedCandidate.phone || !selectedCandidate.currentCompany || !selectedCandidate.skills) {
       toast.error("Please fill all mandatory fields.");
       return;
     }
 
-    setCandidates(candidates.map(c => c.id === selectedCandidate.id ? selectedCandidate : c));
-    setIsEditing(false);
-    toast.success("Candidate details updated!");
+    setIsSaving(true);
+    try {
+      const payload = {
+        skills: selectedCandidate.skills,
+        notice_period: selectedCandidate.noticePeriod || "",
+        expected_ctc: selectedCandidate.expectedCTC || "",
+        name: selectedCandidate.name,
+        current_ctc: selectedCandidate.currentCTC || "",
+        auto_extract: false,
+        location: selectedCandidate.location || "",
+        current_company: selectedCandidate.currentCompany,
+        phone_number: selectedCandidate.phone,
+        email: selectedCandidate.email
+      };
+
+      const response = await superAdminApi.updateCandidate(
+        selectedCandidate.id, 
+        payload, 
+        selectedCandidate.resumeFile || null
+      );
+      
+      const updated = {
+        ...selectedCandidate,
+        resumeUrl: response?.resume_file_path || selectedCandidate.resumeUrl,
+        resumeName: response?.resume_file_path 
+          ? response.resume_file_path.split('/').pop() 
+          : selectedCandidate.resumeName
+      };
+      
+      setCandidates(candidates.map(c => c.id === selectedCandidate.id ? updated : c));
+      setIsEditing(false);
+      toast.success("Candidate details updated!");
+    } catch (error: any) {
+      toast.error(error.message || "Failed to update candidate");
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
+  const handleDeleteCandidate = async () => {
+    if (!candidateToDelete) return;
+    setIsDeleting(true);
+    try {
+      await superAdminApi.deleteCandidate(candidateToDelete);
+      setCandidates(candidates.filter(c => c.id !== candidateToDelete));
+      toast.success("Candidate deleted successfully!");
+      setIsDeleteModalOpen(false);
+      setCandidateToDelete(null);
+    } catch (error: any) {
+      toast.error(error.message || "Failed to delete candidate");
+    } finally {
+      setIsDeleting(false);
+    }
+  };
+
+  const handleDownloadResume = () => {
+    if (!selectedCandidate?.resumeUrl) return;
+    
+    // Construct the full URL if it's a relative path
+    const fullUrl = selectedCandidate.resumeUrl.startsWith('http') 
+      ? selectedCandidate.resumeUrl 
+      : `https://api.piehire.com/${selectedCandidate.resumeUrl.replace(/^\//, '')}`;
+      
+    window.open(fullUrl, '_blank');
   };
 
   const filteredCandidates = candidates.filter(c => 
@@ -324,6 +390,13 @@ export default function GlobalDatabase() {
                         setIsDetailsModalOpen(true);
                       }}>
                         <Eye className="h-4 w-4" />
+                      </Button>
+                      <Button variant="ghost" size="icon" disabled={isDeleting && candidateToDelete === candidate.id} onClick={(e) => {
+                        e.stopPropagation();
+                        setCandidateToDelete(candidate.id);
+                        setIsDeleteModalOpen(true);
+                      }}>
+                        <Trash2 className="h-4 w-4 text-destructive" />
                       </Button>
                     </div>
                   </TableCell>
@@ -569,7 +642,7 @@ export default function GlobalDatabase() {
                       className="h-9 bg-muted/40 cursor-default focus-visible:ring-0 text-muted-foreground" 
                     />
                     {!isEditing && selectedCandidate.resumeName && (
-                      <Button variant="outline" size="sm" className="h-9 px-4 shrink-0">Download</Button>
+                      <Button variant="outline" size="sm" className="h-9 px-4 shrink-0" onClick={handleDownloadResume}>Download</Button>
                     )}
                     {isEditing && (
                       <div className="relative shrink-0">
@@ -585,14 +658,27 @@ export default function GlobalDatabase() {
 
               {isEditing && (
                 <div className="flex gap-2 justify-end mt-2">
-                  <Button variant="outline" onClick={() => setIsEditing(false)}>Cancel</Button>
-                  <Button onClick={handleUpdateCandidate}>Save Changes</Button>
+                  <Button variant="outline" onClick={() => setIsEditing(false)} disabled={isSaving}>Cancel</Button>
+                  <Button onClick={handleUpdateCandidate} disabled={isSaving}>
+                    {isSaving && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
+                    Save Changes
+                  </Button>
                 </div>
               )}
             </div>
           )}
         </DialogContent>
       </Dialog>
+
+      <ConfirmModal 
+        isOpen={isDeleteModalOpen}
+        onClose={() => setIsDeleteModalOpen(false)}
+        onConfirm={handleDeleteCandidate}
+        title="Delete Candidate"
+        description="Are you sure you want to delete this candidate? This action cannot be undone."
+        confirmText="Delete"
+        isLoading={isDeleting}
+      />
     </div>
   );
 }

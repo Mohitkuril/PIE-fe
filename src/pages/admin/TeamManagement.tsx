@@ -5,10 +5,11 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Users, UserCheck, UserX, Wallet, MoreVertical, Loader2, Eye, EyeOff } from "lucide-react";
+import { Users, UserCheck, UserX, Wallet, MoreVertical, Loader2, Eye, EyeOff, Trash2 } from "lucide-react";
 import { ResponsiveContainer, AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip } from "recharts";
 import { Switch } from "@/components/ui/switch";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
+import { ConfirmModal } from "@/components/ui/confirm-modal";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { adminApi } from "@/api/admin";
 
@@ -17,6 +18,7 @@ export default function TeamManagementPage() {
   const queryClient = useQueryClient();
   
   const [manageUserId, setManageUserId] = useState<number | null>(null);
+  const [userToDelete, setUserToDelete] = useState<number | null>(null);
   
   const [editForm, setEditForm] = useState({
     name: "",
@@ -109,6 +111,17 @@ export default function TeamManagementPage() {
       queryClient.invalidateQueries({ queryKey: ["team-dashboard"] });
     },
     onError: (err: any) => toast.error(err.message || "Failed to deactivate user"),
+  });
+
+  const deleteMutation = useMutation({
+    mutationFn: (id: number) => adminApi.deleteUser(id),
+    onSuccess: () => {
+      toast.success("User deleted successfully");
+      queryClient.invalidateQueries({ queryKey: ["team-dashboard"] });
+      setManageUserId(null);
+      setUserToDelete(null);
+    },
+    onError: (err: any) => toast.error(err.message || "Failed to delete user"),
   });
 
   const toggleStatus = (user: any) => {
@@ -378,12 +391,25 @@ export default function TeamManagementPage() {
             </div>
           </div>
 
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setManageUserId(null)}>Cancel</Button>
-            <Button onClick={handleUpdateUser} disabled={updateMutation.isPending}>
-              {updateMutation.isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-              Save Changes
+          <DialogFooter className="flex items-center justify-between sm:justify-between w-full mt-4">
+            <Button 
+              variant="destructive" 
+              onClick={() => {
+                if (manageUserId) setUserToDelete(manageUserId);
+              }}
+              disabled={deleteMutation.isPending}
+              className="mr-auto"
+            >
+              {deleteMutation.isPending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Trash2 className="mr-2 h-4 w-4" />}
+              Delete User
             </Button>
+            <div className="flex gap-2">
+              <Button variant="outline" onClick={() => setManageUserId(null)}>Cancel</Button>
+              <Button onClick={handleUpdateUser} disabled={updateMutation.isPending}>
+                {updateMutation.isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                Save Changes
+              </Button>
+            </div>
           </DialogFooter>
         </DialogContent>
       </Dialog>
@@ -489,6 +515,20 @@ export default function TeamManagementPage() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      <ConfirmModal
+        isOpen={!!userToDelete}
+        onClose={() => setUserToDelete(null)}
+        onConfirm={() => {
+          if (userToDelete) deleteMutation.mutate(userToDelete);
+        }}
+        title="Delete User"
+        description="Are you sure you want to delete this user? This action cannot be undone and will immediately revoke their access."
+        confirmText="Delete"
+        cancelText="Cancel"
+        isDestructive={true}
+        isLoading={deleteMutation.isPending}
+      />
     </div>
   );
 }
