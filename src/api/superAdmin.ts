@@ -115,6 +115,16 @@ export const superAdminApi = {
     }
     return json;
   },
+  downloadCandidateResume: async (candidateId: string) => {
+    const response = await fetchWithAuth(`${BASE_URL}/super-admin/global-database/candidates/${candidateId}/download-resume`, {
+      method: "GET",
+    });
+    if (!response.ok) {
+      const json = await response.json().catch(() => null);
+      throw new Error(json?.message || "Failed to download resume");
+    }
+    return response.blob();
+  },
   updateCompany: async (companyId: number, data: { name: string; is_active: boolean; is_blocked: boolean }) => {
     const response = await fetchWithAuth(`${BASE_URL}/super-admin/companies/${companyId}`, {
       method: "PUT",

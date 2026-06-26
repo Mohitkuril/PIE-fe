@@ -98,6 +98,7 @@ export default function GlobalDatabase() {
   const [isParsing, setIsParsing] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
+  const [isDownloadingResume, setIsDownloadingResume] = useState(false);
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
   const [candidateToDelete, setCandidateToDelete] = useState<string | null>(null);
   const [fileInputKey, setFileInputKey] = useState(Date.now());
@@ -291,15 +292,24 @@ export default function GlobalDatabase() {
     }
   };
 
-  const handleDownloadResume = () => {
-    if (!selectedCandidate?.resumeUrl) return;
-    
-    // Construct the full URL if it's a relative path
-    const fullUrl = selectedCandidate.resumeUrl.startsWith('http') 
-      ? selectedCandidate.resumeUrl 
-      : `https://api.piehire.com/${selectedCandidate.resumeUrl.replace(/^\//, '')}`;
-      
-    window.open(fullUrl, '_blank');
+  const handleDownloadResume = async () => {
+    if (!selectedCandidate?.id) return;
+    setIsDownloadingResume(true);
+    try {
+      const blob = await superAdminApi.downloadCandidateResume(selectedCandidate.id);
+      const url = window.URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = selectedCandidate.resumeName || "resume.pdf";
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      window.URL.revokeObjectURL(url);
+    } catch (error: any) {
+      toast.error(error.message || "Failed to download resume");
+    } finally {
+      setIsDownloadingResume(false);
+    }
   };
 
   const filteredCandidates = candidates.filter(c => 
@@ -642,7 +652,10 @@ export default function GlobalDatabase() {
                       className="h-9 bg-muted/40 cursor-default focus-visible:ring-0 text-muted-foreground" 
                     />
                     {!isEditing && selectedCandidate.resumeName && (
-                      <Button variant="outline" size="sm" className="h-9 px-4 shrink-0" onClick={handleDownloadResume}>Download</Button>
+                      <Button variant="outline" size="sm" className="h-9 px-4 shrink-0" onClick={handleDownloadResume} disabled={isDownloadingResume}>
+                        {isDownloadingResume && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
+                        Download
+                      </Button>
                     )}
                     {isEditing && (
                       <div className="relative shrink-0">
