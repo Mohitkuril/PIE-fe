@@ -58,7 +58,7 @@ export const adminApi = {
     }
     return json;
   },
-  updateJD: async (id: number, data: { title: string; department: string; experience_level: string; description: string; status: string; nice_to_have_skills?: string[]; skills?: string[] | string; type?: string; location?: string; responsibilities?: string; qualifications?: string; }) => {
+  updateJD: async (id: number, data: { title: string; department: string; experience_level: string; description: string; status: string; must_have_skills?: string[]; budget?: string; }) => {
     const response = await fetchWithAuth(`${BASE_URL}/jds/${id}`, {
       method: "PUT",
       headers: { "Content-Type": "application/json" },

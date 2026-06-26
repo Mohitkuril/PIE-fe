@@ -15,18 +15,28 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { useAuth } from "@/contexts/AuthContext";
 
 const initialModalState = {
+  notice_period: "",
+  offers_in_hand: "",
+  actively_interviewing: false,
+  current_ctc: "",
+  expected_ctc: "",
+  expected_salary_range: "",
+  salary_alignment_label: "",
+  truthfulness_bullets: "",
+  suspicious_flags: "",
   scarcity_score: "",
   replacement_difficulty_score: "",
   competition_score: "",
   demand_trend_label: "",
   market_insights: "",
-  performance_percentile: "",
-  offer_drop: "",
-  offers_in_hand: "",
-  notice_period: "",
-  actively_interviewing: false,
-  current_ctc: "",
-  expected_ctc: "",
+  offer_drop_score: "",
+  offer_drop_label: "",
+  joining_score: "",
+  joining_label: "",
+  cultural_score: "",
+  cultural_label: "",
+  risk_signals: "",
+  hidden_strengths: "",
 };
 
 export default function AnalysisPage() {
@@ -195,26 +205,38 @@ export default function AnalysisPage() {
     mutationFn: async ({ isSkip, resumeId, selectedJD, modalState }: { isSkip: boolean; resumeId: number; selectedJD: number; modalState: any }) => {
       // 1. Build optional_data payload directly
       const optionalDataObj = {
+        negotiation_intelligence: {
+          notice_period: isSkip ? "" : String(modalState.notice_period),
+          offers_in_hand: isSkip ? 0 : Number(modalState.offers_in_hand) || 0,
+          actively_interviewing: isSkip ? false : Boolean(modalState.actively_interviewing),
+          current_ctc: isSkip ? "" : String(modalState.current_ctc),
+          expected_ctc: isSkip ? "" : String(modalState.expected_ctc),
+          expected_salary_range: isSkip ? "" : String(modalState.expected_salary_range),
+          salary_alignment_label: isSkip ? "" : String(modalState.salary_alignment_label)
+        },
+        authenticity_engine: {
+          truthfulness_bullets: isSkip ? [] : String(modalState.truthfulness_bullets).split("\\n").map(s => s.trim()).filter(Boolean),
+          suspicious_flags: isSkip ? [] : String(modalState.suspicious_flags).split("\\n").map(s => s.trim()).filter(Boolean)
+        },
         market_intelligence: {
           scarcity_score: isSkip ? 0 : Number(modalState.scarcity_score) || 0,
           replacement_difficulty_score: isSkip ? 0 : Number(modalState.replacement_difficulty_score) || 0,
           competition_score: isSkip ? 0 : Number(modalState.competition_score) || 0,
-          demand_trend_label: isSkip ? "" : modalState.demand_trend_label,
-          market_insights: isSkip ? "" : modalState.market_insights
+          demand_trend_label: isSkip ? "" : String(modalState.demand_trend_label),
+          market_insights: isSkip ? [] : String(modalState.market_insights).split("\\n").map(s => s.trim()).filter(Boolean)
         },
-        recruiter_insights: {
-          offers_in_hand: isSkip ? 0 : Number(modalState.offers_in_hand) || 0,
-          notice_period_days: isSkip ? 0 : Number(modalState.notice_period) || 0,
-          actively_interviewing: isSkip ? false : Boolean(modalState.actively_interviewing),
-          current_ctc: isSkip ? "" : String(modalState.current_ctc),
-          expected_ctc: isSkip ? "" : String(modalState.expected_ctc)
-        },
-        overview: {},
         risk_prediction: {
-          offer_drop: isSkip ? 0 : Number(modalState.offer_drop) || 0
+          offer_drop_score: isSkip ? 0 : Number(modalState.offer_drop_score) || 0,
+          offer_drop_label: isSkip ? "" : String(modalState.offer_drop_label),
+          joining_score: isSkip ? 0 : Number(modalState.joining_score) || 0,
+          joining_label: isSkip ? "" : String(modalState.joining_label),
+          cultural_score: isSkip ? 0 : Number(modalState.cultural_score) || 0,
+          cultural_label: isSkip ? "" : String(modalState.cultural_label),
+          risk_signals: isSkip ? [] : String(modalState.risk_signals).split("\\n").map(s => s.trim()).filter(Boolean)
         },
-        role_fit: {},
-        skills_intelligence: {},
+        skills_intelligence: {
+          hidden_strengths: isSkip ? [] : String(modalState.hidden_strengths).split("\\n").map(s => s.trim()).filter(Boolean)
+        }
       };
 
       // 2. Post directly to analysis/analyze
@@ -511,7 +533,7 @@ export default function AnalysisPage() {
               <div className="bg-card rounded-xl border border-border shadow-sm overflow-hidden">
                 <div className="bg-primary/10 border-b border-primary/20 px-4 py-3 flex items-center gap-2">
                   <Briefcase className="h-4 w-4 text-primary" />
-                  <h3 className="text-sm font-semibold text-foreground">Recruiter Intelligence</h3>
+                  <h3 className="text-sm font-semibold text-foreground">Negotiation Intelligence</h3>
                 </div>
                 <div className="p-4 space-y-4">
                   <div className="grid grid-cols-2 gap-4">
@@ -527,11 +549,9 @@ export default function AnalysisPage() {
                       />
                     </div>
                     <div className="space-y-1.5">
-                      <Label className="text-xs font-semibold text-foreground">Notice Period (Days)</Label>
+                      <Label className="text-xs font-semibold text-foreground">Notice Period</Label>
                       <Input 
-                        type="number"
-                        min="0"
-                        placeholder="e.g. 30" 
+                        placeholder="e.g. 30 Days" 
                         className="h-9 text-sm bg-background"
                         value={modalState.notice_period}
                         onChange={e => setModalState(p => ({ ...p, notice_period: e.target.value }))}
@@ -571,24 +591,75 @@ export default function AnalysisPage() {
                       </SelectContent>
                     </Select>
                   </div>
+                  <div className="grid grid-cols-2 gap-4 pt-2 border-t border-border">
+                    <div className="space-y-1.5">
+                      <Label className="text-xs font-semibold text-foreground">Expected Salary Range</Label>
+                      <Input 
+                        placeholder="e.g. 35-45 LPA" 
+                        className="h-9 text-sm bg-background"
+                        value={modalState.expected_salary_range}
+                        onChange={e => setModalState(p => ({ ...p, expected_salary_range: e.target.value }))}
+                      />
+                    </div>
+                    <div className="space-y-1.5">
+                      <Label className="text-xs font-semibold text-foreground">Salary Alignment Label</Label>
+                      <Select value={modalState.salary_alignment_label} onValueChange={v => setModalState(p => ({ ...p, salary_alignment_label: v }))}>
+                        <SelectTrigger className="h-9 text-sm bg-background"><SelectValue placeholder="Select alignment..." /></SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="Aligned">Aligned</SelectItem>
+                          <SelectItem value="Underpaid">Underpaid</SelectItem>
+                          <SelectItem value="Overpaid">Overpaid</SelectItem>
+                          <SelectItem value="Highly Overpaid">Highly Overpaid</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              {/* Authenticity Engine */}
+              <div className="bg-card rounded-xl border border-border shadow-sm overflow-hidden">
+                <div className="bg-warning/10 border-b border-warning/20 px-4 py-3 flex items-center gap-2">
+                  <ShieldCheck className="h-4 w-4 text-warning" />
+                  <h3 className="text-sm font-semibold text-foreground">Authenticity Engine</h3>
+                </div>
+                <div className="p-4 space-y-4">
+                  <div className="space-y-1.5">
+                    <Label className="text-xs font-semibold text-foreground">Truthfulness Bullets</Label>
+                    <Textarea 
+                      placeholder="e.g. Consistent career progression&#10;Verifiable GitHub contributions" 
+                      className="h-20 text-sm resize-none bg-background"
+                      value={modalState.truthfulness_bullets}
+                      onChange={e => setModalState(p => ({ ...p, truthfulness_bullets: e.target.value }))}
+                    />
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label className="text-xs font-semibold text-foreground">Suspicious Flags</Label>
+                    <Textarea 
+                      placeholder="e.g. Unexplained 2-year gap&#10;Overlapping employment dates" 
+                      className="h-20 text-sm resize-none bg-background"
+                      value={modalState.suspicious_flags}
+                      onChange={e => setModalState(p => ({ ...p, suspicious_flags: e.target.value }))}
+                    />
+                  </div>
                 </div>
               </div>
             </div>
 
             {/* Right Column */}
             <div className="space-y-6">
-              {/* Market Intelligence & Risk */}
-              <div className="bg-card rounded-xl border border-border shadow-sm overflow-hidden h-full flex flex-col">
+              {/* Market Intelligence */}
+              <div className="bg-card rounded-xl border border-border shadow-sm overflow-hidden">
                 <div className="bg-info/10 border-b border-info/20 px-4 py-3 flex items-center gap-2">
                   <TrendingUp className="h-4 w-4 text-info" />
-                  <h3 className="text-sm font-semibold text-foreground">Market Intelligence & Risk</h3>
+                  <h3 className="text-sm font-semibold text-foreground">Market Intelligence</h3>
                 </div>
-                <div className="p-4 space-y-4 flex-1">
+                <div className="p-4 space-y-4">
                   <div className="grid grid-cols-3 gap-3">
                     <div className="space-y-1.5 bg-secondary/30 p-2.5 rounded-lg border border-border/50">
                       <Label className="text-[10px] uppercase tracking-wider font-semibold text-muted-foreground block text-center">Scarcity</Label>
                       <Input 
-                        type="number" min="0" max="10" placeholder="0-10" className="h-8 text-sm text-center font-medium bg-background"
+                        type="number" min="0" max="100" placeholder="0-100" className="h-8 text-sm text-center font-medium bg-background"
                         value={modalState.scarcity_score}
                         onChange={e => setModalState(p => ({ ...p, scarcity_score: e.target.value }))}
                       />
@@ -596,7 +667,7 @@ export default function AnalysisPage() {
                     <div className="space-y-1.5 bg-secondary/30 p-2.5 rounded-lg border border-border/50">
                       <Label className="text-[10px] uppercase tracking-wider font-semibold text-muted-foreground block text-center">Difficulty</Label>
                       <Input 
-                        type="number" min="0" max="10" placeholder="0-10" className="h-8 text-sm text-center font-medium bg-background"
+                        type="number" min="0" max="100" placeholder="0-100" className="h-8 text-sm text-center font-medium bg-background"
                         value={modalState.replacement_difficulty_score}
                         onChange={e => setModalState(p => ({ ...p, replacement_difficulty_score: e.target.value }))}
                       />
@@ -604,45 +675,137 @@ export default function AnalysisPage() {
                     <div className="space-y-1.5 bg-secondary/30 p-2.5 rounded-lg border border-border/50">
                       <Label className="text-[10px] uppercase tracking-wider font-semibold text-muted-foreground block text-center">Competition</Label>
                       <Input 
-                        type="number" min="0" max="10" placeholder="0-10" className="h-8 text-sm text-center font-medium bg-background"
+                        type="number" min="0" max="100" placeholder="0-100" className="h-8 text-sm text-center font-medium bg-background"
                         value={modalState.competition_score}
                         onChange={e => setModalState(p => ({ ...p, competition_score: e.target.value }))}
                       />
                     </div>
                   </div>
 
-                  <div className="grid grid-cols-2 gap-4">
-                    <div className="space-y-1.5">
-                      <Label className="text-xs font-semibold text-foreground">Demand Trend</Label>
-                      <Select value={modalState.demand_trend_label} onValueChange={v => setModalState(p => ({ ...p, demand_trend_label: v }))}>
-                        <SelectTrigger className="h-9 text-sm bg-background"><SelectValue placeholder="Select trend..." /></SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="Decreasing">Decreasing</SelectItem>
-                          <SelectItem value="Stable">Stable</SelectItem>
-                          <SelectItem value="Increasing">Increasing</SelectItem>
-                          <SelectItem value="Surging">Surging</SelectItem>
-                        </SelectContent>
-                      </Select>
-                    </div>
-                    <div className="space-y-1.5">
-                      <Label className="text-xs font-semibold text-foreground flex items-center justify-between">
-                        Offer Drop Risk <span className="text-muted-foreground font-normal">(0-10)</span>
-                      </Label>
-                      <Input 
-                        type="number" min="0" max="10" placeholder="Score from 0 to 10" className="h-9 text-sm bg-background"
-                        value={modalState.offer_drop}
-                        onChange={e => setModalState(p => ({ ...p, offer_drop: e.target.value }))}
-                      />
-                    </div>
+                  <div className="space-y-1.5">
+                    <Label className="text-xs font-semibold text-foreground">Demand Trend Label</Label>
+                    <Select value={modalState.demand_trend_label} onValueChange={v => setModalState(p => ({ ...p, demand_trend_label: v }))}>
+                      <SelectTrigger className="h-9 text-sm bg-background"><SelectValue placeholder="Select trend..." /></SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="Low">Low</SelectItem>
+                        <SelectItem value="Medium">Medium</SelectItem>
+                        <SelectItem value="High">High</SelectItem>
+                        <SelectItem value="Very High">Very High</SelectItem>
+                      </SelectContent>
+                    </Select>
                   </div>
                   
                   <div className="space-y-1.5 pt-2">
-                    <Label className="text-xs font-semibold text-foreground">Market Insights / Peer Performance</Label>
+                    <Label className="text-xs font-semibold text-foreground">Market Insights</Label>
                     <Textarea 
-                      placeholder="e.g. Bangalore market sees 3x demand. Candidate performance is in 90th percentile." 
-                      className="h-24 text-sm resize-none bg-background"
+                      placeholder="e.g. High demand for AI engineers&#10;Salary expectations are rising rapidly" 
+                      className="h-20 text-sm resize-none bg-background"
                       value={modalState.market_insights}
                       onChange={e => setModalState(p => ({ ...p, market_insights: e.target.value }))}
+                    />
+                  </div>
+                </div>
+              </div>
+
+              {/* Risk Prediction */}
+              <div className="bg-card rounded-xl border border-border shadow-sm overflow-hidden">
+                <div className="bg-destructive/10 border-b border-destructive/20 px-4 py-3 flex items-center gap-2">
+                  <AlertTriangle className="h-4 w-4 text-destructive" />
+                  <h3 className="text-sm font-semibold text-foreground">Risk Prediction</h3>
+                </div>
+                <div className="p-4 space-y-4">
+                  <div className="grid grid-cols-2 gap-4">
+                    <div className="space-y-1.5">
+                      <Label className="text-xs font-semibold text-foreground">Offer Drop Score</Label>
+                      <Input 
+                        type="number" min="0" max="100" placeholder="0-100" className="h-9 text-sm bg-background"
+                        value={modalState.offer_drop_score}
+                        onChange={e => setModalState(p => ({ ...p, offer_drop_score: e.target.value }))}
+                      />
+                    </div>
+                    <div className="space-y-1.5">
+                      <Label className="text-xs font-semibold text-foreground">Offer Drop Label</Label>
+                      <Select value={modalState.offer_drop_label} onValueChange={v => setModalState(p => ({ ...p, offer_drop_label: v }))}>
+                        <SelectTrigger className="h-9 text-sm bg-background"><SelectValue placeholder="Select risk..." /></SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="Low">Low</SelectItem>
+                          <SelectItem value="Medium">Medium</SelectItem>
+                          <SelectItem value="High">High</SelectItem>
+                          <SelectItem value="Critical">Critical</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
+                  </div>
+                  <div className="grid grid-cols-2 gap-4">
+                    <div className="space-y-1.5">
+                      <Label className="text-xs font-semibold text-foreground">Joining Score</Label>
+                      <Input 
+                        type="number" min="0" max="100" placeholder="0-100" className="h-9 text-sm bg-background"
+                        value={modalState.joining_score}
+                        onChange={e => setModalState(p => ({ ...p, joining_score: e.target.value }))}
+                      />
+                    </div>
+                    <div className="space-y-1.5">
+                      <Label className="text-xs font-semibold text-foreground">Joining Label</Label>
+                      <Select value={modalState.joining_label} onValueChange={v => setModalState(p => ({ ...p, joining_label: v }))}>
+                        <SelectTrigger className="h-9 text-sm bg-background"><SelectValue placeholder="Select probability..." /></SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="Low">Low</SelectItem>
+                          <SelectItem value="Medium">Medium</SelectItem>
+                          <SelectItem value="High">High</SelectItem>
+                          <SelectItem value="Very High">Very High</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
+                  </div>
+                  <div className="grid grid-cols-2 gap-4">
+                    <div className="space-y-1.5">
+                      <Label className="text-xs font-semibold text-foreground">Cultural Score</Label>
+                      <Input 
+                        type="number" min="0" max="100" placeholder="0-100" className="h-9 text-sm bg-background"
+                        value={modalState.cultural_score}
+                        onChange={e => setModalState(p => ({ ...p, cultural_score: e.target.value }))}
+                      />
+                    </div>
+                    <div className="space-y-1.5">
+                      <Label className="text-xs font-semibold text-foreground">Cultural Label</Label>
+                      <Select value={modalState.cultural_label} onValueChange={v => setModalState(p => ({ ...p, cultural_label: v }))}>
+                        <SelectTrigger className="h-9 text-sm bg-background"><SelectValue placeholder="Select fit..." /></SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="Poor">Poor</SelectItem>
+                          <SelectItem value="Fair">Fair</SelectItem>
+                          <SelectItem value="Good">Good</SelectItem>
+                          <SelectItem value="Excellent">Excellent</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
+                  </div>
+                  <div className="space-y-1.5 pt-2">
+                    <Label className="text-xs font-semibold text-foreground">Risk Signals</Label>
+                    <Textarea 
+                      placeholder="e.g. Multiple offers in hand might lead to counter-offers&#10;Notice period buyout required" 
+                      className="h-20 text-sm resize-none bg-background"
+                      value={modalState.risk_signals}
+                      onChange={e => setModalState(p => ({ ...p, risk_signals: e.target.value }))}
+                    />
+                  </div>
+                </div>
+              </div>
+
+              {/* Skills Intelligence */}
+              <div className="bg-card rounded-xl border border-border shadow-sm overflow-hidden">
+                <div className="bg-success/10 border-b border-success/20 px-4 py-3 flex items-center gap-2">
+                  <Brain className="h-4 w-4 text-success" />
+                  <h3 className="text-sm font-semibold text-foreground">Skills Intelligence</h3>
+                </div>
+                <div className="p-4 space-y-4">
+                  <div className="space-y-1.5">
+                    <Label className="text-xs font-semibold text-foreground">Hidden Strengths</Label>
+                    <Textarea 
+                      placeholder="e.g. Strong open-source contributions&#10;Deep understanding of vector databases" 
+                      className="h-20 text-sm resize-none bg-background"
+                      value={modalState.hidden_strengths}
+                      onChange={e => setModalState(p => ({ ...p, hidden_strengths: e.target.value }))}
                     />
                   </div>
                 </div>

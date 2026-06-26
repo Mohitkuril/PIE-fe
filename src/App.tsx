@@ -7,6 +7,8 @@ import { Navigate } from "react-router-dom";
 import { AuthProvider } from "@/contexts/AuthContext";
 import { ProtectedRoute } from "@/components/ProtectedRoute";
 
+import { ThemeProvider } from "@/components/ThemeProvider";
+
 import Index from "./common/pages/Index";
 import NewWebsitePage from "./pages/website/New";
 import NotFound from "./common/pages/NotFound";
@@ -66,6 +68,7 @@ const queryClient = new QueryClient({
 
 const App = () => (
   <QueryClientProvider client={queryClient}>
+    <ThemeProvider defaultTheme="light" storageKey="vite-ui-theme">
     <TooltipProvider>
       <Toaster />
       <Sonner />
@@ -92,6 +95,7 @@ const App = () => (
               <Route path="analytics" element={<AnalyticsPage />} />
               <Route path="global-database" element={<GlobalDatabase />} />
               <Route path="settings" element={<CommonSettings />} />
+              <Route path="report/:id/:jdId?" element={<AnalysisReportPage />} />
             </Route>
 
             {/* Admin routes */}
@@ -136,6 +140,7 @@ const App = () => (
         </BrowserRouter>
       </AuthProvider>
     </TooltipProvider>
+    </ThemeProvider>
   </QueryClientProvider>
 );
 

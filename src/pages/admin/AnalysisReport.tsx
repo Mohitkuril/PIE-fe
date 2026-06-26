@@ -96,67 +96,67 @@ export default function AnalysisReportPage() {
   const optData = analysis.optional_data || {};
 
   const overviewObj = {
-    ...(optData.overview || {}),
     ...(raw_json.Overview || {}),
     ...(raw_json.overview || {}),
+    ...(optData.overview || {}),
   };
   
   const skillsObj = {
-    ...(optData.skills_intelligence || {}),
-    ...(optData.skillsIntelligence || {}),
     ...(raw_json["Skills Intelligence"] || {}),
     ...(raw_json.skillsIntelligence || {}),
     ...(raw_json.skills_intelligence || {}),
+    ...(optData.skills_intelligence || {}),
+    ...(optData.skillsIntelligence || {}),
   };
 
   const authObj = {
-    ...(optData.authenticity_engine || {}),
-    ...(optData.authenticityEngine || {}),
     ...(raw_json["Authenticity Engine"] || {}),
     ...(raw_json.authenticityEngine || {}),
     ...(raw_json.authenticity_engine || {}),
+    ...(optData.authenticity_engine || {}),
+    ...(optData.authenticityEngine || {}),
   };
 
   const riskObj = {
-    ...(optData.risk_prediction || {}),
-    ...(optData.riskPrediction || {}),
     ...(raw_json["Risk Prediction"] || {}),
     ...(raw_json.riskPrediction || {}),
     ...(raw_json.risk_prediction || {}),
+    ...(optData.risk_prediction || {}),
+    ...(optData.riskPrediction || {}),
   };
 
   const roleObj = {
-    ...(optData.role_compatibility || {}),
-    ...(optData.roleCompatibility || {}),
-    ...(optData.role_fit || {}),
     ...(raw_json["Role Fit"] || {}),
     ...(raw_json.role_fit || {}),
     ...(raw_json.roleCompatibility || {}),
     ...(raw_json.role_compatibility || {}),
+    ...(optData.role_compatibility || {}),
+    ...(optData.roleCompatibility || {}),
+    ...(optData.role_fit || {}),
   };
 
   const negotiationObj = {
-    ...(optData.negotiation_intelligence || {}),
-    ...(optData.negotiationIntelligence || {}),
     ...(raw_json["Negotiation Intelligence"] || {}),
     ...(raw_json.negotiationIntelligence || {}),
     ...(raw_json.negotiation_intelligence || {}),
+    ...(optData.negotiation_intelligence || {}),
+    ...(optData.negotiationIntelligence || {}),
   };
 
   const marketObj = {
-    ...(optData.market_intelligence || {}),
-    ...(optData.marketIntelligence || {}),
     ...(raw_json["Market Intelligence"] || {}),
     ...(raw_json.marketIntelligence || {}),
     ...(raw_json.market_intelligence || {}),
+    ...(optData.market_intelligence || {}),
+    ...(optData.marketIntelligence || {}),
   };
 
   const recruiterObj = {
-    ...(optData.recruiter_strategy || {}),
-    ...(optData.recruiterStrategy || {}),
     ...(raw_json["Recruiter Strategy"] || {}),
     ...(raw_json.recruiterStrategy || {}),
     ...(raw_json.recruiter_strategy || {}),
+    ...(optData.recruiter_strategy || {}),
+    ...(optData.recruiterStrategy || {}),
   };
 
   let name = analysis.candidate_name || analysis.candidate || raw_json.global_context?.candidate_name;
@@ -210,8 +210,8 @@ export default function AnalysisReportPage() {
         depth: s.proficiency_score ?? undefined,
         evidence: s.inference_chain || "",
       })),
-      hiddenStrengths: skillsObj.insights?.hidden_strengths || skillsObj.hidden_strengths || [],
-      missingCritical: skillsObj.insights?.missing_critical_skills || skillsObj.missing_critical_skills || [],
+      hiddenStrengths: skillsObj.hidden_strengths || skillsObj.insights?.hidden_strengths || [],
+      missingCritical: skillsObj.missing_critical_skills || skillsObj.insights?.missing_critical_skills || [],
     },
 
     authenticity: {
@@ -219,24 +219,29 @@ export default function AnalysisReportPage() {
       confidence: authObj.confidence_score ?? undefined,
       verdict: authObj.summary_text ?? "",
       truthfulness: authObj.truthfulness_score ?? undefined,
-      details: authObj.pattern_analysis || [],
+      details: authObj.truthfulness_bullets || authObj.pattern_analysis || [],
       patterns: authObj.pattern_analysis || [],
-      suspiciousFlags: (authObj.suspicious_flags || []).map((f: any) => ({
-        severity: f.severity || "Medium",
-        section: f.section || "",
-        issue: f.issue || "",
-      })),
+      suspiciousFlags: (authObj.suspicious_flags || []).map((f: any) => {
+        if (typeof f === 'string') {
+          return { severity: "High", section: "Manual Entry", issue: f };
+        }
+        return {
+          severity: f.severity || "Medium",
+          section: f.section || "",
+          issue: f.issue || "",
+        };
+      }),
     },
 
     riskPrediction: {
       score: overviewObj.engine_scores?.stability_score ?? undefined,
       confidence: riskObj.confidence_score ?? undefined,
       verdict: riskObj.summary_text ?? "",
-      joiningRisk: riskObj.metrics?.joining?.score ?? riskObj.joining_score ?? undefined,
-      earlyAttrition: riskObj.metrics?.attrition?.score ?? riskObj.attrition_score ?? undefined,
-      offerDrop: riskObj.metrics?.instability?.score ?? riskObj.offer_drop_score ?? undefined,
-      careerInstability: riskObj.metrics?.instability?.score ?? riskObj.career_instability_score ?? undefined,
-      culturalMismatch: riskObj.metrics?.cultural?.score ?? riskObj.cultural_score ?? undefined,
+      joiningRisk: riskObj.joining_score ?? riskObj.metrics?.joining?.score ?? undefined,
+      earlyAttrition: riskObj.attrition_score ?? riskObj.metrics?.attrition?.score ?? undefined,
+      offerDrop: riskObj.offer_drop_score ?? riskObj.metrics?.instability?.score ?? undefined,
+      careerInstability: riskObj.career_instability_score ?? riskObj.metrics?.instability?.score ?? undefined,
+      culturalMismatch: riskObj.cultural_score ?? riskObj.metrics?.cultural?.score ?? undefined,
       signals: riskObj.risk_signals || riskObj.signals || [],
     },
 
@@ -251,7 +256,7 @@ export default function AnalysisReportPage() {
         max: maxSalary || undefined,
         currency: negotiationObj.expected_range?.currency || "INR",
       },
-      compensationAlignment: negotiationObj.compensation_alignment || negotiationObj.salary_alignment_label || undefined,
+      compensationAlignment: negotiationObj.salary_alignment_label || negotiationObj.compensation_alignment || undefined,
       insights: negotiationObj.insights || [],
     },
 
