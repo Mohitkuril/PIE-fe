@@ -34,8 +34,8 @@ export default function SuperAdminLayout() {
       <aside className="w-56 bg-card border-r border-border flex flex-col shrink-0">
         <div className="p-4 border-b border-border">
           <div className="flex items-center gap-2.5">
-            <div className="h-8 w-8 rounded-lg bg-primary flex items-center justify-center">
-              <Brain className="h-4 w-4 text-primary-foreground" />
+            <div className="h-8 w-8 rounded-lg bg-slate-900 flex items-center justify-center">
+              <Brain className="h-4 w-4 text-white" />
             </div>
             <div>
               <span className="font-bold text-foreground text-sm">PIE</span>
@@ -69,7 +69,7 @@ export default function SuperAdminLayout() {
 
         <div className="p-4 border-t border-border flex items-center justify-between bg-secondary/10">
           <div className="flex items-center gap-3 min-w-0">
-            <div className="h-8 w-8 rounded-full bg-primary flex-shrink-0 flex items-center justify-center text-primary-foreground text-xs font-bold uppercase">
+            <div className="h-8 w-8 rounded-full bg-secondary border border-border flex-shrink-0 flex items-center justify-center text-foreground text-xs font-bold uppercase">
               {user?.name?.substring(0, 2) || "SA"}
             </div>
             <div className="text-xs min-w-0">

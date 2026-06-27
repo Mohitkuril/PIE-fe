@@ -54,8 +54,8 @@ export default function AdminLayout() {
       <aside className="fixed top-0 left-0 w-56 h-screen bg-card border-r border-border flex flex-col">
         <div className="p-4 border-b border-border">
           <div className="flex items-center gap-2.5">
-            <div className="h-8 w-8 rounded-lg bg-primary flex items-center justify-center">
-              <Brain className="h-4 w-4 text-primary-foreground" />
+            <div className="h-8 w-8 rounded-lg bg-slate-900 flex items-center justify-center">
+              <Brain className="h-4 w-4 text-white" />
             </div>
             <div>
               <span className="font-bold text-foreground text-sm">PIE</span>
@@ -103,7 +103,7 @@ export default function AdminLayout() {
 
         <div className="p-4 border-t border-border flex items-center justify-between bg-secondary/10">
           <div className="flex items-center gap-3 min-w-0">
-            <div className="h-8 w-8 rounded-full bg-secondary border border-border flex-shrink-0 flex items-center justify-center text-foreground text-xs font-bold">
+            <div className="h-8 w-8 rounded-full bg-secondary border border-border flex-shrink-0 flex items-center justify-center text-foreground text-xs font-bold uppercase">
               {user?.name?.charAt(0) || "A"}
             </div>
             <div className="text-xs min-w-0">
