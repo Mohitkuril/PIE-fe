@@ -42,7 +42,7 @@ export default function AnalysisReportPage() {
         const list = res?.data?.items || res?.data?.results || [];
         const found = list.find((item: any) => Number(item.id) === Number(id));
         if (found) {
-          activeJdId = Number(found.job_description_id);
+          return { data: { candidates: [found] } };
         }
       }
       if (!activeJdId) {
