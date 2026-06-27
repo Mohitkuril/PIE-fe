@@ -666,7 +666,7 @@ export default function AdminsPage() {
                                       className="font-medium text-primary hover:underline cursor-pointer"
                                       onClick={() => {
                                         if (r.analysis?.id) {
-                                          navigate(`/super-admin/report/${r.analysis.id}/${r.job_description_id || 0}`);
+                                          navigate(`/super-admin/report/${r.analysis.id}/${r.job_description_id || 0}?company_id=${r.company_id}`);
                                         }
                                       }}
                                     >

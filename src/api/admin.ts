@@ -247,11 +247,14 @@ export const adminApi = {
     }
     return json;
   },
-  getAnalyses: async (page: number = 1, pageSize: number = 20, search?: string) => {
+  getAnalyses: async (page: number = 1, pageSize: number = 20, search?: string, extraParams?: { analysis_id?: number, job_description_id?: number, company_id?: number }) => {
     let url = `${BASE_URL}/company-users/analyses?page=${page}&page_size=${pageSize}`;
     if (search) {
       url += `&search=${encodeURIComponent(search)}`;
     }
+    if (extraParams?.analysis_id) url += `&analysis_id=${extraParams.analysis_id}`;
+    if (extraParams?.job_description_id) url += `&job_description_id=${extraParams.job_description_id}`;
+    if (extraParams?.company_id) url += `&company_id=${extraParams.company_id}`;
     const response = await fetchWithAuth(url, {
       method: "GET",
     });

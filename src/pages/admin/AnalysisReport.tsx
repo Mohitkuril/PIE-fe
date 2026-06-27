@@ -1,4 +1,5 @@
 import { useParams, useNavigate, useSearchParams } from "react-router-dom";
+import { useAuth } from "@/contexts/AuthContext";
 import { ArrowLeft, Brain, Download, FileText, Shield, Target, TrendingUp, AlertTriangle, DollarSign, Globe, Users, MessageSquare, Lightbulb, Eye, ChevronRight, Loader2 } from "lucide-react";
 import RadarChart from "@/components/charts/RadarChart";
 import GaugeChart from "@/components/charts/GaugeChart";
@@ -32,13 +33,21 @@ export default function AnalysisReportPage() {
   const [searchParams] = useSearchParams();
   const jdId = pathJdId || searchParams.get("jd");
   const [activeTab, setActiveTab] = useState("overview");
+  const { user } = useAuth();
 
   const { data, isLoading, isError } = useQuery({
     queryKey: ["report-comparison", id, jdId],
     queryFn: async () => {
       let activeJdId = Number(jdId);
-      if (!activeJdId) {
-        const res = await adminApi.getAnalyses(1, 100);
+      if (!activeJdId || user?.role === "super_admin") {
+        const companyId = searchParams.get("company_id");
+        const extraParams = user?.role === "super_admin" ? {
+           analysis_id: Number(id),
+           job_description_id: activeJdId || undefined,
+           company_id: companyId ? Number(companyId) : undefined
+        } : undefined;
+        
+        const res = await adminApi.getAnalyses(1, 100, undefined, extraParams);
         const list = res?.data?.items || res?.data?.results || [];
         const found = list.find((item: any) => Number(item.id) === Number(id));
         if (found) {
