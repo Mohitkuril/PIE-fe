@@ -7,6 +7,7 @@ import Lenis from "lenis";
 import {
   ArrowRight,
   BadgeCheck,
+  Brain,
   BrainCircuit,
   Check,
   ChevronDown,
@@ -35,6 +36,7 @@ import {
 } from "lucide-react";
 
 import "./New.css";
+import { PieLogoIcon } from "@/components/PieLogo";
 
 const dimensions = [
   { name: "Skill intelligence", value: 94, icon: BrainCircuit, color: "#CA061E", detail: "Maps demonstrated depth against role-critical capabilities." },
@@ -206,7 +208,7 @@ export default function NewWebsitePage() {
       <header className="site-header">
         <nav className="nav-wrap">
           <a className="brand" href="#top">
-            <img src="/favicon.png" alt="PIE Hire Logo" style={{ width: 28, height: 28, objectFit: 'contain', borderRadius: '8px' }} />
+            <PieLogoIcon className="h-8 w-8" />
             <span>PIE <b>HIRE</b></span>
           </a>
           <div className="nav-links">

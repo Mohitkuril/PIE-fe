@@ -10,6 +10,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { ThemeToggle } from "@/components/ThemeToggle";
+import { PieLogoIcon } from "@/components/PieLogo";
 
 const navItems = [
   { title: "Dashboard", path: "/user", icon: LayoutDashboard },
@@ -75,9 +76,7 @@ export default function UserLayout() {
       <aside className="fixed top-0 left-0 w-56 h-screen bg-card border-r border-border flex flex-col">
         <div className="p-4 border-b border-border">
           <div className="flex items-center gap-2.5">
-            <div className="h-8 w-8 rounded-lg bg-primary flex items-center justify-center">
-              <Brain className="h-4 w-4 text-primary-foreground" />
-            </div>
+            <PieLogoIcon className="h-8 w-8" />
             <div>
               <span className="font-bold text-foreground text-sm">PIE</span>
               <p className="text-[9px] text-muted-foreground font-medium uppercase tracking-wider mt-0.5">

@@ -90,11 +90,11 @@ export default function ForgotPassword() {
 
         <div className="bg-card rounded-xl border border-border p-7 shadow-sm animate-scale-in">
           <div className="flex items-center justify-center mb-5">
-            <div className="h-12 w-12 rounded-xl bg-primary flex items-center justify-center">
+            <div className="h-12 w-12 rounded-xl bg-slate-900 flex items-center justify-center">
               {step === "reset" ? (
-                <ShieldCheck className="h-6 w-6 text-primary-foreground" />
+                <ShieldCheck className="h-6 w-6 text-white" />
               ) : (
-                <Brain className="h-6 w-6 text-primary-foreground" />
+                <Brain className="h-6 w-6 text-white" />
               )}
             </div>
           </div>

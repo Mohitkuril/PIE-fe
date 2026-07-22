@@ -61,8 +61,8 @@ export default function Register() {
 
         <div className="bg-card rounded-xl border border-border p-7 shadow-sm animate-scale-in">
           <div className="flex items-center justify-center mb-5">
-            <div className="h-12 w-12 rounded-xl bg-primary flex items-center justify-center">
-              <Building2 className="h-6 w-6 text-primary-foreground" />
+            <div className="h-12 w-12 rounded-xl bg-slate-900 flex items-center justify-center">
+              <Brain className="h-6 w-6 text-white" />
             </div>
           </div>
           <h1 className="text-xl font-bold text-center mb-0.5">Admin Registration</h1>

@@ -1,6 +1,7 @@
 import { useNavigate } from "react-router-dom";
 import { Shield, Brain, Zap, BarChart3, Target, Lock, ArrowRight, CheckCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { PieLogoIcon } from "@/components/PieLogo";
 
 const features = [
   { icon: Brain, title: "Skill Intelligence", desc: "Measure real expertise depth, not just keyword matches" },
@@ -18,9 +19,7 @@ export default function Index() {
     <div className="min-h-screen bg-background flex flex-col">
       <header className="relative z-10 flex items-center justify-between px-6 md:px-12 py-5 border-b border-border">
         <div className="flex items-center gap-2.5">
-          <div className="h-9 w-9 rounded-lg bg-primary flex items-center justify-center">
-            <Brain className="h-4.5 w-4.5 text-primary-foreground" />
-          </div>
+          <PieLogoIcon className="h-8 w-8" />
           <span className="text-lg font-bold text-foreground tracking-tight">PIE</span>
         </div>
         <div className="flex items-center gap-3">

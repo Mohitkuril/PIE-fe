@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { api } from "@/api/auth";
+import { PieLogoIcon } from "@/components/PieLogo";
 
 export default function Login() {
   const [email, setEmail] = useState("");
@@ -41,9 +42,7 @@ export default function Login() {
 
         <div className="bg-card rounded-xl border border-border p-7 shadow-sm animate-scale-in">
           <div className="flex items-center justify-center mb-5">
-            <div className="h-12 w-12 rounded-xl bg-primary flex items-center justify-center">
-              <Brain className="h-6 w-6 text-primary-foreground" />
-            </div>
+            <PieLogoIcon className="h-12 w-12" iconClassName="h-6 w-6" />
           </div>
           <h1 className="text-xl font-bold text-center mb-0.5">
             Login

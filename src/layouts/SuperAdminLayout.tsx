@@ -8,6 +8,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { ThemeToggle } from "@/components/ThemeToggle";
+import { PieLogoIcon } from "@/components/PieLogo";
 
 const navItems = [
   { title: "Dashboard", path: "/super-admin", icon: LayoutDashboard },
@@ -34,9 +35,7 @@ export default function SuperAdminLayout() {
       <aside className="w-56 bg-card border-r border-border flex flex-col shrink-0">
         <div className="p-4 border-b border-border">
           <div className="flex items-center gap-2.5">
-            <div className="h-8 w-8 rounded-lg bg-slate-900 flex items-center justify-center">
-              <Brain className="h-4 w-4 text-white" />
-            </div>
+            <PieLogoIcon className="h-8 w-8" />
             <div>
               <span className="font-bold text-foreground text-sm">PIE</span>
               <div className="flex items-center gap-1 mt-0.5">
