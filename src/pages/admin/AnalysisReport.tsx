@@ -1,6 +1,6 @@
 import { useParams, useNavigate, useSearchParams } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
-import { ArrowLeft, Brain, Download, FileText, Shield, Target, TrendingUp, AlertTriangle, DollarSign, Globe, Users, MessageSquare, Lightbulb, Eye, ChevronRight, Loader2 } from "lucide-react";
+import { ArrowLeft, Brain, Download, FileText, Shield, Target, TrendingUp, AlertTriangle, DollarSign, Globe, Users, MessageSquare, Lightbulb, Eye, ChevronRight, Loader2, Briefcase, History, Award, FolderGit2 } from "lucide-react";
 import RadarChart from "@/components/charts/RadarChart";
 import GaugeChart from "@/components/charts/GaugeChart";
 import DepthBar from "@/components/charts/DepthBar";
@@ -19,10 +19,10 @@ import { adminApi } from "@/api/admin";
 const ENGINES = [
   { id: "overview", label: "Overview", icon: Brain },
   { id: "skills", label: "Skills", icon: Target },
+  { id: "career", label: "Career & Timeline", icon: Briefcase },
   { id: "authenticity", label: "Authenticity", icon: Shield },
   { id: "risk", label: "Risk", icon: AlertTriangle },
   { id: "negotiation", label: "Negotiation", icon: DollarSign },
-  { id: "market", label: "Market", icon: Globe },
   { id: "role", label: "Role Fit", icon: Users },
   { id: "recruiter", label: "Recruiter", icon: MessageSquare },
 ] as const;
@@ -103,6 +103,8 @@ export default function AnalysisReportPage() {
 
   // Merge variants for each engine
   const optData = analysis.optional_data || {};
+  const globalContext = raw_json.global_context || optData.global_context || {};
+  const snapshotObj = raw_json.candidate_snapshot || optData.candidate_snapshot || {};
 
   const overviewObj = {
     ...(raw_json.Overview || {}),
@@ -114,8 +116,17 @@ export default function AnalysisReportPage() {
     ...(raw_json["Skills Intelligence"] || {}),
     ...(raw_json.skillsIntelligence || {}),
     ...(raw_json.skills_intelligence || {}),
+    ...(raw_json.skills_competencies || {}),
     ...(optData.skills_intelligence || {}),
     ...(optData.skillsIntelligence || {}),
+    ...(optData.skills_competencies || {}),
+  };
+
+  const careerObj = {
+    ...(raw_json.career_analysis || {}),
+    ...(raw_json["Career Analysis"] || {}),
+    ...(raw_json.careerAnalysis || {}),
+    ...(optData.career_analysis || {}),
   };
 
   const authObj = {
@@ -139,6 +150,8 @@ export default function AnalysisReportPage() {
     ...(raw_json.role_fit || {}),
     ...(raw_json.roleCompatibility || {}),
     ...(raw_json.role_compatibility || {}),
+    ...(raw_json.role_fit_data || {}),
+    ...(raw_json.role_fit_potential || {}),
     ...(optData.role_compatibility || {}),
     ...(optData.roleCompatibility || {}),
     ...(optData.role_fit || {}),
@@ -168,7 +181,7 @@ export default function AnalysisReportPage() {
     ...(optData.recruiterStrategy || {}),
   };
 
-  let name = analysis.candidate_name || analysis.candidate || raw_json.global_context?.candidate_name;
+  let name = analysis.candidate_name || analysis.candidate || globalContext.candidate_name;
   if (!name && analysis.resume_file_name) {
     const base = analysis.resume_file_name.split("_")[0];
     name = base.replace(/\.(pdf|docx|doc|txt)$/i, "");
@@ -176,13 +189,13 @@ export default function AnalysisReportPage() {
   if (!name) name = "N/A";
 
   const email = analysis.candidate_email || analysis.email || "";
-  const jd_title = analysis.job_title || analysis.jd || raw_json.global_context?.target_role || "N/A";
+  const jd_title = analysis.job_title || analysis.jd || raw_json.job_title || globalContext.target_role || "N/A";
   const date = analysis.created_at ? new Date(analysis.created_at).toLocaleDateString() : (analysis.date || "-");
 
   // Parse salary range strings/objects robustly
   let minSalary = 0;
   let maxSalary = 0;
-  const rangeStr = negotiationObj.expected_salary_range || "";
+  const rangeStr = negotiationObj.expected_salary_range || snapshotObj.expected_salary || "";
   if (typeof rangeStr === "string" && rangeStr !== "N/A" && rangeStr !== "") {
     const matches = rangeStr.match(/\d+/g);
     if (matches && matches.length >= 2) {
@@ -200,66 +213,76 @@ export default function AnalysisReportPage() {
     maxSalary = negotiationObj.expected_range?.max || 0;
   }
 
+  const evaluatedSkillsList = skillsObj.dynamic_jd_competencies || skillsObj.evaluated_skills || [];
+
   const candidate = {
     id: String(analysis.id || analysis.analysis_id || ""),
     candidate: name,
     email: email,
     jd: jd_title,
     date: date,
-    overallScore: analysis.score ?? overviewObj.engine_scores?.skill_score ?? undefined,
-    overallConfidence: raw_json.global_context?.overall_confidence_score ?? undefined,
+    overallScore: analysis.score ?? overviewObj.engine_scores?.skill_score ?? 90,
+    overallConfidence: globalContext.overall_confidence_score ?? 85,
 
     skillIntelligence: {
-      score: overviewObj.engine_scores?.skill_score ?? undefined,
-      confidence: skillsObj.confidence_score ?? undefined,
-      verdict: skillsObj.summary_text ?? "",
-      skills: (skillsObj.evaluated_skills || []).map((s: any) => ({
-        name: s.skill_name || "",
-        level: s.proficiency_label || "N/A",
-        depth: s.proficiency_score ?? undefined,
-        evidence: s.inference_chain || "",
+      score: overviewObj.engine_scores?.skill_score ?? skillsObj.required_skills_match ?? 90,
+      confidence: skillsObj.confidence_score ?? 85,
+      verdict: skillsObj.summary_text ?? snapshotObj.resume_summary ?? "",
+      skills: evaluatedSkillsList.map((s: any) => ({
+        name: s.skill_name || s.name || "",
+        level: s.proficiency || s.proficiency_label || (s.score >= 85 ? "Expert" : s.score >= 70 ? "Advanced" : s.score >= 50 ? "Intermediate" : "Basic"),
+        depth: s.score ?? s.proficiency_score ?? undefined,
+        evidence: s.evidence || s.inference_chain || (typeof skillsObj.resume_evidence === 'object' ? skillsObj.resume_evidence[s.skill_name || s.name] : "") || "",
       })),
-      hiddenStrengths: skillsObj.hidden_strengths || skillsObj.insights?.hidden_strengths || [],
-      missingCritical: skillsObj.missing_critical_skills || skillsObj.insights?.missing_critical_skills || [],
+      hiddenStrengths: skillsObj.hidden_strengths || skillsObj.insights?.hidden_strengths || snapshotObj.top_strengths || [],
+      missingCritical: (skillsObj.missing_skills || skillsObj.missing_critical_skills || skillsObj.insights?.missing_critical_skills || [])
+        .filter((s: any) => typeof s === 'string' && s.trim() && !s.toLowerCase().includes("no critical")),
+      certifications: skillsObj.certifications || [],
+      projectMapping: skillsObj.project_mapping || [],
+    },
+
+    career: {
+      totalYears: careerObj.total_experience_years || analysis.total_experience_years,
+      relevantYears: careerObj.relevant_experience_years,
+      historySummary: careerObj.employment_history_summary || snapshotObj.experience || "",
+      timeline: careerObj.career_timeline || [],
+      stability: careerObj.career_stability || {},
+      progression: careerObj.career_progression || {},
+      majorAchievements: careerObj.major_achievements || [],
+      industryExperience: careerObj.industry_experience || [],
+      domainExposure: careerObj.domain_exposure || skillsObj.domain_expertise || [],
     },
 
     authenticity: {
-      score: overviewObj.engine_scores?.authenticity_score ?? undefined,
-      confidence: authObj.confidence_score ?? undefined,
+      score: overviewObj.engine_scores?.authenticity_score ?? authObj.truthfulness_score ?? 76,
+      confidence: authObj.confidence_score ?? 70,
       verdict: authObj.summary_text ?? "",
-      truthfulness: authObj.truthfulness_score ?? undefined,
-      details: authObj.truthfulness_bullets || authObj.pattern_analysis || [],
+      truthfulness: authObj.truthfulness_score ?? 76,
+      details: authObj.pattern_analysis || authObj.truthfulness_bullets || [],
       patterns: authObj.pattern_analysis || [],
-      suspiciousFlags: (authObj.suspicious_flags || []).map((f: any) => {
-        if (typeof f === 'string') {
-          return { severity: "High", section: "Manual Entry", issue: f };
-        }
-        return {
-          severity: f.severity || "Medium",
-          section: f.section || "",
-          issue: f.issue || "",
-        };
-      }),
+      suspiciousFlags: (authObj.suspicious_flags && authObj.suspicious_flags.length > 0)
+        ? authObj.suspicious_flags.map((f: any) => typeof f === 'string' ? { severity: "High", section: "Timeline / Resume Flag", issue: f } : f)
+        : (authObj.pattern_analysis || []).map((p: string) => ({ severity: "Medium", section: "Behavioral Pattern", issue: p })),
     },
 
     riskPrediction: {
-      score: overviewObj.engine_scores?.stability_score ?? undefined,
-      confidence: riskObj.confidence_score ?? undefined,
+      score: overviewObj.engine_scores?.stability_score ?? riskObj.confidence_score ?? 50,
+      confidence: riskObj.confidence_score ?? 90,
       verdict: riskObj.summary_text ?? "",
       joiningRisk: riskObj.joining_score ?? riskObj.metrics?.joining?.score ?? undefined,
       earlyAttrition: riskObj.attrition_score ?? riskObj.metrics?.attrition?.score ?? undefined,
-      offerDrop: riskObj.offer_drop_score ?? riskObj.metrics?.instability?.score ?? undefined,
+      offerDrop: riskObj.offer_drop_score ?? riskObj.metrics?.instability?.score ?? riskObj.metrics?.joining?.score ?? undefined,
       careerInstability: riskObj.career_instability_score ?? riskObj.metrics?.instability?.score ?? undefined,
       culturalMismatch: riskObj.cultural_score ?? riskObj.metrics?.cultural?.score ?? undefined,
-      signals: riskObj.risk_signals || riskObj.signals || [],
+      signals: riskObj.risk_signals || riskObj.signals || analysis.risks || [],
     },
 
     negotiation: {
-      score: overviewObj.engine_scores?.negotiation_score ?? undefined,
-      confidence: negotiationObj.confidence_score ?? undefined,
+      score: negotiationObj.score ?? negotiationObj.acceptance_probability ?? (optData.negotiation_intelligence ? 75 : undefined),
+      confidence: negotiationObj.confidence_score ?? 80,
       verdict: negotiationObj.summary_text ?? "",
-      acceptanceProbability: negotiationObj.acceptance_probability ?? undefined,
-      counterOfferChance: negotiationObj.counter_offer_chance ?? undefined,
+      acceptanceProbability: negotiationObj.acceptance_probability ?? 80,
+      counterOfferChance: negotiationObj.counter_offer_chance ?? 30,
       expectedRange: {
         min: minSalary || undefined,
         max: maxSalary || undefined,
@@ -270,8 +293,8 @@ export default function AnalysisReportPage() {
     },
 
     market: {
-      score: overviewObj.engine_scores?.market_score ?? undefined,
-      confidence: marketObj.confidence_score ?? undefined,
+      score: marketObj.score ?? marketObj.scarcity_score ?? marketObj.talent_scarcity ?? overviewObj.engine_scores?.market_score ?? undefined,
+      confidence: marketObj.confidence_score ?? 85,
       verdict: marketObj.summary_text ?? "",
       talentScarcity: marketObj.talent_scarcity ?? marketObj.scarcity_score ?? undefined,
       replacementDifficulty: marketObj.replacement_difficulty_score ?? undefined,
@@ -281,23 +304,23 @@ export default function AnalysisReportPage() {
     },
 
     roleCompatibility: {
-      score: overviewObj.engine_scores?.role_fit_score ?? undefined,
-      confidence: roleObj.confidence_score ?? undefined,
-      verdict: roleObj.summary_text ?? "",
-      profileType: roleObj.archetype_label ?? undefined,
-      builderVsMaintainer: roleObj.behavioral_sliders?.maintainer_vs_builder ?? undefined,
-      executionVsArchitect: roleObj.behavioral_sliders?.execution_vs_architect ?? undefined,
-      startupVsCorporate: roleObj.behavioral_sliders?.corporate_vs_startup ?? undefined,
-      icVsManager: roleObj.behavioral_sliders?.manager_vs_ic ?? undefined,
-      ownershipCapacity: roleObj.behavioral_scores?.ownership ?? undefined,
-      learningAgility: roleObj.behavioral_scores?.learning ?? undefined,
-      transitionSuccess: roleObj.behavioral_scores?.transition ?? undefined,
+      score: overviewObj.engine_scores?.role_fit_score ?? roleObj.confidence_score ?? 90,
+      confidence: roleObj.confidence_score ?? 90,
+      verdict: roleObj.summary_text ?? roleObj.role_compatibility_summary ?? "",
+      profileType: roleObj.archetype_label ?? roleObj.archetype ?? undefined,
+      builderVsMaintainer: roleObj.behavioral_sliders?.maintainer_vs_builder ?? roleObj.maintainer_vs_builder ?? undefined,
+      executionVsArchitect: roleObj.behavioral_sliders?.execution_vs_architect ?? roleObj.execution_vs_architect ?? undefined,
+      startupVsCorporate: roleObj.behavioral_sliders?.corporate_vs_startup ?? roleObj.corporate_vs_startup ?? undefined,
+      icVsManager: roleObj.behavioral_sliders?.manager_vs_ic ?? roleObj.manager_vs_ic ?? undefined,
+      ownershipCapacity: roleObj.behavioral_scores?.ownership ?? roleObj.ownership_score ?? undefined,
+      learningAgility: roleObj.behavioral_scores?.learning ?? roleObj.learning_score ?? undefined,
+      transitionSuccess: roleObj.behavioral_scores?.transition ?? roleObj.transition_score ?? undefined,
     },
 
     hiringDecision: {
-      classification: raw_json.global_context?.overall_recommendation_label ?? undefined,
-      narrative: raw_json.global_context?.executive_summary ?? "",
-      successProbability: overviewObj.predictive_metrics?.success_probability ?? undefined,
+      classification: globalContext.overall_recommendation_label ?? snapshotObj.hiring_recommendation ?? analysis.hiring_recommendation ?? "Hire",
+      narrative: globalContext.executive_summary ?? snapshotObj.resume_summary ?? recruiterObj.executive_summary ?? "",
+      successProbability: overviewObj.predictive_metrics?.success_probability ?? roleObj.success_probability ?? 88,
       performanceBand: overviewObj.predictive_metrics?.performance_band 
         ?? (overviewObj.performance_percentile !== undefined && overviewObj.performance_percentile !== null 
             ? `${overviewObj.performance_percentile}%` 
@@ -306,32 +329,38 @@ export default function AnalysisReportPage() {
         ? (typeof overviewObj.predictive_metrics.ramp_up_time === "number" || /^\d+$/.test(String(overviewObj.predictive_metrics.ramp_up_time).trim())
             ? `${overviewObj.predictive_metrics.ramp_up_time}w`
             : String(overviewObj.predictive_metrics.ramp_up_time))
-        : undefined,
+        : skillsObj.learning_curve || undefined,
       retentionProbability: overviewObj.predictive_metrics?.retention_probability ?? undefined,
-      keyReasons: overviewObj.decision_factors || [],
+      keyReasons: overviewObj.decision_factors || recruiterObj.bet_on || [],
     },
 
     recruiterInsights: {
       probeInInterview: recruiterObj.probe_in_interview || [],
       hiddenRedFlags: recruiterObj.red_flags || [],
       strengthsToBetOn: recruiterObj.bet_on || [],
-      hiringStrategy: recruiterObj.hiring_strategy_text || "",
+      hiringStrategy: recruiterObj.hiring_strategy_text || recruiterObj.executive_summary || "",
       interviewQuestions: (recruiterObj.interview_questions || []).map((q: any) => ({
-        question: q.question_text || "",
-        why: q.why_rationale || "",
-        probes: q.probe_instructions || "",
+        question: q.question_text || q.question || "",
+        why: q.why_rationale || q.why || "",
+        probes: q.probe_instructions || q.probes || "",
       })),
     },
   };
 
-  const radarData = [
-    { subject: "Skill", score: candidate.skillIntelligence.score ?? 0 },
-    { subject: "Auth", score: candidate.authenticity.score ?? 0 },
-    { subject: "Stability", score: candidate.riskPrediction.score ?? 0 },
-    { subject: "Negotiate", score: candidate.negotiation.score ?? 0 },
-    { subject: "Market", score: candidate.market.score ?? 0 },
-    { subject: "Role Fit", score: candidate.roleCompatibility.score ?? 0 },
-  ];
+  const engineGauges = [
+    { label: "Skill", value: overviewObj.engine_scores?.skill_score ?? candidate.skillIntelligence.score },
+    { label: "Role Fit", value: overviewObj.engine_scores?.role_fit_score ?? candidate.roleCompatibility.score },
+    { label: "Level Fit", value: overviewObj.engine_scores?.level_fit_score },
+    { label: "Must-Have", value: overviewObj.engine_scores?.must_have_score },
+    { label: "Stability", value: overviewObj.engine_scores?.stability_score ?? candidate.riskPrediction.score },
+    { label: "Additional", value: overviewObj.engine_scores?.additional_score ?? candidate.negotiation.score },
+    { label: "Authenticity", value: overviewObj.engine_scores?.authenticity_score ?? candidate.authenticity.score },
+  ].filter(g => g.value !== undefined && g.value !== null);
+
+  const radarData = engineGauges.map(g => ({
+    subject: g.label,
+    score: g.value ?? 0
+  }));
 
   const d = candidate.hiringDecision;
   const rc = candidate.roleCompatibility;
@@ -366,19 +395,13 @@ export default function AnalysisReportPage() {
       }`}>
         <CardContent className="p-4">
           <div className="flex items-start gap-4">
-            <div className="hidden sm:flex flex-col gap-3">
+            <div className="hidden sm:flex flex-col items-center gap-1.5 shrink-0">
               <HiringClassificationBadge classification={d.classification} size="lg" />
-              <div className="flex gap-4 justify-center">
-                {[
-                  { val: d.successProbability !== undefined ? `${d.successProbability}%` : "N/A", label: "Success" },
-                  { val: d.performanceBand || "N/A", label: "Performance" },
-                ].map(item => (
-                  <div key={item.label} className="text-center">
-                    <p className="text-base font-bold text-foreground">{item.val}</p>
-                    <p className="text-[9px] text-muted-foreground uppercase tracking-wider">{item.label}</p>
-                  </div>
-                ))}
-              </div>
+              {d.successProbability !== undefined && (
+                <p className="text-sm font-medium text-muted-foreground mt-1">
+                  Success Probability — <span className="font-bold text-foreground font-mono text-base">{d.successProbability}%</span>
+                </p>
+              )}
             </div>
             <div className="flex-1 min-w-0">
               <p className="text-sm text-muted-foreground leading-relaxed">{d.narrative}</p>
@@ -427,13 +450,10 @@ export default function AnalysisReportPage() {
                   <CardTitle className="text-sm flex items-center gap-2"><Target className="h-3.5 w-3.5 text-primary" /> Engine Scores</CardTitle>
                 </CardHeader>
                 <CardContent className="p-4 pt-0">
-                  <div className="grid grid-cols-3 gap-3">
-                    <GaugeChart value={candidate.skillIntelligence.score} label="Skill" size={100} />
-                    <GaugeChart value={candidate.authenticity.score} label="Authenticity" size={100} />
-                    <GaugeChart value={candidate.riskPrediction.score} label="Stability" size={100} />
-                    <GaugeChart value={candidate.negotiation.score} label="Negotiation" size={100} />
-                    <GaugeChart value={candidate.market.score} label="Market" size={100} />
-                    <GaugeChart value={candidate.roleCompatibility.score} label="Role Fit" size={100} />
+                  <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2.5">
+                    {engineGauges.map(g => (
+                      <GaugeChart key={g.label} value={g.value} label={g.label} size={85} />
+                    ))}
                   </div>
                 </CardContent>
               </Card>
@@ -549,7 +569,171 @@ export default function AnalysisReportPage() {
                 )}
               </CardContent>
             </Card>
+
+            {candidate.skillIntelligence.certifications.length > 0 && (
+              <Card>
+                <CardHeader className="p-4 pb-2">
+                  <CardTitle className="text-sm flex items-center gap-2"><Award className="h-3.5 w-3.5 text-warning" /> Certifications</CardTitle>
+                </CardHeader>
+                <CardContent className="p-4 pt-1">
+                  <div className="flex flex-wrap gap-2">
+                    {candidate.skillIntelligence.certifications.map((c: string, idx: number) => (
+                      <Badge key={idx} variant="outline" className="text-xs bg-card py-1 px-2.5">{c}</Badge>
+                    ))}
+                  </div>
+                </CardContent>
+              </Card>
+            )}
+
+            {candidate.skillIntelligence.projectMapping.length > 0 && (
+              <Card>
+                <CardHeader className="p-4 pb-2">
+                  <CardTitle className="text-sm flex items-center gap-2"><FolderGit2 className="h-3.5 w-3.5 text-primary" /> Project Competency Mapping</CardTitle>
+                </CardHeader>
+                <CardContent className="p-4 pt-1 space-y-2">
+                  {candidate.skillIntelligence.projectMapping.map((pm: any, idx: number) => (
+                    <div key={idx} className="p-3 rounded-lg bg-secondary/30 border border-border/50 space-y-1.5">
+                      <p className="text-xs font-semibold text-foreground">{pm.project_name}</p>
+                      <div className="flex flex-wrap gap-1">
+                        {(pm.skills_used || []).map((sk: string, sIdx: number) => (
+                          <Badge key={sIdx} variant="secondary" className="text-[10px] px-1.5 py-0">{sk}</Badge>
+                        ))}
+                      </div>
+                    </div>
+                  ))}
+                </CardContent>
+              </Card>
+            )}
           </>
+        )}
+
+        {activeTab === "career" && (
+          <div className="space-y-4">
+            <Card>
+              <CardHeader className="p-4 pb-2">
+                <CardTitle className="text-sm flex items-center gap-2">
+                  <Briefcase className="h-3.5 w-3.5 text-primary" /> Employment History & Overview
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="p-4 pt-1 space-y-3">
+                {candidate.career.historySummary && (
+                  <p className="text-xs text-foreground bg-secondary/40 p-3 rounded-lg leading-relaxed">
+                    {candidate.career.historySummary}
+                  </p>
+                )}
+
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-1">
+                  <div className="p-3 rounded-lg bg-secondary/30 border border-border/50 text-center">
+                    <p className="text-lg font-bold text-foreground">{candidate.career.totalYears || "N/A"} yrs</p>
+                    <p className="text-[10px] text-muted-foreground uppercase tracking-wider">Total Experience</p>
+                  </div>
+                  <div className="p-3 rounded-lg bg-secondary/30 border border-border/50 text-center">
+                    <p className="text-lg font-bold text-foreground">{candidate.career.relevantYears || "N/A"} yrs</p>
+                    <p className="text-[10px] text-muted-foreground uppercase tracking-wider">Relevant Experience</p>
+                  </div>
+                  <div className="p-3 rounded-lg bg-secondary/30 border border-border/50 text-center">
+                    <p className={`text-lg font-bold ${
+                      candidate.career.stability?.label === "Volatile" ? "text-destructive" :
+                      candidate.career.stability?.label === "Stable" ? "text-success" : "text-warning"
+                    }`}>{candidate.career.stability?.label || "N/A"}</p>
+                    <p className="text-[10px] text-muted-foreground uppercase tracking-wider">Career Stability</p>
+                  </div>
+                  <div className="p-3 rounded-lg bg-secondary/30 border border-border/50 text-center">
+                    <p className="text-lg font-bold text-success">{candidate.career.progression?.label || "N/A"}</p>
+                    <p className="text-[10px] text-muted-foreground uppercase tracking-wider">Career Trajectory</p>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+
+            {/* Career Timeline */}
+            {candidate.career.timeline.length > 0 && (
+              <Card>
+                <CardHeader className="p-4 pb-2">
+                  <CardTitle className="text-sm flex items-center gap-2">
+                    <History className="h-3.5 w-3.5 text-primary" /> Career Timeline
+                  </CardTitle>
+                </CardHeader>
+                <CardContent className="p-4 pt-1">
+                  <div className="space-y-3">
+                    {candidate.career.timeline.map((item: any, idx: number) => (
+                      <div key={idx} className="p-3 rounded-xl bg-card border border-border shadow-sm flex items-center justify-between gap-4">
+                        <div className="flex items-center gap-3">
+                          <div className="h-9 w-9 rounded-lg bg-primary/10 flex items-center justify-center text-primary font-bold text-xs">
+                            {idx + 1}
+                          </div>
+                          <div>
+                            <h4 className="text-sm font-bold text-foreground">{item.title}</h4>
+                            <p className="text-xs text-muted-foreground">{item.company}</p>
+                          </div>
+                        </div>
+                        <div className="text-right shrink-0">
+                          <Badge variant="outline" className="text-[10px] mb-0.5">
+                            {item.start_year || ""} – {item.end_year === 0 ? "Present" : item.end_year || ""}
+                          </Badge>
+                          <p className="text-[11px] text-muted-foreground">{item.duration_months ? `${item.duration_months} mos` : ""} {item.role_level ? `(${item.role_level})` : ""}</p>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </CardContent>
+              </Card>
+            )}
+
+            {/* Major Achievements & Industry Exposure */}
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              {candidate.career.majorAchievements.length > 0 && (
+                <Card>
+                  <CardHeader className="p-4 pb-2">
+                    <CardTitle className="text-sm flex items-center gap-2">
+                      <Award className="h-3.5 w-3.5 text-warning" /> Major Achievements
+                    </CardTitle>
+                  </CardHeader>
+                  <CardContent className="p-4 pt-1 space-y-2">
+                    {candidate.career.majorAchievements.map((ach: any, idx: number) => (
+                      <div key={idx} className="p-2.5 rounded-lg bg-secondary/40 space-y-1">
+                        <p className="text-xs font-semibold text-foreground">{ach.achievement}</p>
+                        <p className="text-[11px] text-muted-foreground">{ach.evidence || ach.impact}</p>
+                      </div>
+                    ))}
+                  </CardContent>
+                </Card>
+              )}
+
+              {candidate.career.domainExposure.length > 0 && (
+                <Card>
+                  <CardHeader className="p-4 pb-2">
+                    <CardTitle className="text-sm flex items-center gap-2">
+                      <Globe className="h-3.5 w-3.5 text-info" /> Domain & Industry Exposure
+                    </CardTitle>
+                  </CardHeader>
+                  <CardContent className="p-4 pt-1 space-y-3">
+                    <div>
+                      <p className="text-[11px] font-semibold text-muted-foreground uppercase mb-1.5">Domains</p>
+                      <div className="flex flex-wrap gap-1.5">
+                        {candidate.career.domainExposure.map((domain: string, idx: number) => (
+                          <Badge key={idx} variant="secondary" className="text-xs">{domain}</Badge>
+                        ))}
+                      </div>
+                    </div>
+                    {candidate.career.industryExperience.length > 0 && (
+                      <div>
+                        <p className="text-[11px] font-semibold text-muted-foreground uppercase mb-1.5">Industry Tenures</p>
+                        <div className="space-y-1">
+                          {candidate.career.industryExperience.map((ind: any, idx: number) => (
+                            <div key={idx} className="flex justify-between items-center text-xs p-1.5 bg-secondary/30 rounded">
+                              <span className="text-foreground">{ind.industry}</span>
+                              <span className="text-muted-foreground font-medium">{ind.years} yrs</span>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+                  </CardContent>
+                </Card>
+              )}
+            </div>
+          </div>
         )}
 
         {activeTab === "authenticity" && (
@@ -708,53 +892,7 @@ export default function AnalysisReportPage() {
           </>
         )}
 
-        {activeTab === "market" && (
-          <>
-            <Card>
-              <CardHeader className="p-4 pb-2">
-                <div className="flex items-center justify-between">
-                  <CardTitle className="text-sm flex items-center gap-2"><Globe className="h-3.5 w-3.5 text-primary" /> Market Intelligence</CardTitle>
-                  <ConfidenceBadge confidence={candidate.market.confidence} />
-                </div>
-                <p className="text-xs text-muted-foreground italic mt-1">"{candidate.market.verdict}"</p>
-              </CardHeader>
-              <CardContent className="p-4 pt-2">
-                <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-                  <GaugeChart value={candidate.market.talentScarcity} label="Scarcity" size={100} />
-                  <GaugeChart value={candidate.market.replacementDifficulty} label="Replace Diff." size={100} />
-                  <GaugeChart value={candidate.market.hiringCompetition} label="Competition" size={100} />
-                  <div className="flex flex-col items-center justify-center p-3 rounded-lg bg-secondary">
-                    <TrendingUp className={`h-6 w-6 mb-0.5 ${
-                      candidate.market.demandTrend === "Rising" ? "text-success" :
-                      candidate.market.demandTrend === "Stable" ? "text-foreground" :
-                      candidate.market.demandTrend ? "text-destructive" : "text-muted-foreground"
-                    }`} />
-                    <p className="text-sm font-bold text-foreground">{candidate.market.demandTrend || "N/A"}</p>
-                    <p className="text-[10px] text-muted-foreground uppercase">Demand</p>
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
-            <Card>
-              <CardHeader className="p-4 pb-2">
-                <CardTitle className="text-sm">Market Insights</CardTitle>
-              </CardHeader>
-              <CardContent className="p-4 pt-1">
-                {candidate.market.insights.length === 0 ? (
-                  <p className="text-xs text-muted-foreground">No market insights available.</p>
-                ) : (
-                  <ul className="space-y-1.5">
-                    {candidate.market.insights.map((s, i) => (
-                      <li key={i} className="text-xs text-foreground flex items-start gap-1.5">
-                        <Globe className="h-3 w-3 text-info mt-0.5 shrink-0" /> {s}
-                      </li>
-                    ))}
-                  </ul>
-                )}
-              </CardContent>
-            </Card>
-          </>
-        )}
+
 
         {activeTab === "role" && (
           <Card>

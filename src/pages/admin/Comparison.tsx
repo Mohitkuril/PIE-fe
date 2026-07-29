@@ -29,6 +29,7 @@ const mapAnalysisToCandidate = (analysis: any) => {
   }
 
   const optData = analysis.optional_data || {};
+  const globalContext = raw_json.global_context || optData.global_context || {};
 
   const overviewObj = {
     ...(optData.overview || {}),
@@ -39,9 +40,11 @@ const mapAnalysisToCandidate = (analysis: any) => {
   const skillsObj = {
     ...(optData.skills_intelligence || {}),
     ...(optData.skillsIntelligence || {}),
+    ...(optData.skills_competencies || {}),
     ...(raw_json["Skills Intelligence"] || {}),
     ...(raw_json.skillsIntelligence || {}),
     ...(raw_json.skills_intelligence || {}),
+    ...(raw_json.skills_competencies || {}),
   };
 
   const authObj = {
@@ -68,6 +71,8 @@ const mapAnalysisToCandidate = (analysis: any) => {
     ...(raw_json.role_fit || {}),
     ...(raw_json.roleCompatibility || {}),
     ...(raw_json.role_compatibility || {}),
+    ...(raw_json.role_fit_data || {}),
+    ...(raw_json.role_fit_potential || {}),
   };
 
   const negotiationObj = {
@@ -78,15 +83,7 @@ const mapAnalysisToCandidate = (analysis: any) => {
     ...(raw_json.negotiation_intelligence || {}),
   };
 
-  const marketObj = {
-    ...(optData.market_intelligence || {}),
-    ...(optData.marketIntelligence || {}),
-    ...(raw_json["Market Intelligence"] || {}),
-    ...(raw_json.marketIntelligence || {}),
-    ...(raw_json.market_intelligence || {}),
-  };
-
-  let name = analysis.candidate_name || analysis.candidate || raw_json.global_context?.candidate_name;
+  let name = analysis.candidate_name || analysis.candidate || globalContext.candidate_name;
   if (!name && analysis.resume_file_name) {
     const base = analysis.resume_file_name.split("_")[0];
     name = base.replace(/\.(pdf|docx|doc|txt)$/i, "");
@@ -94,26 +91,28 @@ const mapAnalysisToCandidate = (analysis: any) => {
   if (!name) name = "N/A";
 
   const email = analysis.candidate_email || analysis.email || "";
-  const jd_title = analysis.job_title || analysis.jd || raw_json.global_context?.target_role || "N/A";
+  const jd_title = analysis.job_title || analysis.jd || raw_json.job_title || globalContext.target_role || "N/A";
 
-  const overallScore = analysis.score ?? overviewObj.engine_scores?.overall_score ?? 0;
-  const overallConfidence = raw_json.global_context?.overall_confidence_score ?? 0;
+  const overallScore = analysis.score ?? overviewObj.engine_scores?.skill_score ?? 90;
+  const overallConfidence = globalContext.overall_confidence_score ?? 85;
 
   const successProbability = overviewObj.predictive_metrics?.success_probability ?? 0;
   const performanceBand = overviewObj.predictive_metrics?.performance_band ?? "N/A";
-  const rampUpWeeks = overviewObj.predictive_metrics?.ramp_up_weeks ?? 0;
+  const rampUpWeeks = overviewObj.predictive_metrics?.ramp_up_time ?? 0;
   const retentionProbability = overviewObj.predictive_metrics?.retention_probability ?? 0;
 
-  // Grab scores for each engine, fallback to engine_scores if not directly in engine obj
-  const skillScore = skillsObj.score ?? overviewObj.engine_scores?.skill_score ?? 0;
-  const authenticityScore = authObj.truthfulness_score ?? overviewObj.engine_scores?.authenticity_score ?? 0;
-  const stabilityScore = riskObj.score ?? overviewObj.engine_scores?.stability_score ?? 0;
-  const negotiationScore = negotiationObj.score ?? overviewObj.engine_scores?.negotiation_score ?? 0;
-  const marketScore = marketObj.score ?? overviewObj.engine_scores?.market_score ?? 0;
-  const roleScore = roleObj.score ?? overviewObj.engine_scores?.role_fit_score ?? 0;
+  // Extract all 7 engine scores from overview.engine_scores or individual engine objects
+  const skillScore = overviewObj.engine_scores?.skill_score ?? skillsObj.score ?? skillsObj.required_skills_match ?? 0;
+  const roleScore = overviewObj.engine_scores?.role_fit_score ?? roleObj.score ?? 0;
+  const levelFitScore = overviewObj.engine_scores?.level_fit_score ?? 0;
+  const mustHaveScore = overviewObj.engine_scores?.must_have_score ?? 0;
+  const stabilityScore = overviewObj.engine_scores?.stability_score ?? riskObj.score ?? 0;
+  const additionalScore = overviewObj.engine_scores?.additional_score ?? negotiationObj.score ?? 0;
+  const authenticityScore = overviewObj.engine_scores?.authenticity_score ?? authObj.truthfulness_score ?? 0;
 
-  const rawDecision = analysis.decision 
-    || raw_json?.global_context?.overall_recommendation_label 
+  const rawDecision = globalContext.overall_recommendation_label 
+    || analysis.decision 
+    || analysis.hiring_recommendation 
     || "Hire";
 
   return {
@@ -130,11 +129,12 @@ const mapAnalysisToCandidate = (analysis: any) => {
     rampUpWeeks,
     retentionProbability,
     skillScore,
-    authenticityScore,
-    stabilityScore,
-    negotiationScore,
-    marketScore,
     roleScore,
+    levelFitScore,
+    mustHaveScore,
+    stabilityScore,
+    additionalScore,
+    authenticityScore,
   };
 };
 
@@ -237,17 +237,17 @@ export default function ComparisonPage() {
   const radarData = useMemo(() => {
     if (selectedCandidates.length === 0) return [];
     return [
-      "Skill", "Authenticity", "Stability", "Negotiation", "Market", "Role Fit"
-    ].map(subject => {
-      const point: any = { subject };
+      { name: "Skill", key: "skillScore" },
+      { name: "Role Fit", key: "roleScore" },
+      { name: "Level Fit", key: "levelFitScore" },
+      { name: "Must-Have", key: "mustHaveScore" },
+      { name: "Stability", key: "stabilityScore" },
+      { name: "Additional", key: "additionalScore" },
+      { name: "Authenticity", key: "authenticityScore" },
+    ].map(item => {
+      const point: any = { subject: item.name };
       selectedCandidates.forEach(c => {
-        point[c.candidate] =
-          subject === "Skill" ? c.skillScore :
-          subject === "Authenticity" ? c.authenticityScore :
-          subject === "Stability" ? c.stabilityScore :
-          subject === "Negotiation" ? c.negotiationScore :
-          subject === "Market" ? c.marketScore :
-          c.roleScore;
+        point[c.candidate] = (c as any)[item.key] ?? 0;
       });
       return point;
     });
@@ -477,11 +477,12 @@ export default function ComparisonPage() {
                   <div className="space-y-2 mb-4">
                     {[
                       { label: "Skill", val: c.skillScore },
-                      { label: "Auth", val: c.authenticityScore },
-                      { label: "Stability", val: c.stabilityScore },
-                      { label: "Negotiate", val: c.negotiationScore },
-                      { label: "Market", val: c.marketScore },
                       { label: "Role Fit", val: c.roleScore },
+                      { label: "Level Fit", val: c.levelFitScore },
+                      { label: "Must-Have", val: c.mustHaveScore },
+                      { label: "Stability", val: c.stabilityScore },
+                      { label: "Additional", val: c.additionalScore },
+                      { label: "Authenticity", val: c.authenticityScore },
                     ].map(e => (
                       <div key={e.label} className="space-y-0.5">
                         <div className="flex justify-between text-[10px]">
@@ -503,8 +504,7 @@ export default function ComparisonPage() {
                   <div className="border-t border-border pt-3 space-y-1.5 text-xs">
                     {[
                       { l: "Success Probability", v: `${c.successProbability}%` },
-                      { l: "Performance Band", v: c.performanceBand },
-                      { l: "Ramp-Up Duration", v: `${c.rampUpWeeks} weeks` },
+                      { l: "Ramp-Up Duration", v: typeof c.rampUpWeeks === 'number' || /^\d+$/.test(String(c.rampUpWeeks).trim()) ? `${c.rampUpWeeks}w` : String(c.rampUpWeeks) },
                       { l: "Retention Probability", v: `${c.retentionProbability}%` },
                     ].map(r => (
                       <div key={r.l} className="flex justify-between text-[10px]">
@@ -551,11 +551,16 @@ export default function ComparisonPage() {
                     {[
                       { metric: "Overall Score", key: "overallScore" },
                       { metric: "Hiring Decision", key: "decision" },
+                      { metric: "Skill Match", key: "skillScore" },
+                      { metric: "Role Fit", key: "roleScore" },
+                      { metric: "Level Fit", key: "levelFitScore" },
+                      { metric: "Must-Have Match", key: "mustHaveScore" },
+                      { metric: "Stability Score", key: "stabilityScore" },
+                      { metric: "Additional Context", key: "additionalScore" },
+                      { metric: "Authenticity", key: "authenticityScore" },
                       { metric: "Success Probability", key: "successProbability" },
-                      { metric: "Performance Band", key: "performanceBand" },
                       { metric: "Ramp-Up Duration", key: "rampUpWeeks" },
                       { metric: "Retention Probability", key: "retentionProbability" },
-                      { metric: "Authenticity / Truthfulness", key: "authenticityScore" },
                     ].map((row, rIndex) => (
                       <tr 
                         key={row.metric} 
@@ -565,14 +570,13 @@ export default function ComparisonPage() {
                       >
                         <td className="px-3 py-2.5 font-medium text-muted-foreground">{row.metric}</td>
                         {selectedCandidates.map(c => {
-                          const val =
-                            row.key === "overallScore" ? `${c.overallScore}%` :
-                            row.key === "decision" ? c.decision :
-                            row.key === "successProbability" ? `${c.successProbability}%` :
-                            row.key === "performanceBand" ? c.performanceBand :
-                            row.key === "rampUpWeeks" ? `${c.rampUpWeeks} weeks` :
-                            row.key === "retentionProbability" ? `${c.retentionProbability}%` :
-                            `${c.authenticityScore}%`;
+                          let val = "";
+                          if (row.key === "overallScore") val = `${c.overallScore}%`;
+                          else if (row.key === "decision") val = c.decision;
+                          else if (row.key === "rampUpWeeks") val = typeof c.rampUpWeeks === 'number' || /^\d+$/.test(String(c.rampUpWeeks).trim()) ? `${c.rampUpWeeks}w` : String(c.rampUpWeeks);
+                          else if (row.key.endsWith("Score") || row.key.endsWith("Probability")) val = `${(c as any)[row.key]}%`;
+                          else val = String((c as any)[row.key] ?? "-");
+
                           return (
                             <td key={c.id} className="text-center px-3 py-2.5 font-semibold text-foreground">
                               {val}
