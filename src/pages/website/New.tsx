@@ -40,11 +40,11 @@ import { PieLogoIcon } from "@/components/PieLogo";
 
 const dimensions = [
   { name: "Skill intelligence", value: 94, icon: BrainCircuit, color: "#CA061E", detail: "Maps demonstrated depth against role-critical capabilities." },
-  { name: "Authenticity", value: 91, icon: Fingerprint, color: "#FFFFFF", detail: "Detects inconsistencies while preserving a human review layer." },
-  { name: "Risk assessment", value: 84, icon: ShieldCheck, color: "#E0DEDF", detail: "Surfaces hiring risk with traceable, evidence-backed signals." },
-  { name: "Negotiation", value: 88, icon: Gauge, color: "#E0DEDF", detail: "Models offer fit, motivation, and compensation alignment." },
-  { name: "Market intelligence", value: 96, icon: Radar, color: "#FFFFFF", detail: "Benchmarks every profile against live talent-market context." },
-  { name: "Role compatibility", value: 92, icon: CircleDot, color: "#CA061E", detail: "Scores the complete match, not just keyword overlap." },
+  { name: "Role compatibility", value: 92, icon: CircleDot, color: "#CA061E", detail: "Scores complete role & behavioral match, not just keyword overlap." },
+  { name: "Level fit", value: 88, icon: Gauge, color: "#E0DEDF", detail: "Evaluates seniority match and leadership scope for the role." },
+  { name: "Must-have match", value: 95, icon: Radar, color: "#FFFFFF", detail: "Verifies core non-negotiable technical requirements." },
+  { name: "Stability & risk", value: 84, icon: ShieldCheck, color: "#E0DEDF", detail: "Surfaces career stability & attrition signals with traceable evidence." },
+  { name: "Authenticity engine", value: 91, icon: Fingerprint, color: "#FFFFFF", detail: "Detects inconsistencies while preserving human review layer." },
 ];
 
 
@@ -138,8 +138,8 @@ export default function NewWebsitePage() {
   const [activeDimension, setActiveDimension] = useState(0);
 
   const candidates = [
-    { name: "Maya Chen", role: "Staff Product Engineer", score: 94, match: "Perfect", initials: "MC", color: "#CA061E", values: [95, 91, 82, 92, 96, 94] },
-    { name: "Noah Williams", role: "Senior Platform Engineer", score: 87, match: "Strong", initials: "NW", color: !isDarkMode ? "#0a0d0a" : "#FFFFFF", values: [88, 94, 90, 79, 84, 87] },
+    { name: "Maya Chen", role: "Staff Product Engineer", score: 94, match: "Perfect", initials: "MC", color: "#CA061E", values: [94, 92, 88, 95, 84, 91] },
+    { name: "Noah Williams", role: "Senior Platform Engineer", score: 87, match: "Strong", initials: "NW", color: !isDarkMode ? "#0a0d0a" : "#FFFFFF", values: [88, 87, 85, 90, 92, 94] },
   ];
   const mouseX = useMotionValue(0);
   const mouseY = useMotionValue(0);

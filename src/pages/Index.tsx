@@ -8,7 +8,7 @@ const features = [
   { icon: Shield, title: "Authenticity Engine", desc: "Detect resume padding, fake claims & inflated experience" },
   { icon: BarChart3, title: "Risk Prediction", desc: "Predict joining risk, attrition & cultural fit probability" },
   { icon: Target, title: "Negotiation Intel", desc: "Compensation alignment, offer acceptance & counter-offer risk" },
-  { icon: Zap, title: "Market Intelligence", desc: "Talent scarcity, competition & demand trend analysis" },
+  { icon: Zap, title: "Level & Must-Have Fit", desc: "Seniority match, leadership scope & core requirement verification" },
   { icon: CheckCircle, title: "Hiring Decisions", desc: "Strong Hire / Hire / Risky Hire / Reject classification" },
 ];
 

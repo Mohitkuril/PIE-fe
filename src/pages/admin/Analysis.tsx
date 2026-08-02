@@ -490,7 +490,7 @@ export default function AnalysisPage() {
           <Card className="animate-fade-in mt-4">
             <CardContent className="p-4">
               <div className="space-y-2">
-                {["Skill Intelligence", "Authenticity Engine", "Risk Prediction", "Negotiation Intel", "Market Intelligence", "Role Compatibility"].map((engine) => (
+                {["Skill Intelligence", "Role Compatibility", "Level Fit", "Must-Have Match", "Risk Prediction", "Authenticity Engine"].map((engine) => (
                   <div key={engine} className="flex items-center gap-2 p-2 rounded-md bg-secondary">
                     <Loader2 className="h-3 w-3 text-primary animate-spin" />
                     <span className="text-xs text-foreground flex-1">{engine}</span>
