@@ -320,7 +320,7 @@ export default function JobsPage() {
                 )}
                 <div className="flex items-center text-xs text-muted-foreground gap-2">
                   <Users className="h-3.5 w-3.5" />
-                  <span>{j.candidates || 0} Candidates Analyzed</span>
+                  <span>{j.cvs_analyzed ?? j.candidates_analyzed ?? j.candidates ?? 0} Candidates Analyzed</span>
                 </div>
               </div>
             </div>
