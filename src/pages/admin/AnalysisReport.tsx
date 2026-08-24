@@ -1,6 +1,11 @@
 import { useParams, useNavigate, useSearchParams } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
-import { ArrowLeft, Brain, Download, FileText, Shield, Target, TrendingUp, AlertTriangle, DollarSign, Globe, Users, MessageSquare, Lightbulb, Eye, ChevronRight, Loader2, Briefcase, History, Award, FolderGit2 } from "lucide-react";
+import { 
+  ArrowLeft, Brain, Download, FileText, Shield, Target, TrendingUp, 
+  AlertTriangle, DollarSign, Globe, Users, MessageSquare, Lightbulb, 
+  Eye, ChevronRight, Loader2, Briefcase, History, Award, FolderGit2, 
+  CheckCircle2, AlertCircle, HelpCircle 
+} from "lucide-react";
 import RadarChart from "@/components/charts/RadarChart";
 import GaugeChart from "@/components/charts/GaugeChart";
 import DepthBar from "@/components/charts/DepthBar";
@@ -16,16 +21,79 @@ import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/
 import { useQuery } from "@tanstack/react-query";
 import { adminApi } from "@/api/admin";
 
+// Reordered tabs as specified: Overview, Skills, Recruiter, Career & Timeline, Authenticity, Risk, Negotiation, Role Fit
 const ENGINES = [
   { id: "overview", label: "Overview", icon: Brain },
   { id: "skills", label: "Skills", icon: Target },
+  { id: "recruiter", label: "Recruiter", icon: MessageSquare },
   { id: "career", label: "Career & Timeline", icon: Briefcase },
   { id: "authenticity", label: "Authenticity", icon: Shield },
   { id: "risk", label: "Risk", icon: AlertTriangle },
   { id: "negotiation", label: "Negotiation", icon: DollarSign },
   { id: "role", label: "Role Fit", icon: Users },
-  { id: "recruiter", label: "Recruiter", icon: MessageSquare },
 ] as const;
+
+// Helper component to display text directly without truncation or expand buttons
+function ExpandableText({ text }: { text?: string; maxChars?: number; label?: string }) {
+  if (!text || !text.trim()) return null;
+  return <p className="text-xs text-muted-foreground leading-relaxed mt-1">{text}</p>;
+}
+
+// Helper to extract sections from probe instructions
+function extractAnswerSection(text: string, prefix: string): string {
+  if (!text) return "";
+  const idx = text.toLowerCase().indexOf(prefix.toLowerCase());
+  if (idx === -1) return "";
+  const sub = text.slice(idx + prefix.length);
+  const nextIdx = sub.search(/GOOD answer:|RED FLAG answer:|Probe:/i);
+  if (nextIdx !== -1) {
+    return sub.slice(0, nextIdx).trim();
+  }
+  return sub.trim();
+}
+
+function groupProjectsByCompany(projectMapping: any[]) {
+  if (!Array.isArray(projectMapping) || projectMapping.length === 0) return [];
+
+  const map = new Map<string, { company: string; projects: string[]; skills: Set<string> }>();
+
+  projectMapping.forEach((pm) => {
+    const fullTitle = pm.project_name || pm.title || pm.company_name || pm.name || "Project";
+    const match = fullTitle.match(/^(.*?)\s*\(([^)]+)\)$/);
+    let companyName = pm.company || pm.organization || pm.company_name || "";
+    let projectName = fullTitle;
+
+    if (match) {
+      projectName = match[1].trim();
+      companyName = match[2].trim();
+    } else if (!companyName) {
+      companyName = fullTitle;
+      projectName = "";
+    }
+
+    const key = companyName.trim().toUpperCase();
+    if (!map.has(key)) {
+      map.set(key, { company: companyName.trim(), projects: [], skills: new Set<string>() });
+    }
+
+    const entry = map.get(key)!;
+    if (projectName && projectName !== companyName && !entry.projects.includes(projectName)) {
+      entry.projects.push(projectName);
+    }
+
+    const rawSkills = pm.skills_used || pm.skills || pm.competencies || [];
+    const skillsList = Array.isArray(rawSkills) ? rawSkills : typeof rawSkills === "string" ? rawSkills.split(",") : [];
+    skillsList.forEach((sk: string) => {
+      if (sk && sk.trim()) entry.skills.add(sk.trim());
+    });
+  });
+
+  return Array.from(map.values()).map(g => ({
+    company: g.company,
+    projects: g.projects,
+    skills: Array.from(g.skills)
+  }));
+}
 
 export default function AnalysisReportPage() {
   const { id, jdId: pathJdId } = useParams();
@@ -181,6 +249,9 @@ export default function AnalysisReportPage() {
     ...(optData.recruiterStrategy || {}),
   };
 
+  const hiringStrategyDimension = raw_json.hiring_strategy_dimension || optData.hiring_strategy_dimension || recruiterObj.hiring_strategy_dimension || null;
+  const offerBlueprintObj = raw_json.offer_blueprint || recruiterObj.offer_blueprint || hiringStrategyDimension?.offer_blueprint || null;
+
   let name = analysis.candidate_name || analysis.candidate || globalContext.candidate_name;
   if (!name && analysis.resume_file_name) {
     const base = analysis.resume_file_name.split("_")[0];
@@ -213,7 +284,148 @@ export default function AnalysisReportPage() {
     maxSalary = negotiationObj.expected_range?.max || 0;
   }
 
-  const evaluatedSkillsList = skillsObj.dynamic_jd_competencies || skillsObj.evaluated_skills || [];
+  // Normalize evaluated skills (supports display-friendly fields: Headline, Evidence, Verdict, Reasoning)
+  const rawSkillsList = skillsObj.dynamic_jd_competencies || skillsObj.evaluated_skills || skillsObj.skills || [];
+  const normalizedSkills = Array.isArray(rawSkillsList) ? rawSkillsList.map((s: any) => {
+    if (typeof s === "string") {
+      return {
+        name: s,
+        headline: s,
+        level: "Advanced",
+        depth: 80,
+        verdict: "demonstrated",
+        evidence: typeof skillsObj.resume_evidence === 'object' ? (skillsObj.resume_evidence[s] || "") : "",
+        reasoning: "",
+      };
+    }
+    const skillName = s.skill_name || s.name || s.headline || "";
+    return {
+      name: skillName,
+      headline: s.headline || skillName,
+      level: s.proficiency || s.proficiency_label || s.level || (s.score >= 85 ? "Expert" : s.score >= 70 ? "Advanced" : s.score >= 50 ? "Intermediate" : "Basic"),
+      depth: s.score ?? s.proficiency_score ?? s.depth ?? undefined,
+      verdict: s.status || s.verdict || (s.score >= 70 ? "demonstrated" : "inferred_present"),
+      evidence: s.evidence || s.inference_chain || (typeof skillsObj.resume_evidence === 'object' ? skillsObj.resume_evidence[skillName] : "") || "",
+      reasoning: s.reasoning || s.full_reasoning || s.details || s.inference_chain || "",
+    };
+  }) : [];
+
+  // Authenticity separated sections (Point 4)
+  const patternAnalysis: string[] = authObj.pattern_analysis || authObj.patterns || authObj.details || [];
+  const verificationRequired: string[] = authObj.verification_required || authObj.verification_bullets || authObj.verifications || [];
+  const rawCriticalFlags = authObj.critical_flags || authObj.suspicious_flags || authObj.flags || [];
+  const criticalFlags = rawCriticalFlags.map((f: any) => {
+    if (typeof f === "string") {
+      return { severity: "High", section: "Authenticity Flag", issue: f };
+    }
+    return {
+      severity: f.severity || "High",
+      section: f.section || f.title || "Authenticity Flag",
+      issue: f.issue || f.description || f.detail || "",
+      reasoning: f.reasoning || f.mitigation_advice || "",
+    };
+  });
+
+  // Probe Areas (Point 8)
+  const rawProbes = recruiterObj.probe_areas || recruiterObj.probe_in_interview || [];
+  const normalizedProbes = rawProbes.map((item: any) => {
+    if (typeof item === "string") {
+      const parts = item.split(":");
+      if (parts.length > 1) {
+        return {
+          title: parts[0].trim(),
+          importance: "Medium",
+          goal: parts.slice(1).join(":").trim(),
+          reasoning: item,
+        };
+      }
+      return {
+        title: item,
+        importance: "Medium",
+        goal: "Probe depth of experience during interview",
+        reasoning: item,
+      };
+    }
+    return {
+      title: item.title || item.probe_text || item.topic || "",
+      importance: item.importance || item.severity || item.priority || "Medium",
+      goal: item.goal || item.objective || item.why || "",
+      reasoning: item.reasoning || item.full_reasoning || item.details || "",
+    };
+  });
+
+  // Candidate Concerns (Point 9)
+  const rawConcerns = recruiterObj.candidate_concerns || recruiterObj.red_flags || recruiterObj.hidden_red_flags || [];
+  const normalizedConcerns = rawConcerns.map((item: any) => {
+    if (typeof item === "string") {
+      const parts = item.split(":");
+      if (parts.length > 1) {
+        return {
+          title: parts[0].trim(),
+          severity: "High",
+          impact: parts.slice(1).join(":").trim(),
+          evidence: "",
+          reasoning: item,
+        };
+      }
+      return {
+        title: item,
+        severity: "High",
+        impact: "Potential risk to role fit or tenure stability",
+        evidence: "",
+        reasoning: item,
+      };
+    }
+    return {
+      title: item.title || item.concern || item.issue || "",
+      severity: item.severity || item.priority || "High",
+      impact: item.impact || item.risk || "",
+      evidence: item.evidence || item.proof || "",
+      reasoning: item.reasoning || item.full_reasoning || item.details || "",
+    };
+  });
+
+  // Candidate Selling Points (Point 10)
+  const rawSellingPoints = recruiterObj.candidate_selling_points || recruiterObj.bet_on || recruiterObj.strengths_to_bet_on || [];
+  const normalizedSellingPoints = rawSellingPoints.map((item: any) => {
+    if (typeof item === "string") {
+      const parts = item.split(":");
+      if (parts.length > 1) {
+        return {
+          strength: parts[0].trim(),
+          businessValue: parts.slice(1).join(":").trim(),
+          evidence: "",
+          reasoning: item,
+        };
+      }
+      return {
+        strength: item,
+        businessValue: "Strong alignment with core requirements",
+        evidence: "",
+        reasoning: item,
+      };
+    }
+    return {
+      strength: item.strength || item.title || item.name || "",
+      businessValue: item.business_value || item.value || item.impact || "",
+      evidence: item.evidence || item.proof || "",
+      reasoning: item.reasoning || item.full_reasoning || item.details || "",
+    };
+  });
+
+  // Interview Questions (Point 7)
+  const rawQuestions = recruiterObj.interview_questions || [];
+  const normalizedQuestions = rawQuestions.map((q: any) => {
+    const probeStr = q.probe_instructions || q.probes || "";
+    return {
+      question: q.question_text || q.question || "",
+      purpose: q.purpose || q.why_rationale || q.why || "",
+      priority: q.priority || q.severity || "Medium",
+      goodAnswer: q.good_answer || extractAnswerSection(probeStr, "GOOD answer:"),
+      redFlags: q.red_flags || extractAnswerSection(probeStr, "RED FLAG answer:"),
+      reasoning: q.reasoning || q.full_reasoning || probeStr || "",
+    };
+  });
 
   const candidate = {
     id: String(analysis.id || analysis.analysis_id || ""),
@@ -228,12 +440,7 @@ export default function AnalysisReportPage() {
       score: overviewObj.engine_scores?.skill_score ?? skillsObj.required_skills_match ?? 90,
       confidence: skillsObj.confidence_score ?? 85,
       verdict: skillsObj.summary_text ?? snapshotObj.resume_summary ?? "",
-      skills: evaluatedSkillsList.map((s: any) => ({
-        name: s.skill_name || s.name || "",
-        level: s.proficiency || s.proficiency_label || (s.score >= 85 ? "Expert" : s.score >= 70 ? "Advanced" : s.score >= 50 ? "Intermediate" : "Basic"),
-        depth: s.score ?? s.proficiency_score ?? undefined,
-        evidence: s.evidence || s.inference_chain || (typeof skillsObj.resume_evidence === 'object' ? skillsObj.resume_evidence[s.skill_name || s.name] : "") || "",
-      })),
+      skills: normalizedSkills,
       hiddenStrengths: skillsObj.hidden_strengths || skillsObj.insights?.hidden_strengths || snapshotObj.top_strengths || [],
       missingCritical: (skillsObj.missing_skills || skillsObj.missing_critical_skills || skillsObj.insights?.missing_critical_skills || [])
         .filter((s: any) => typeof s === 'string' && s.trim() && !s.toLowerCase().includes("no critical")),
@@ -258,11 +465,9 @@ export default function AnalysisReportPage() {
       confidence: authObj.confidence_score ?? 70,
       verdict: authObj.summary_text ?? "",
       truthfulness: authObj.truthfulness_score ?? 76,
-      details: authObj.pattern_analysis || authObj.truthfulness_bullets || [],
-      patterns: authObj.pattern_analysis || [],
-      suspiciousFlags: (authObj.suspicious_flags && authObj.suspicious_flags.length > 0)
-        ? authObj.suspicious_flags.map((f: any) => typeof f === 'string' ? { severity: "High", section: "Timeline / Resume Flag", issue: f } : f)
-        : (authObj.pattern_analysis || []).map((p: string) => ({ severity: "Medium", section: "Behavioral Pattern", issue: p })),
+      patternAnalysis,
+      verificationRequired,
+      criticalFlags,
     },
 
     riskPrediction: {
@@ -335,15 +540,13 @@ export default function AnalysisReportPage() {
     },
 
     recruiterInsights: {
-      probeInInterview: recruiterObj.probe_in_interview || [],
-      hiddenRedFlags: recruiterObj.red_flags || [],
-      strengthsToBetOn: recruiterObj.bet_on || [],
       hiringStrategy: recruiterObj.hiring_strategy_text || recruiterObj.executive_summary || "",
-      interviewQuestions: (recruiterObj.interview_questions || []).map((q: any) => ({
-        question: q.question_text || q.question || "",
-        why: q.why_rationale || q.why || "",
-        probes: q.probe_instructions || q.probes || "",
-      })),
+      hiringStrategyDimension,
+      offerBlueprint: offerBlueprintObj,
+      probes: normalizedProbes,
+      concerns: normalizedConcerns,
+      sellingPoints: normalizedSellingPoints,
+      interviewQuestions: normalizedQuestions,
     },
   };
 
@@ -410,7 +613,7 @@ export default function AnalysisReportPage() {
         </CardContent>
       </Card>
 
-      {/* Engine Navigation - Horizontal scroll pills */}
+      {/* Engine Navigation - Reordered Tabs */}
       <div className="flex gap-1 mb-4 overflow-x-auto pb-1 scrollbar-none">
         {ENGINES.map(eng => {
           const Icon = eng.icon;
@@ -421,11 +624,11 @@ export default function AnalysisReportPage() {
               onClick={() => setActiveTab(eng.id)}
               className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium whitespace-nowrap transition-all ${
                 isActive
-                  ? "bg-primary text-primary-foreground"
-                  : "bg-secondary text-muted-foreground hover:text-foreground"
+                  ? "bg-primary text-primary-foreground shadow-sm"
+                  : "bg-secondary/70 text-muted-foreground hover:text-foreground hover:bg-secondary"
               }`}
             >
-              <Icon className="h-3 w-3" />
+              <Icon className="h-3.5 w-3.5" />
               {eng.label}
             </button>
           );
@@ -434,6 +637,7 @@ export default function AnalysisReportPage() {
 
       {/* Content Panels */}
       <div className="space-y-4">
+        {/* 1. OVERVIEW TAB */}
         {activeTab === "overview" && (
           <>
             <div className="grid grid-cols-1 lg:grid-cols-5 gap-4">
@@ -442,7 +646,7 @@ export default function AnalysisReportPage() {
                   <CardTitle className="text-sm flex items-center gap-2"><Brain className="h-3.5 w-3.5 text-primary" /> Intelligence Radar</CardTitle>
                 </CardHeader>
                 <CardContent className="p-4 pt-0">
-                  <RadarChart data={radarData} series={[{ dataKey: "score", name: candidate.candidate, color: "hsl(222 47% 11%)" }]} height={240} />
+                  <RadarChart data={radarData} series={[{ dataKey: "score", name: candidate.candidate, color: "hsl(var(--primary))" }]} height={240} />
                 </CardContent>
               </Card>
               <Card className="lg:col-span-3">
@@ -481,27 +685,132 @@ export default function AnalysisReportPage() {
           </>
         )}
 
+        {/* 2. SKILLS TAB */}
         {activeTab === "skills" && (
-          <>
+          <div className="space-y-4">
+            {/* Header & Verdict */}
             <Card>
               <CardHeader className="p-4 pb-2">
                 <div className="flex items-center justify-between">
-                  <CardTitle className="text-sm flex items-center gap-2"><Brain className="h-3.5 w-3.5 text-primary" /> Skill Intelligence</CardTitle>
+                  <CardTitle className="text-sm flex items-center gap-2">
+                    <Brain className="h-3.5 w-3.5 text-primary" /> Skill Intelligence Summary
+                  </CardTitle>
                   <ConfidenceBadge confidence={candidate.skillIntelligence.confidence} />
                 </div>
-                <p className="text-xs text-muted-foreground italic mt-1">"{candidate.skillIntelligence.verdict}"</p>
+                {candidate.skillIntelligence.verdict && (
+                  <p className="text-xs text-muted-foreground italic mt-1">"{candidate.skillIntelligence.verdict}"</p>
+                )}
               </CardHeader>
-              <CardContent className="p-4 pt-2 space-y-2">
+            </Card>
+
+            {/* Evaluated Skills Grid (2-columns on desktop) */}
+            <Card>
+              <CardHeader className="p-4 pb-2 border-b border-border/40">
+                <div className="flex items-center justify-between">
+                  <CardTitle className="text-sm flex items-center gap-2">
+                    <Target className="h-3.5 w-3.5 text-primary" /> Evaluated Competencies ({candidate.skillIntelligence.skills.length})
+                  </CardTitle>
+                </div>
+              </CardHeader>
+              <CardContent className="p-4">
                 {candidate.skillIntelligence.skills.length === 0 ? (
                   <p className="text-xs text-muted-foreground text-center py-4">No skills evaluated.</p>
                 ) : (
-                  candidate.skillIntelligence.skills.map((s) => (
-                    <DepthBar key={s.name} label={s.name} value={s.depth} level={s.level} />
-                  ))
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                    {candidate.skillIntelligence.skills.map((s) => (
+                      <div key={s.name} className="p-3.5 rounded-lg bg-secondary/30 border border-border/50 space-y-2.5 flex flex-col justify-between">
+                        <div className="space-y-2">
+                          <div className="flex items-center justify-between gap-2 flex-wrap">
+                            <div className="flex items-center gap-2 flex-wrap min-w-0">
+                              <span className="text-sm font-bold text-foreground leading-snug">{s.headline || s.name}</span>
+                              <Badge variant={s.level === "Expert" || s.level === "Advanced" ? "default" : "secondary"} className="text-xs h-5 px-2">
+                                {s.level}
+                              </Badge>
+                            </div>
+                            {s.depth !== undefined && (
+                              <span className="text-sm font-mono font-bold text-primary shrink-0">{s.depth}%</span>
+                            )}
+                          </div>
+
+                          {s.depth !== undefined && (
+                            <div className="h-2 rounded-full bg-secondary overflow-hidden">
+                              <div
+                                className={`h-full rounded-full transition-all duration-700 ${
+                                  s.depth >= 80 ? "bg-success" : s.depth >= 60 ? "bg-primary" : s.depth >= 40 ? "bg-warning" : "bg-destructive"
+                                }`}
+                                style={{ width: `${Math.min(s.depth, 100)}%` }}
+                              />
+                            </div>
+                          )}
+                        </div>
+
+                        {s.reasoning && (
+                          <ExpandableText text={s.reasoning} label="full reasoning & details" />
+                        )}
+                      </div>
+                    ))}
+                  </div>
                 )}
               </CardContent>
             </Card>
 
+            {/* Certifications (Full Width) */}
+            {candidate.skillIntelligence.certifications.length > 0 && (
+              <Card>
+                <CardHeader className="p-4 pb-2">
+                  <CardTitle className="text-sm flex items-center gap-2"><Award className="h-3.5 w-3.5 text-warning" /> Certifications</CardTitle>
+                </CardHeader>
+                <CardContent className="p-4 pt-1">
+                  <div className="flex flex-wrap gap-2">
+                    {candidate.skillIntelligence.certifications.map((c: string, idx: number) => (
+                      <Badge key={idx} variant="outline" className="text-xs bg-card py-1 px-2.5">{c}</Badge>
+                    ))}
+                  </div>
+                </CardContent>
+              </Card>
+            )}
+
+            {/* Project Competency Mapping (Full Width) */}
+            {candidate.skillIntelligence.projectMapping.length > 0 && (
+              <Card>
+                <CardHeader className="p-4 pb-2">
+                  <CardTitle className="text-sm flex items-center gap-2"><FolderGit2 className="h-3.5 w-3.5 text-primary" /> Project Competency Mapping</CardTitle>
+                </CardHeader>
+                <CardContent className="p-4 pt-1 space-y-3">
+                  {groupProjectsByCompany(candidate.skillIntelligence.projectMapping).map((g: any, idx: number) => (
+                    <div key={idx} className="p-3.5 rounded-lg bg-secondary/30 border border-border/50 space-y-2">
+                      <div className="flex items-center gap-2">
+                        <Briefcase className="h-4 w-4 text-primary shrink-0" />
+                        <p className="text-sm font-bold text-foreground">{g.company}</p>
+                      </div>
+
+                      {g.projects.length > 0 && (
+                        <div className="pl-6 space-y-1">
+                          {g.projects.map((proj: string, pIdx: number) => (
+                            <p key={pIdx} className="text-xs text-muted-foreground leading-relaxed flex items-start gap-1.5">
+                              <span className="text-primary font-bold">•</span>
+                              <span>{proj}</span>
+                            </p>
+                          ))}
+                        </div>
+                      )}
+
+                      {g.skills.length > 0 && (
+                        <div className="flex flex-wrap gap-1.5 pt-2 border-t border-border/30">
+                          {g.skills.map((sk: string, sIdx: number) => (
+                            <Badge key={sIdx} variant="secondary" className="text-[10px] px-2 py-0.5">
+                              {sk}
+                            </Badge>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  ))}
+                </CardContent>
+              </Card>
+            )}
+
+            {/* Hidden Strengths & Missing Critical side-by-side (Moved to Last) */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <Card>
                 <CardHeader className="p-4 pb-2">
@@ -523,6 +832,7 @@ export default function AnalysisReportPage() {
                   )}
                 </CardContent>
               </Card>
+
               <Card>
                 <CardHeader className="p-4 pb-2">
                   <CardTitle className="text-sm flex items-center gap-2">
@@ -531,7 +841,7 @@ export default function AnalysisReportPage() {
                 </CardHeader>
                 <CardContent className="p-4 pt-1">
                   {candidate.skillIntelligence.missingCritical.length === 0 ? (
-                    <p className="text-xs text-success">No critical gaps ✓</p>
+                    <p className="text-xs text-success font-medium">No critical gaps ✓</p>
                   ) : (
                     <ul className="space-y-1.5">
                       {candidate.skillIntelligence.missingCritical.map((s, i) => (
@@ -544,25 +854,195 @@ export default function AnalysisReportPage() {
                 </CardContent>
               </Card>
             </div>
+          </div>
+        )}
 
-            <Card>
+        {/* 3. RECRUITER DASHBOARD */}
+        {activeTab === "recruiter" && (
+          <div className="space-y-4">
+            {/* Top Grid: Hiring Strategy & Offer Blueprint */}
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+              {/* Hiring Strategy Card */}
+              <Card className="h-full flex flex-col">
+                <CardHeader className="p-4 pb-2">
+                  <CardTitle className="text-sm flex items-center gap-2">
+                    <MessageSquare className="h-3.5 w-3.5 text-primary" /> Hiring Strategy
+                  </CardTitle>
+                </CardHeader>
+                <CardContent className="p-4 pt-1 flex-1 flex flex-col justify-between">
+                  {candidate.recruiterInsights.hiringStrategy ? (
+                    <div className="bg-secondary/40 rounded-lg p-3.5 border border-border/50 h-full">
+                      <ExpandableText text={candidate.recruiterInsights.hiringStrategy} label="full strategy" />
+                    </div>
+                  ) : (
+                    <p className="text-xs text-muted-foreground bg-secondary/30 rounded-lg p-3.5 italic">No hiring strategy provided.</p>
+                  )}
+                </CardContent>
+              </Card>
+
+              {/* Offer Blueprint Card */}
+              {candidate.recruiterInsights.offerBlueprint ? (
+                <Card className="border-primary/30 bg-primary/5 h-full">
+                  <CardHeader className="p-4 pb-2">
+                    <div className="flex items-center justify-between">
+                      <CardTitle className="text-sm flex items-center gap-2">
+                        <DollarSign className="h-3.5 w-3.5 text-primary" /> Offer Blueprint
+                      </CardTitle>
+                      {candidate.recruiterInsights.offerBlueprint.offer_urgency && (
+                        <Badge variant="outline" className="text-[10px] bg-background">
+                          {candidate.recruiterInsights.offerBlueprint.offer_urgency} Urgency
+                        </Badge>
+                      )}
+                    </div>
+                  </CardHeader>
+                  <CardContent className="p-4 pt-1 space-y-3">
+                    {candidate.recruiterInsights.offerBlueprint.value_pitch && (
+                      <div>
+                        <span className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider">Value Pitch:</span>
+                        <p className="text-xs text-foreground leading-relaxed mt-0.5">{candidate.recruiterInsights.offerBlueprint.value_pitch}</p>
+                      </div>
+                    )}
+
+                    {Array.isArray(candidate.recruiterInsights.offerBlueprint.key_leverage_points) && (
+                      <div>
+                        <span className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider">Leverage Points:</span>
+                        <ul className="mt-1 space-y-1">
+                          {candidate.recruiterInsights.offerBlueprint.key_leverage_points.map((pt: string, idx: number) => (
+                            <li key={idx} className="text-xs text-foreground flex items-start gap-1.5">
+                              <ChevronRight className="h-3 w-3 text-primary mt-0.5 shrink-0" /> {pt}
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                    )}
+
+                    {Array.isArray(candidate.recruiterInsights.offerBlueprint.negotiation_tactics) && (
+                      <div>
+                        <span className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider">Negotiation Tactics:</span>
+                        <ul className="mt-1 space-y-1">
+                          {candidate.recruiterInsights.offerBlueprint.negotiation_tactics.map((tac: string, idx: number) => (
+                            <li key={idx} className="text-xs text-foreground flex items-start gap-1.5">
+                              <Lightbulb className="h-3 w-3 text-warning mt-0.5 shrink-0" /> {tac}
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                    )}
+                  </CardContent>
+                </Card>
+              ) : (
+                <Card className="h-full flex items-center justify-center p-6 border-dashed">
+                  <p className="text-xs text-muted-foreground italic">No offer blueprint available.</p>
+                </Card>
+              )}
+            </div>
+
+            {/* Selling Points vs Candidate Concerns Side-by-Side */}
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+              {/* Candidate Selling Points */}
+              <Card className="border-success/30 bg-success/5">
+                <CardHeader className="p-4 pb-2">
+                  <CardTitle className="text-sm flex items-center gap-2">
+                    <CheckCircle2 className="h-4 w-4 text-success" /> Selling Points (Strengths to Bet On)
+                  </CardTitle>
+                </CardHeader>
+                <CardContent className="p-4 pt-1">
+                  {candidate.recruiterInsights.sellingPoints.length === 0 ? (
+                    <p className="text-xs text-muted-foreground">No selling points identified.</p>
+                  ) : (
+                    <div className="space-y-2.5">
+                      {candidate.recruiterInsights.sellingPoints.map((item, idx) => (
+                        <div key={idx} className="p-3 rounded-lg bg-card border border-success/20 space-y-1.5 shadow-sm">
+                          <h4 className="text-xs font-bold text-foreground flex items-center gap-1.5">
+                            <CheckCircle2 className="h-3.5 w-3.5 text-success shrink-0" /> {item.strength}
+                          </h4>
+                          {item.businessValue && (
+                            <p className="text-xs text-foreground font-medium"><span className="text-muted-foreground font-normal">Business Value:</span> {item.businessValue}</p>
+                          )}
+                          {item.evidence && (
+                            <p className="text-[11px] text-muted-foreground"><span className="font-semibold">Evidence:</span> {item.evidence}</p>
+                          )}
+                          {item.reasoning && (
+                            <ExpandableText text={item.reasoning} label="full reasoning" />
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </CardContent>
+              </Card>
+
+              {/* Candidate Concerns / Red Flags */}
+              <Card className="border-destructive/30 bg-destructive/5">
+                <CardHeader className="p-4 pb-2">
+                  <CardTitle className="text-sm flex items-center gap-2">
+                    <AlertTriangle className="h-4 w-4 text-destructive" /> Candidate Concerns (Red Flags)
+                  </CardTitle>
+                </CardHeader>
+                <CardContent className="p-4 pt-1">
+                  {candidate.recruiterInsights.concerns.length === 0 ? (
+                    <p className="text-xs text-muted-foreground">No candidate concerns identified.</p>
+                  ) : (
+                    <div className="space-y-2.5">
+                      {candidate.recruiterInsights.concerns.map((item, idx) => (
+                        <div key={idx} className="p-3 rounded-lg bg-card border border-destructive/20 space-y-1.5 shadow-sm">
+                          <div className="flex items-start justify-between gap-2">
+                            <h4 className="text-xs font-bold text-foreground flex items-center gap-1.5">
+                              <AlertCircle className="h-3.5 w-3.5 text-destructive shrink-0" /> {item.title}
+                            </h4>
+                            {item.severity && (
+                              <Badge variant={item.severity === "High" ? "destructive" : "outline"} className="text-[10px] h-4">
+                                {item.severity}
+                              </Badge>
+                            )}
+                          </div>
+                          {item.impact && (
+                            <p className="text-xs text-foreground"><span className="text-muted-foreground font-medium">Impact:</span> {item.impact}</p>
+                          )}
+                          {item.evidence && (
+                            <p className="text-[11px] text-muted-foreground"><span className="font-semibold">Evidence:</span> {item.evidence}</p>
+                          )}
+                          {item.reasoning && (
+                            <ExpandableText text={item.reasoning} label="full reasoning" />
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </CardContent>
+              </Card>
+            </div>
+
+            {/* Probe Areas */}
+            <Card className="border-info/30">
               <CardHeader className="p-4 pb-2">
-                <CardTitle className="text-sm flex items-center gap-2"><Eye className="h-3.5 w-3.5 text-primary" /> Evidence</CardTitle>
+                <CardTitle className="text-sm flex items-center gap-2">
+                  <Target className="h-3.5 w-3.5 text-info" /> Probe Areas
+                </CardTitle>
               </CardHeader>
               <CardContent className="p-4 pt-1">
-                {candidate.skillIntelligence.skills.length === 0 ? (
-                  <p className="text-xs text-muted-foreground text-center py-4">No evidence available.</p>
+                {candidate.recruiterInsights.probes.length === 0 ? (
+                  <p className="text-xs text-muted-foreground">No probe areas identified.</p>
                 ) : (
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                    {candidate.skillIntelligence.skills.map((s) => (
-                      <div key={s.name} className="p-2.5 rounded-md bg-secondary">
-                        <div className="flex items-center justify-between mb-0.5">
-                          <span className="text-xs font-medium text-foreground">{s.name}</span>
-                          <Badge variant={s.level === "Expert" ? "default" : "secondary"} className="text-[10px] h-4">
-                            {s.level}
-                          </Badge>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                    {candidate.recruiterInsights.probes.map((item, idx) => (
+                      <div key={idx} className="p-3 rounded-lg bg-info/5 border border-info/20 space-y-1.5">
+                        <div className="flex items-start justify-between gap-2">
+                          <h4 className="text-xs font-bold text-foreground flex items-center gap-1.5">
+                            <ChevronRight className="h-3.5 w-3.5 text-info shrink-0" /> {item.title}
+                          </h4>
+                          {item.importance && (
+                            <Badge variant={item.importance === "High" ? "destructive" : "secondary"} className="text-[10px] h-4">
+                              {item.importance}
+                            </Badge>
+                          )}
                         </div>
-                        <p className="text-[11px] text-muted-foreground">{s.evidence}</p>
+                        {item.goal && (
+                          <p className="text-xs text-foreground"><span className="text-muted-foreground font-medium">Goal:</span> {item.goal}</p>
+                        )}
+                        {item.reasoning && (
+                          <ExpandableText text={item.reasoning} label="full reasoning" />
+                        )}
                       </div>
                     ))}
                   </div>
@@ -570,43 +1050,72 @@ export default function AnalysisReportPage() {
               </CardContent>
             </Card>
 
-            {candidate.skillIntelligence.certifications.length > 0 && (
-              <Card>
-                <CardHeader className="p-4 pb-2">
-                  <CardTitle className="text-sm flex items-center gap-2"><Award className="h-3.5 w-3.5 text-warning" /> Certifications</CardTitle>
-                </CardHeader>
-                <CardContent className="p-4 pt-1">
-                  <div className="flex flex-wrap gap-2">
-                    {candidate.skillIntelligence.certifications.map((c: string, idx: number) => (
-                      <Badge key={idx} variant="outline" className="text-xs bg-card py-1 px-2.5">{c}</Badge>
-                    ))}
-                  </div>
-                </CardContent>
-              </Card>
-            )}
+            {/* Interview Questions Card */}
+            <Card>
+              <CardHeader className="p-4 pb-2">
+                <CardTitle className="text-sm flex items-center gap-2"><FileText className="h-3.5 w-3.5 text-primary" /> Interview Questions</CardTitle>
+              </CardHeader>
+              <CardContent className="p-4 pt-1 space-y-4">
+                {candidate.recruiterInsights.interviewQuestions.length === 0 ? (
+                  <p className="text-xs text-muted-foreground text-center py-4">No interview questions generated.</p>
+                ) : (
+                  <Accordion type="single" collapsible className="w-full space-y-3">
+                    {candidate.recruiterInsights.interviewQuestions.map((q, i) => (
+                      <AccordionItem value={`item-${i}`} key={i} className="border border-border/60 bg-card rounded-xl shadow-sm overflow-hidden group">
+                        <AccordionTrigger className="hover:no-underline hover:bg-secondary/40 px-5 py-4 transition-colors">
+                          <div className="flex items-start gap-3 w-full pr-4 text-left">
+                            <span className="text-primary font-bold whitespace-nowrap mt-0.5">Q{i + 1}</span>
+                            <div className="flex-1 min-w-0">
+                              <span className="text-sm font-semibold leading-relaxed text-foreground group-data-[state=open]:text-primary transition-colors">{q.question}</span>
+                              {q.purpose && (
+                                <p className="text-xs text-muted-foreground font-normal mt-0.5"><span className="font-semibold text-foreground">Purpose:</span> {q.purpose}</p>
+                              )}
+                            </div>
+                            {q.priority && (
+                              <Badge variant={q.priority === "High" ? "destructive" : "secondary"} className="text-[10px] h-4 shrink-0">
+                                {q.priority} Priority
+                              </Badge>
+                            )}
+                          </div>
+                        </AccordionTrigger>
+                        <AccordionContent className="px-5 pb-5 pt-1">
+                          <div className="ml-7 border-l-2 border-border/80 pl-4 py-1 space-y-4">
+                            {q.goodAnswer && (
+                              <div className="p-3 rounded-md bg-success/10 border border-success/20 space-y-1">
+                                <span className="text-xs font-bold text-success flex items-center gap-1">
+                                  <CheckCircle2 className="h-3.5 w-3.5" /> Good Answer Indicators:
+                                </span>
+                                <p className="text-xs text-foreground leading-relaxed">{q.goodAnswer}</p>
+                              </div>
+                            )}
 
-            {candidate.skillIntelligence.projectMapping.length > 0 && (
-              <Card>
-                <CardHeader className="p-4 pb-2">
-                  <CardTitle className="text-sm flex items-center gap-2"><FolderGit2 className="h-3.5 w-3.5 text-primary" /> Project Competency Mapping</CardTitle>
-                </CardHeader>
-                <CardContent className="p-4 pt-1 space-y-2">
-                  {candidate.skillIntelligence.projectMapping.map((pm: any, idx: number) => (
-                    <div key={idx} className="p-3 rounded-lg bg-secondary/30 border border-border/50 space-y-1.5">
-                      <p className="text-xs font-semibold text-foreground">{pm.project_name}</p>
-                      <div className="flex flex-wrap gap-1">
-                        {(pm.skills_used || []).map((sk: string, sIdx: number) => (
-                          <Badge key={sIdx} variant="secondary" className="text-[10px] px-1.5 py-0">{sk}</Badge>
-                        ))}
-                      </div>
-                    </div>
-                  ))}
-                </CardContent>
-              </Card>
-            )}
-          </>
+                            {q.redFlags && (
+                              <div className="p-3 rounded-md bg-destructive/10 border border-destructive/20 space-y-1">
+                                <span className="text-xs font-bold text-destructive flex items-center gap-1">
+                                  <AlertTriangle className="h-3.5 w-3.5" /> Red Flag Indicators:
+                                </span>
+                                <p className="text-xs text-foreground leading-relaxed">{q.redFlags}</p>
+                              </div>
+                            )}
+
+                            {q.reasoning && (
+                              <div>
+                                <span className="text-[11px] font-bold text-muted-foreground uppercase">Reasoning & Probing Instructions:</span>
+                                <ExpandableText text={q.reasoning} maxChars={180} label="full probing instructions" />
+                              </div>
+                            )}
+                          </div>
+                        </AccordionContent>
+                      </AccordionItem>
+                    ))}
+                  </Accordion>
+                )}
+              </CardContent>
+            </Card>
+          </div>
         )}
 
+        {/* 4. CAREER & TIMELINE TAB (Point 3: Use duration_months directly from backend) */}
         {activeTab === "career" && (
           <div className="space-y-4">
             <Card>
@@ -646,7 +1155,7 @@ export default function AnalysisReportPage() {
               </CardContent>
             </Card>
 
-            {/* Career Timeline */}
+            {/* Career Timeline with duration_months */}
             {candidate.career.timeline.length > 0 && (
               <Card>
                 <CardHeader className="p-4 pb-2">
@@ -671,7 +1180,9 @@ export default function AnalysisReportPage() {
                           <Badge variant="outline" className="text-[10px] mb-0.5">
                             {item.start_year || ""} – {item.end_year === 0 ? "Present" : item.end_year || ""}
                           </Badge>
-                          <p className="text-[11px] text-muted-foreground">{item.duration_months ? `${item.duration_months} mos` : ""} {item.role_level ? `(${item.role_level})` : ""}</p>
+                          <p className="text-[11px] text-muted-foreground font-medium">
+                            {item.duration_months ? `${item.duration_months} mos` : ""} {item.role_level ? `(${item.role_level})` : ""}
+                          </p>
                         </div>
                       </div>
                     ))}
@@ -736,66 +1247,118 @@ export default function AnalysisReportPage() {
           </div>
         )}
 
+        {/* 5. AUTHENTICITY TAB (Point 4: 3 separate sections: Pattern Analysis, Verification Required, Critical Flags) */}
         {activeTab === "authenticity" && (
-          <>
+          <div className="space-y-4">
             <Card>
               <CardHeader className="p-4 pb-2">
                 <div className="flex items-center justify-between">
                   <CardTitle className="text-sm flex items-center gap-2"><Shield className="h-3.5 w-3.5 text-primary" /> Authenticity Engine</CardTitle>
                   <ConfidenceBadge confidence={candidate.authenticity.confidence} />
                 </div>
-                <p className="text-xs text-muted-foreground italic mt-1">"{candidate.authenticity.verdict}"</p>
+                {candidate.authenticity.verdict && (
+                  <p className="text-xs text-muted-foreground italic mt-1">"{candidate.authenticity.verdict}"</p>
+                )}
               </CardHeader>
               <CardContent className="p-4 pt-2">
-                <div className="flex flex-col md:flex-row items-start md:items-center gap-6">
+                <div className="flex flex-col md:flex-row items-center gap-6">
                   <div className="shrink-0 flex justify-center w-full md:w-auto">
                     <GaugeChart value={candidate.authenticity.truthfulness} label="Truthfulness" size={120} />
                   </div>
-                  <div className="flex-1 w-full space-y-2">
-                    <h4 className="text-xs font-semibold text-foreground flex items-center gap-1.5">
-                      Pattern Analysis
-                    </h4>
-                    <div className="space-y-2 bg-secondary/30 p-3 rounded-lg border border-border/50">
-                      {candidate.authenticity.details.length === 0 ? (
-                        <p className="text-xs text-muted-foreground">No pattern analysis detail available.</p>
-                      ) : (
-                        candidate.authenticity.details.map((d, i) => (
-                          <div key={i} className="flex items-start gap-2">
-                            <ChevronRight className="h-3.5 w-3.5 text-primary mt-0.5 shrink-0" />
-                            <p className="text-xs text-foreground leading-relaxed">{d}</p>
-                          </div>
-                        ))
-                      )}
-                    </div>
+                  <div className="flex-1 w-full space-y-1">
+                    <h4 className="text-xs font-bold text-foreground">Truthfulness Rating</h4>
+                    <p className="text-xs text-muted-foreground leading-relaxed">
+                      {candidate.authenticity.truthfulness >= 80 ? "High overall credibility with minimal formatting/timeline anomalies." :
+                       candidate.authenticity.truthfulness >= 60 ? "Moderate credibility with notable timeline overlaps or minor discrepancies." :
+                       "Low credibility due to multiple critical flags or unverified claims."}
+                    </p>
                   </div>
                 </div>
               </CardContent>
             </Card>
 
-            {candidate.authenticity.suspiciousFlags.length > 0 && (
-              <Card className="border-destructive/20">
-                <CardHeader className="p-4 pb-2">
-                  <CardTitle className="text-sm flex items-center gap-2"><AlertTriangle className="h-3.5 w-3.5 text-destructive" /> Suspicious Flags</CardTitle>
-                </CardHeader>
-                <CardContent className="p-4 pt-1 space-y-2">
-                  {candidate.authenticity.suspiciousFlags.map((f, i) => (
-                    <div key={i} className="flex items-start gap-2 p-2.5 rounded-md bg-secondary">
-                      <Badge variant={f.severity === "High" ? "destructive" : "secondary"} className="text-[10px] h-4 shrink-0">
-                        {f.severity}
-                      </Badge>
-                      <div>
-                        <p className="text-xs font-medium text-foreground">{f.section}</p>
-                        <p className="text-[11px] text-muted-foreground">{f.issue}</p>
+            {/* Section 1: Pattern Analysis */}
+            <Card>
+              <CardHeader className="p-4 pb-2">
+                <CardTitle className="text-sm flex items-center gap-2 text-foreground">
+                  <ChevronRight className="h-3.5 w-3.5 text-primary" /> Pattern Analysis
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="p-4 pt-1">
+                {candidate.authenticity.patternAnalysis.length === 0 ? (
+                  <p className="text-xs text-muted-foreground">No pattern analysis observations detected.</p>
+                ) : (
+                  <div className="space-y-2">
+                    {candidate.authenticity.patternAnalysis.map((item, idx) => (
+                      <div key={idx} className="flex items-start gap-2 p-2.5 rounded-lg bg-secondary/30 border border-border/40">
+                        <ChevronRight className="h-3.5 w-3.5 text-primary mt-0.5 shrink-0" />
+                        <p className="text-xs text-foreground leading-relaxed">{item}</p>
                       </div>
-                    </div>
-                  ))}
-                </CardContent>
-              </Card>
-            )}
+                    ))}
+                  </div>
+                )}
+              </CardContent>
+            </Card>
 
-          </>
+            {/* Section 2: Verification Required */}
+            <Card className="border-info/20">
+              <CardHeader className="p-4 pb-2">
+                <CardTitle className="text-sm flex items-center gap-2 text-info">
+                  <HelpCircle className="h-3.5 w-3.5 text-info" /> Verification Required
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="p-4 pt-1">
+                {candidate.authenticity.verificationRequired.length === 0 ? (
+                  <p className="text-xs text-muted-foreground">No specific verification checks required.</p>
+                ) : (
+                  <div className="space-y-2">
+                    {candidate.authenticity.verificationRequired.map((item, idx) => (
+                      <div key={idx} className="flex items-start gap-2 p-2.5 rounded-lg bg-info/5 border border-info/20">
+                        <HelpCircle className="h-3.5 w-3.5 text-info mt-0.5 shrink-0" />
+                        <p className="text-xs text-foreground leading-relaxed">{item}</p>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+
+            {/* Section 3: Critical Flags */}
+            <Card className="border-destructive/20">
+              <CardHeader className="p-4 pb-2">
+                <CardTitle className="text-sm flex items-center gap-2 text-destructive">
+                  <AlertTriangle className="h-3.5 w-3.5 text-destructive" /> Critical Flags
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="p-4 pt-1">
+                {candidate.authenticity.criticalFlags.length === 0 ? (
+                  <p className="text-xs text-success font-medium">No critical authenticity flags ✓</p>
+                ) : (
+                  <div className="space-y-2">
+                    {candidate.authenticity.criticalFlags.map((flag, idx) => (
+                      <div key={idx} className="p-3 rounded-lg bg-destructive/5 border border-destructive/20 space-y-1">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-xs font-bold text-foreground flex items-center gap-1.5">
+                            <AlertTriangle className="h-3.5 w-3.5 text-destructive" /> {flag.section}
+                          </span>
+                          <Badge variant={flag.severity === "High" ? "destructive" : "secondary"} className="text-[10px] h-4">
+                            {flag.severity}
+                          </Badge>
+                        </div>
+                        <p className="text-xs text-muted-foreground leading-relaxed">{flag.issue}</p>
+                        {flag.reasoning && (
+                          <ExpandableText text={flag.reasoning} label="mitigation advice" />
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+          </div>
         )}
 
+        {/* 6. RISK TAB */}
         {activeTab === "risk" && (
           <>
             <Card>
@@ -804,7 +1367,9 @@ export default function AnalysisReportPage() {
                   <CardTitle className="text-sm flex items-center gap-2"><AlertTriangle className="h-3.5 w-3.5 text-primary" /> Risk Prediction</CardTitle>
                   <ConfidenceBadge confidence={candidate.riskPrediction.confidence} />
                 </div>
-                <p className="text-xs text-muted-foreground italic mt-1">"{candidate.riskPrediction.verdict}"</p>
+                {candidate.riskPrediction.verdict && (
+                  <p className="text-xs text-muted-foreground italic mt-1">"{candidate.riskPrediction.verdict}"</p>
+                )}
               </CardHeader>
               <CardContent className="p-4 pt-2">
                 <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
@@ -818,7 +1383,7 @@ export default function AnalysisReportPage() {
             </Card>
             <Card>
               <CardHeader className="p-4 pb-2">
-                <CardTitle className="text-sm">Risk Signals</CardTitle>
+                <CardTitle className="text-sm flex items-center gap-2"><AlertTriangle className="h-3.5 w-3.5 text-warning" /> Risk Signals</CardTitle>
               </CardHeader>
               <CardContent className="p-4 pt-1">
                 {candidate.riskPrediction.signals.length === 0 ? (
@@ -826,8 +1391,8 @@ export default function AnalysisReportPage() {
                 ) : (
                   <ul className="space-y-1.5">
                     {candidate.riskPrediction.signals.map((s, i) => (
-                      <li key={i} className="text-xs text-foreground flex items-start gap-1.5 p-2 rounded-md bg-secondary">
-                        <AlertTriangle className="h-3 w-3 text-warning mt-0.5 shrink-0" /> {s}
+                      <li key={i} className="text-xs text-foreground flex items-start gap-1.5 p-2.5 rounded-md bg-secondary/40 border border-border/40">
+                        <AlertTriangle className="h-3.5 w-3.5 text-warning mt-0.5 shrink-0" /> {s}
                       </li>
                     ))}
                   </ul>
@@ -837,6 +1402,7 @@ export default function AnalysisReportPage() {
           </>
         )}
 
+        {/* 7. NEGOTIATION TAB */}
         {activeTab === "negotiation" && (
           <>
             <Card>
@@ -845,7 +1411,9 @@ export default function AnalysisReportPage() {
                   <CardTitle className="text-sm flex items-center gap-2"><DollarSign className="h-3.5 w-3.5 text-primary" /> Negotiation Intelligence</CardTitle>
                   <ConfidenceBadge confidence={candidate.negotiation.confidence} />
                 </div>
-                <p className="text-xs text-muted-foreground italic mt-1">"{candidate.negotiation.verdict}"</p>
+                {candidate.negotiation.verdict && (
+                  <p className="text-xs text-muted-foreground italic mt-1">"{candidate.negotiation.verdict}"</p>
+                )}
               </CardHeader>
               <CardContent className="p-4 pt-2">
                 <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
@@ -873,7 +1441,7 @@ export default function AnalysisReportPage() {
             </Card>
             <Card>
               <CardHeader className="p-4 pb-2">
-                <CardTitle className="text-sm">Insights</CardTitle>
+                <CardTitle className="text-sm flex items-center gap-2"><Lightbulb className="h-3.5 w-3.5 text-warning" /> Negotiation Insights</CardTitle>
               </CardHeader>
               <CardContent className="p-4 pt-1">
                 {candidate.negotiation.insights.length === 0 ? (
@@ -881,8 +1449,8 @@ export default function AnalysisReportPage() {
                 ) : (
                   <ul className="space-y-1.5">
                     {candidate.negotiation.insights.map((s, i) => (
-                      <li key={i} className="text-xs text-foreground flex items-start gap-1.5">
-                        <Lightbulb className="h-3 w-3 text-warning mt-0.5 shrink-0" /> {s}
+                      <li key={i} className="text-xs text-foreground flex items-start gap-1.5 p-2 rounded-md bg-secondary/30">
+                        <Lightbulb className="h-3.5 w-3.5 text-warning mt-0.5 shrink-0" /> {s}
                       </li>
                     ))}
                   </ul>
@@ -892,8 +1460,7 @@ export default function AnalysisReportPage() {
           </>
         )}
 
-
-
+        {/* 8. ROLE FIT TAB */}
         {activeTab === "role" && (
           <Card>
             <CardHeader className="p-4 pb-2">
@@ -901,7 +1468,7 @@ export default function AnalysisReportPage() {
                 <CardTitle className="text-sm flex items-center gap-2"><Users className="h-3.5 w-3.5 text-primary" /> Role Compatibility</CardTitle>
                 <ConfidenceBadge confidence={rc.confidence} />
               </div>
-              <p className="text-xs text-muted-foreground italic mt-1">"{rc.verdict}"</p>
+              {rc.verdict && <p className="text-xs text-muted-foreground italic mt-1">"{rc.verdict}"</p>}
               {rc.profileType && <Badge variant="outline" className="mt-2 text-xs">{rc.profileType}</Badge>}
             </CardHeader>
             <CardContent className="p-4 pt-2 space-y-4">
@@ -951,10 +1518,7 @@ export default function AnalysisReportPage() {
                       </div>
                       
                       <div className="h-2 rounded-full bg-secondary relative">
-                        {/* Center marker line */}
                         <div className="absolute left-1/2 top-0 bottom-0 w-0.5 bg-border -translate-x-1/2" />
-                        
-                        {/* Highlighted range track */}
                         {isValAvailable && (
                           <div
                             className="absolute top-0 bottom-0 bg-primary/30 rounded-full"
@@ -964,8 +1528,6 @@ export default function AnalysisReportPage() {
                             }}
                           />
                         )}
-                        
-                        {/* Interactive-looking thumb handle */}
                         {isValAvailable && (
                           <div
                             className="absolute top-1/2 -translate-y-1/2 h-3.5 w-3.5 rounded-full bg-primary border-2 border-background shadow-md transition-all duration-700"
@@ -985,143 +1547,6 @@ export default function AnalysisReportPage() {
               </div>
             </CardContent>
           </Card>
-        )}
-
-        {activeTab === "recruiter" && (
-          <>
-            <Card>
-              <CardHeader className="p-4 pb-2">
-                <CardTitle className="text-sm flex items-center gap-2"><MessageSquare className="h-3.5 w-3.5 text-primary" /> Hiring Strategy</CardTitle>
-              </CardHeader>
-              <CardContent className="p-4 pt-1">
-                {candidate.recruiterInsights.hiringStrategy ? (
-                  <p className="text-xs text-foreground bg-secondary rounded-lg p-3 leading-relaxed">{candidate.recruiterInsights.hiringStrategy}</p>
-                ) : (
-                  <p className="text-xs text-muted-foreground bg-secondary/50 rounded-lg p-3 italic">No hiring strategy provided.</p>
-                )}
-              </CardContent>
-            </Card>
-
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-              <Card>
-                <CardHeader className="p-4 pb-2">
-                  <CardTitle className="text-sm flex items-center gap-2"><Target className="h-3.5 w-3.5 text-info" /> Probe in Interview</CardTitle>
-                </CardHeader>
-                <CardContent className="p-4 pt-1">
-                  {candidate.recruiterInsights.probeInInterview.length === 0 ? (
-                    <p className="text-xs text-muted-foreground">No probe areas identified.</p>
-                  ) : (
-                    <ul className="space-y-1.5">
-                      {candidate.recruiterInsights.probeInInterview.map((s, i) => (
-                        <li key={i} className="text-xs text-foreground flex items-start gap-1.5">
-                          <ChevronRight className="h-3 w-3 text-info mt-0.5 shrink-0" /> {s}
-                        </li>
-                      ))}
-                    </ul>
-                  )}
-                </CardContent>
-              </Card>
-              <Card className="border-destructive/20">
-                <CardHeader className="p-4 pb-2">
-                  <CardTitle className="text-sm flex items-center gap-2"><AlertTriangle className="h-3.5 w-3.5 text-destructive" /> Red Flags</CardTitle>
-                </CardHeader>
-                <CardContent className="p-4 pt-1">
-                  {candidate.recruiterInsights.hiddenRedFlags.length === 0 ? (
-                    <p className="text-xs text-muted-foreground">No red flags identified.</p>
-                  ) : (
-                    <ul className="space-y-1.5">
-                      {candidate.recruiterInsights.hiddenRedFlags.map((s, i) => (
-                        <li key={i} className="text-xs text-foreground flex items-start gap-1.5">
-                          <AlertTriangle className="h-3 w-3 text-destructive mt-0.5 shrink-0" /> {s}
-                        </li>
-                      ))}
-                    </ul>
-                  )}
-                </CardContent>
-              </Card>
-              <Card className="border-success/20">
-                <CardHeader className="p-4 pb-2">
-                  <CardTitle className="text-sm flex items-center gap-2"><Lightbulb className="h-3.5 w-3.5 text-success" /> Bet On</CardTitle>
-                </CardHeader>
-                <CardContent className="p-4 pt-1">
-                  {candidate.recruiterInsights.strengthsToBetOn.length === 0 ? (
-                    <p className="text-xs text-muted-foreground">No special areas highlighted to bet on.</p>
-                  ) : (
-                    <ul className="space-y-1.5">
-                      {candidate.recruiterInsights.strengthsToBetOn.map((s, i) => (
-                        <li key={i} className="text-xs text-foreground flex items-start gap-1.5">
-                          <ChevronRight className="h-3 w-3 text-success mt-0.5 shrink-0" /> {s}
-                        </li>
-                      ))}
-                    </ul>
-                  )}
-                </CardContent>
-              </Card>
-            </div>
-
-            <Card>
-              <CardHeader className="p-4 pb-2">
-                <CardTitle className="text-sm flex items-center gap-2"><FileText className="h-3.5 w-3.5 text-primary" /> Interview Questions</CardTitle>
-              </CardHeader>
-              <CardContent className="p-4 pt-1 space-y-4">
-                {candidate.recruiterInsights.interviewQuestions.length === 0 ? (
-                  <p className="text-xs text-muted-foreground text-center py-4">No interview questions generated.</p>
-                ) : (
-                  <Accordion type="single" collapsible className="w-full space-y-3">
-                    {candidate.recruiterInsights.interviewQuestions.map((q, i) => (
-                      <AccordionItem value={`item-${i}`} key={i} className="border border-border/60 bg-card rounded-xl shadow-sm overflow-hidden group">
-                        <AccordionTrigger className="hover:no-underline hover:bg-secondary/40 px-5 py-4 transition-colors">
-                          <div className="flex items-start gap-3 w-full pr-4 text-left">
-                            <span className="text-primary font-bold whitespace-nowrap mt-0.5">Q{i + 1}</span>
-                            <span className="text-sm font-semibold leading-relaxed text-foreground group-data-[state=open]:text-primary transition-colors">{q.question}</span>
-                          </div>
-                        </AccordionTrigger>
-                        <AccordionContent className="px-5 pb-5 pt-1">
-                          <div className="ml-7 border-l-2 border-border/80 pl-4 py-1 space-y-5">
-                            <div>
-                              <h5 className="text-xs font-bold text-foreground mb-1.5 flex items-center gap-1.5">
-                                <Target className="h-3.5 w-3.5 text-muted-foreground" />
-                                Why ask this?
-                              </h5>
-                              <p className="text-xs text-muted-foreground leading-relaxed">{q.why}</p>
-                            </div>
-                            
-                            <div>
-                              <h5 className="text-xs font-bold text-foreground mb-2 flex items-center gap-1.5">
-                                <Eye className="h-3.5 w-3.5 text-muted-foreground" />
-                                What to look for:
-                              </h5>
-                              <div className="space-y-3 text-xs text-muted-foreground leading-relaxed">
-                                {q.probes.split(/(?=GOOD answer:|RED FLAG answer:)/i).map((part: string, pIdx: number) => {
-                                  if (part.toLowerCase().startsWith("good answer:")) {
-                                    return (
-                                      <div key={pIdx} className="flex gap-2 items-start bg-success/10 p-3 rounded-md border border-success/20">
-                                        <span className="text-success font-bold shrink-0">Good:</span>
-                                        <span className="text-foreground">{part.replace(/good answer:/i, "").trim()}</span>
-                                      </div>
-                                    );
-                                  }
-                                  if (part.toLowerCase().startsWith("red flag answer:")) {
-                                    return (
-                                      <div key={pIdx} className="flex gap-2 items-start bg-destructive/10 p-3 rounded-md border border-destructive/20">
-                                        <span className="text-destructive font-bold shrink-0">Red Flag:</span>
-                                        <span className="text-foreground">{part.replace(/red flag answer:/i, "").trim()}</span>
-                                      </div>
-                                    );
-                                  }
-                                  return part.trim() ? <div key={pIdx} className="px-1">{part.replace(/^Probe:\s*/i, "").trim()}</div> : null;
-                                })}
-                              </div>
-                            </div>
-                          </div>
-                        </AccordionContent>
-                      </AccordionItem>
-                    ))}
-                  </Accordion>
-                )}
-              </CardContent>
-            </Card>
-          </>
         )}
       </div>
     </div>

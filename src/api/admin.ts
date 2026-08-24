@@ -70,6 +70,28 @@ export const adminApi = {
     }
     return json;
   },
+  assignUserToJD: async (jobId: number, userId: number) => {
+    const response = await fetchWithAuth(`${BASE_URL}/jds/${jobId}/assignments`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ user_id: userId }),
+    });
+    const json = await response.json().catch(() => null);
+    if (!response.ok || (json && json.success === false)) {
+      throw new Error(json?.message || json?.detail || `Failed to assign user to JD (${response.status})`);
+    }
+    return json;
+  },
+  revokeUserFromJD: async (jobId: number, userId: number) => {
+    const response = await fetchWithAuth(`${BASE_URL}/jds/${jobId}/assignments/${userId}`, {
+      method: "DELETE",
+    });
+    const json = await response.json().catch(() => null);
+    if (!response.ok || (json && json.success === false)) {
+      throw new Error(json?.message || json?.detail || `Failed to revoke user assignment (${response.status})`);
+    }
+    return json;
+  },
   deleteJD: async (id: number) => {
     const response = await fetchWithAuth(`${BASE_URL}/jds/${id}`, {
       method: "DELETE",

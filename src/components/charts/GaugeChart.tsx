@@ -18,10 +18,10 @@ export default function GaugeChart({ value, max = 100, label, size = 120, color,
   const getColor = () => {
     if (!isAvailable) return "hsl(var(--muted-foreground))";
     if (color) return color;
-    if (percentage >= 80) return "hsl(142 71% 45%)";
-    if (percentage >= 60) return "hsl(222 47% 11%)";
-    if (percentage >= 40) return "hsl(38 92% 50%)";
-    return "hsl(0 84% 60%)";
+    if (percentage >= 80) return "hsl(var(--success))";
+    if (percentage >= 60) return "hsl(var(--info))";
+    if (percentage >= 40) return "hsl(var(--warning))";
+    return "hsl(var(--destructive))";
   };
 
   return (

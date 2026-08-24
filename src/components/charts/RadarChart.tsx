@@ -22,29 +22,32 @@ export default function RadarChartComponent({ data, series, height = 300 }: Prop
   return (
     <ResponsiveContainer width="100%" height={height}>
       <RechartsRadar data={data} cx="50%" cy="50%" outerRadius="75%">
-        <PolarGrid stroke="hsl(222 25% 18%)" />
+        <PolarGrid stroke="hsl(var(--border))" />
         <PolarAngleAxis
           dataKey="subject"
-          tick={{ fill: "hsl(220 15% 55%)", fontSize: 11 }}
+          tick={{ fill: "hsl(var(--muted-foreground))", fontSize: 11 }}
         />
         <PolarRadiusAxis
           angle={90}
           domain={[0, 100]}
-          tick={{ fill: "hsl(220 15% 55%)", fontSize: 10 }}
+          tick={{ fill: "hsl(var(--muted-foreground))", fontSize: 10 }}
           axisLine={false}
         />
-        {series.map((s) => (
-          <Radar
-            key={s.dataKey}
-            name={s.name}
-            dataKey={s.dataKey}
-            stroke={s.color}
-            fill={s.color}
-            fillOpacity={s.fillOpacity ?? 0.15}
-          />
-        ))}
+        {series.map((s) => {
+          const radarColor = (s.color === "hsl(222 47% 11%)" || !s.color) ? "hsl(var(--primary))" : s.color;
+          return (
+            <Radar
+              key={s.dataKey}
+              name={s.name}
+              dataKey={s.dataKey}
+              stroke={radarColor}
+              fill={radarColor}
+              fillOpacity={s.fillOpacity ?? 0.25}
+            />
+          );
+        })}
         {series.length > 1 && (
-          <Legend wrapperStyle={{ fontSize: 12, color: "hsl(220 15% 55%)" }} />
+          <Legend wrapperStyle={{ fontSize: 12, color: "hsl(var(--muted-foreground))" }} />
         )}
       </RechartsRadar>
     </ResponsiveContainer>

@@ -1,5 +1,5 @@
-import { FileText, Plus, Search, X, Check, Upload, Loader2, Edit2, Trash2, MoreVertical, Briefcase, MapPin, Users } from "lucide-react";
-import { useState, useRef, useEffect } from "react";
+import { FileText, Plus, Search, X, Check, Upload, Loader2, Edit2, Trash2, MoreVertical, Briefcase, MapPin, Users, UserPlus, UserX, Shield } from "lucide-react";
+import { useState, useRef } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -17,14 +17,12 @@ import { useAuth } from "@/contexts/AuthContext";
 
 const departments = ["Engineering", "Product", "Design", "Data", "Infrastructure", "Marketing", "Sales", "HR"];
 const experienceLevels = ["Intern", "Junior (0-2 yrs)", "Mid (2-5 yrs)", "Senior (5-8 yrs)", "Lead (8-12 yrs)", "Principal (12+ yrs)"];
-const employmentTypes = ["Full-Time", "Part-Time", "Contract", "Freelance"];
 
 const emptyForm = { title: "", department: "", skills: "", experience: "", description: "", budget: "" };
 
 export default function JobsPage() {
   const { user } = useAuth();
   const isViewer = user?.originalRole?.toUpperCase() === "VIEWER";
-  const isUser = user?.role === "user";
   const queryClient = useQueryClient();
   const [page, setPage] = useState(1);
   const [pageSize] = useState(20);
@@ -35,7 +33,11 @@ export default function JobsPage() {
   const [showAdd, setShowAdd] = useState(false);
   const [editingId, setEditingId] = useState<number | null>(null);
   const [newJob, setNewJob] = useState(emptyForm);
+  const [assignedUserId, setAssignedUserId] = useState<string>("none");
+  const [initialAssignedUserId, setInitialAssignedUserId] = useState<string>("none");
   const [uploading, setUploading] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isRevoking, setIsRevoking] = useState(false);
   const [parsedFileName, setParsedFileName] = useState<string | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
 
@@ -52,16 +54,20 @@ export default function JobsPage() {
     queryFn: () => adminApi.getJDs(page, pageSize, querySearch, queryStatus, queryExp),
   });
 
+  // Fetch team dashboard users for assignment dropdown
+  const { data: teamDashboardData } = useQuery({
+    queryKey: ["team-dashboard-users"],
+    queryFn: () => adminApi.getTeamDashboard(),
+  });
+  const teamUsers = teamDashboardData?.data?.users || teamDashboardData?.users || [];
+  const currentAssignedUser = teamUsers.find((u: any) => String(u.id) === String(assignedUserId));
+
   const createMutation = useMutation({
     mutationFn: (data: any) => adminApi.createJD(data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["admin-jds"] });
       queryClient.invalidateQueries({ queryKey: ["admin-jds-dropdown"] });
       queryClient.invalidateQueries({ queryKey: ["comparison-jds"] });
-      toast.success("Job Description created successfully");
-      setShowAdd(false);
-      setNewJob(emptyForm);
-      setParsedFileName(null);
     },
     onError: (err: any) => toast.error(err.message || "Failed to create JD"),
   });
@@ -72,11 +78,6 @@ export default function JobsPage() {
       queryClient.invalidateQueries({ queryKey: ["admin-jds"] });
       queryClient.invalidateQueries({ queryKey: ["admin-jds-dropdown"] });
       queryClient.invalidateQueries({ queryKey: ["comparison-jds"] });
-      toast.success("Job Description updated successfully");
-      setShowAdd(false);
-      setEditingId(null);
-      setNewJob(emptyForm);
-      setParsedFileName(null);
     },
     onError: (err: any) => toast.error(err.message || "Failed to update JD"),
   });
@@ -134,7 +135,29 @@ export default function JobsPage() {
     }
   };
 
-  const handleAdd = () => {
+  const handleRevokeAssignment = async () => {
+    const jobIdToRevoke = editingId;
+    const userIdToRevoke = assignedUserId !== "none" ? Number(assignedUserId) : (initialAssignedUserId !== "none" ? Number(initialAssignedUserId) : null);
+
+    if (jobIdToRevoke && userIdToRevoke) {
+      setIsRevoking(true);
+      try {
+        await adminApi.revokeUserFromJD(jobIdToRevoke, userIdToRevoke);
+        toast.success("User assignment revoked successfully!");
+        setAssignedUserId("none");
+        setInitialAssignedUserId("none");
+        queryClient.invalidateQueries({ queryKey: ["admin-jds"] });
+      } catch (err: any) {
+        toast.error(err.message || "Failed to revoke user assignment");
+      } finally {
+        setIsRevoking(false);
+      }
+    } else {
+      setAssignedUserId("none");
+    }
+  };
+
+  const handleAdd = async () => {
     if (!newJob.title || !newJob.department || !newJob.experience || !newJob.description || !newJob.skills) {
       toast.error("Please fill in all required fields");
       return;
@@ -150,14 +173,58 @@ export default function JobsPage() {
       must_have_skills: Array.isArray(newJob.skills) ? newJob.skills : newJob.skills.split(",").map(s => s.trim()).filter(Boolean)
     };
 
-    if (editingId) {
-      updateMutation.mutate({ id: editingId, data: payload });
-    } else {
-      createMutation.mutate(payload);
+    setIsSubmitting(true);
+    try {
+      let targetJobId = editingId;
+      if (editingId) {
+        await updateMutation.mutateAsync({ id: editingId, data: payload });
+        toast.success("Job Description updated successfully");
+      } else {
+        const res = await createMutation.mutateAsync(payload);
+        targetJobId = res?.data?.id || res?.id || res?.data?.jd_id;
+        toast.success("Job Description created successfully");
+      }
+
+      // Handle user assignment or revocation via API
+      if (targetJobId) {
+        const isRevoking = initialAssignedUserId !== "none" && (assignedUserId === "none" || assignedUserId !== initialAssignedUserId);
+        const isAssigning = assignedUserId !== "none" && assignedUserId !== initialAssignedUserId;
+
+        if (isRevoking) {
+          try {
+            await adminApi.revokeUserFromJD(targetJobId, Number(initialAssignedUserId));
+            toast.success("Previous user assignment revoked!");
+          } catch (revokeErr: any) {
+            console.error("Revoke error", revokeErr);
+          }
+        }
+
+        if (isAssigning) {
+          try {
+            await adminApi.assignUserToJD(targetJobId, Number(assignedUserId));
+            toast.success("User assigned to job description successfully!");
+          } catch (assignErr: any) {
+            toast.error(assignErr.message || "Failed to assign user to job description");
+          }
+        }
+      }
+
+      queryClient.invalidateQueries({ queryKey: ["admin-jds"] });
+      setShowAdd(false);
+      setEditingId(null);
+      setNewJob(emptyForm);
+      setAssignedUserId("none");
+      setInitialAssignedUserId("none");
+      setParsedFileName(null);
+    } catch (err: any) {
+      toast.error(err.message || "Failed to save Job Description");
+    } finally {
+      setIsSubmitting(false);
     }
   };
 
   const handleEdit = (job: any) => {
+    const initialUser = job.assigned_user_id || job.user_id ? String(job.assigned_user_id || job.user_id) : "none";
     setEditingId(job.id || job.jd_id);
     setNewJob({
       title: job.title || "",
@@ -167,6 +234,8 @@ export default function JobsPage() {
       budget: job.budget || "",
       skills: Array.isArray(job.must_have_skills) ? job.must_have_skills.join(", ") : (job.must_have_skills || job.skills || ""),
     });
+    setAssignedUserId(initialUser);
+    setInitialAssignedUserId(initialUser);
     setParsedFileName(null);
     setShowAdd(true);
   };
@@ -196,7 +265,7 @@ export default function JobsPage() {
           <p className="text-sm text-muted-foreground mt-1">Create and manage your organization's open roles.</p>
         </div>
         {!isViewer && (
-          <Button onClick={() => { setEditingId(null); setNewJob(emptyForm); setParsedFileName(null); setShowAdd(true); }} className="gap-2 shadow-sm">
+          <Button onClick={() => { setEditingId(null); setNewJob(emptyForm); setAssignedUserId("none"); setInitialAssignedUserId("none"); setParsedFileName(null); setShowAdd(true); }} className="gap-2 shadow-sm">
             <Plus className="h-4 w-4" /> Add New JD
           </Button>
         )}
@@ -265,7 +334,7 @@ export default function JobsPage() {
             <h3 className="text-lg font-semibold text-foreground">No roles found</h3>
             <p className="text-sm text-muted-foreground max-w-sm mx-auto mt-1">Get started by creating a new job description to begin analyzing candidates.</p>
             {!isViewer && (
-              <Button onClick={() => setShowAdd(true)} variant="outline" className="mt-4 gap-2">
+              <Button onClick={() => { setEditingId(null); setNewJob(emptyForm); setAssignedUserId("none"); setInitialAssignedUserId("none"); setShowAdd(true); }} variant="outline" className="mt-4 gap-2">
                 <Plus className="h-4 w-4" /> Create First JD
               </Button>
             )}
@@ -286,14 +355,32 @@ export default function JobsPage() {
                         <MoreVertical className="h-4 w-4" />
                       </Button>
                     </DropdownMenuTrigger>
-                    <DropdownMenuContent align="end" className="w-40">
+                    <DropdownMenuContent align="end" className="w-48">
                       <DropdownMenuItem onClick={() => handleEdit(j)} className="cursor-pointer">
-                        <Edit2 className="h-4 w-4 mr-2" /> Edit Details
+                        <Edit2 className="h-4 w-4 mr-2" /> Edit & Assign
                       </DropdownMenuItem>
                       <DropdownMenuItem onClick={() => toggleStatus(j)} className="cursor-pointer">
                         <Briefcase className="h-4 w-4 mr-2" /> 
                         {j.status === "OPEN" ? "Mark Closed" : "Mark Open"}
                       </DropdownMenuItem>
+                      {(j.assigned_user_id || j.user_id) && (
+                        <DropdownMenuItem
+                          onClick={async () => {
+                            const jId = j.id || j.jd_id;
+                            const uId = j.assigned_user_id || j.user_id;
+                            try {
+                              await adminApi.revokeUserFromJD(jId, uId);
+                              toast.success("User access revoked from job description!");
+                              queryClient.invalidateQueries({ queryKey: ["admin-jds"] });
+                            } catch (e: any) {
+                              toast.error(e.message || "Failed to revoke access");
+                            }
+                          }}
+                          className="cursor-pointer text-destructive focus:text-destructive"
+                        >
+                          <UserX className="h-4 w-4 mr-2" /> Revoke Assignment
+                        </DropdownMenuItem>
+                      )}
                       <Separator className="my-1" />
                       <DropdownMenuItem onClick={() => confirmDelete(j)} className="cursor-pointer text-destructive focus:text-destructive">
                         <Trash2 className="h-4 w-4 mr-2" /> Delete Role
@@ -322,6 +409,12 @@ export default function JobsPage() {
                   <Users className="h-3.5 w-3.5" />
                   <span>{j.cvs_analyzed ?? j.candidates_analyzed ?? j.candidates ?? 0} Candidates Analyzed</span>
                 </div>
+                {(j.assigned_user_name || j.assigned_user_email || j.user_name) && (
+                  <div className="flex items-center text-xs text-primary gap-2 pt-1">
+                    <UserPlus className="h-3.5 w-3.5" />
+                    <span className="font-medium truncate">Assigned to: {j.assigned_user_name || j.assigned_user_email || j.user_name}</span>
+                  </div>
+                )}
               </div>
             </div>
           </div>
@@ -416,6 +509,63 @@ export default function JobsPage() {
               </div>
             </div>
 
+            {/* Premium Team Assignment & Revoke Section */}
+            <div className="space-y-3 p-4 rounded-xl border border-border/80 bg-secondary/20">
+              <Label className="text-sm font-semibold flex items-center gap-2 text-foreground">
+                <Users className="h-4 w-4 text-primary" /> Team Assignment
+              </Label>
+
+              {/* Dedicated Currently Assigned User Card */}
+              {assignedUserId !== "none" && (
+                <div className="p-3 rounded-lg border border-primary/30 bg-primary/5 flex items-center justify-between gap-3">
+                  <div className="flex items-center gap-3 min-w-0">
+                    <div className="h-9 w-9 rounded-full bg-primary/10 text-primary flex items-center justify-center font-bold text-xs shrink-0">
+                      {currentAssignedUser ? (currentAssignedUser.name || currentAssignedUser.email).charAt(0).toUpperCase() : "U"}
+                    </div>
+                    <div className="min-w-0">
+                      <p className="text-xs font-bold text-foreground truncate">
+                        {currentAssignedUser ? (currentAssignedUser.name || currentAssignedUser.email) : "Assigned Member"}
+                      </p>
+                      <p className="text-[11px] text-muted-foreground truncate">
+                        {currentAssignedUser?.email} {currentAssignedUser?.role ? `• ${currentAssignedUser.role}` : ""}
+                      </p>
+                    </div>
+                  </div>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={handleRevokeAssignment}
+                    disabled={isRevoking}
+                    className="text-xs text-destructive border-destructive/30 hover:bg-destructive/10 hover:border-destructive gap-1.5 h-8 shrink-0"
+                  >
+                    {isRevoking ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <UserX className="h-3.5 w-3.5" />}
+                    Revoke Access
+                  </Button>
+                </div>
+              )}
+
+              {/* Select or Reassign Dropdown */}
+              <div className="space-y-1.5">
+                <Label className="text-xs font-medium text-muted-foreground">
+                  {assignedUserId !== "none" ? "Reassign to another member" : "Select team member to assign"}
+                </Label>
+                <Select value={assignedUserId} onValueChange={setAssignedUserId}>
+                  <SelectTrigger className="h-10 bg-background">
+                    <SelectValue placeholder="Select team member" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="none">Unassigned / No Member</SelectItem>
+                    {teamUsers.map((u: any) => (
+                      <SelectItem key={u.id} value={String(u.id)}>
+                        {u.name || u.email}{u.role ? ` - ${u.role}` : ""}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
+
             <div className="space-y-1.5">
               <Label className="text-sm font-medium">Role Description <span className="text-destructive">*</span></Label>
               <Textarea value={newJob.description} onChange={e => setNewJob(p => ({ ...p, description: e.target.value }))} placeholder="Brief summary of the role and team..." rows={5} className="resize-y min-h-[120px]" />
@@ -428,7 +578,8 @@ export default function JobsPage() {
               <Input value={newJob.skills} onChange={e => setNewJob(p => ({ ...p, skills: e.target.value }))} placeholder="e.g. React, TypeScript, Node.js (comma separated)" className="h-10" />
             </div>
 
-            <Button onClick={handleAdd} disabled={createMutation.isPending || updateMutation.isPending} className="w-full h-11 mt-2 text-base font-medium">
+            <Button onClick={handleAdd} disabled={isSubmitting || createMutation.isPending || updateMutation.isPending} className="w-full h-11 mt-2 text-base font-medium">
+              {isSubmitting ? <Loader2 className="h-5 w-5 animate-spin mr-2" /> : null}
               {editingId ? "Save Changes" : "Publish Job Role"}
             </Button>
           </div>

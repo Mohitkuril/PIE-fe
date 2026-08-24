@@ -10,6 +10,13 @@ export default defineConfig(({ mode }) => ({
     hmr: {
       overlay: false,
     },
+    proxy: {
+      "/api": {
+        target: "https://api.piehire.com",
+        changeOrigin: true,
+        secure: false,
+      },
+    },
   },
   plugins: [react()],
   build: {
