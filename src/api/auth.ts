@@ -1,4 +1,6 @@
-export const BASE_URL = import.meta.env.VITE_API_BASE_URL || "/api/v1";
+export const BASE_URL =
+  import.meta.env.VITE_API_BASE_URL ||
+  (import.meta.env.DEV ? "/api/v1" : "https://api.piehire.com/api/v1");
 
 let isRefreshing = false;
 let refreshSubscribers: ((token: string) => void)[] = [];
