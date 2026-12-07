@@ -1,0 +1,4 @@
+/* Styles for running this micro frontend on its own; inside PIE the root app provides them. */
+@import url("https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;600;700&family=Figtree:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap");
+@import "tailwindcss" source(".");
+@import "@pie/ui/styles.css";

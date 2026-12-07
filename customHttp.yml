@@ -1,0 +1,40 @@
+customHeaders:
+  # Shell and remote entry files: always revalidate so a new deploy is picked up immediately.
+  - pattern: '**/remoteEntry.js'
+    headers:
+      - key: 'Cache-Control'
+        value: 'no-cache, no-store, must-revalidate'
+  - pattern: 'remoteEntry.js'
+    headers:
+      - key: 'Cache-Control'
+        value: 'no-cache, no-store, must-revalidate'
+  - pattern: '**/index.html'
+    headers:
+      - key: 'Cache-Control'
+        value: 'no-cache, no-store, must-revalidate'
+  - pattern: 'index.html'
+    headers:
+      - key: 'Cache-Control'
+        value: 'no-cache, no-store, must-revalidate'
+  # Hashed build output. build.assetsDir is "", so chunks sit next to index.html / remoteEntry.js
+  # (root/dist/*-<hash>.js, root/dist/remotes/<name>/*-<hash>.js). remoteEntry.js has no hash.
+  - pattern: '*-*.js'
+    headers:
+      - key: 'Cache-Control'
+        value: 'public, max-age=31536000, immutable'
+  - pattern: '**/*-*.js'
+    headers:
+      - key: 'Cache-Control'
+        value: 'public, max-age=31536000, immutable'
+  - pattern: '*-*.css'
+    headers:
+      - key: 'Cache-Control'
+        value: 'public, max-age=31536000, immutable'
+  - pattern: '**/*-*.css'
+    headers:
+      - key: 'Cache-Control'
+        value: 'public, max-age=31536000, immutable'
+  - pattern: '**/*-*.wasm'
+    headers:
+      - key: 'Cache-Control'
+        value: 'public, max-age=31536000, immutable'

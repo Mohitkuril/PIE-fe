@@ -1,0 +1,27 @@
+{
+  "name": "@pie/auth",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "description": "AuthProvider/useAuth, role mapping (mapRole), ProtectedRoute. Token storage lives in @pie/api-client.",
+  "main": "./src/index.ts",
+  "types": "./src/index.ts",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@pie/api-client": "workspace:*"
+  },
+  "peerDependencies": {
+    "react": "^19.3.1",
+    "react-router-dom": "^6.30.1"
+  },
+  "devDependencies": {
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "react-router-dom": "^6.30.1"
+  }
+}

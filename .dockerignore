@@ -1,0 +1,12 @@
+**/node_modules
+**/dist
+**/dist-dev
+**/.__mf__temp
+.git
+.npm
+.pnpm-store
+*.log
+# Never send local secrets into an image build context.
+.env
+.env.*
+!.env.example

@@ -4,13 +4,18 @@ frontend:
     preBuild:
       commands:
         - corepack enable
-        - corepack prepare pnpm@9 --activate
-        - pnpm install --no-frozen-lockfile
+        - corepack prepare pnpm@10 --activate
+        - pnpm install --frozen-lockfile
     build:
       commands:
+        # Build-gated deploy: any non-zero exit keeps the current live version in place.
+        - pnpm run lint
+        - pnpm run typecheck
+        - pnpm run test
         - pnpm run build
+        - pnpm run verify:dist
   artifacts:
-    baseDirectory: dist
+    baseDirectory: root/dist
     files:
       - '**/*'
   cache:

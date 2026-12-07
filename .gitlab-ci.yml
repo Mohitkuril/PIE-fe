@@ -1,0 +1,61 @@
+# Frontend CI (pnpm workspace: root/ shell, one micro frontend per screen (scripts/apps.mjs) + packages/*).
+# Uses the same gated sequence as Amplify (see amplify.yml): lint, typecheck,
+# unit tests, production build of every app, then dist verification.
+# A failing job exits non-zero and no deploy/artifact is published.
+# (Hosting is AWS Amplify Option 1; see docs/mfe-deployment.md.)
+stages:
+  - lint
+  - typecheck
+  - test
+  - build
+
+variables:
+  PNPM_VERSION: "10"
+  # root/vite.config.mjs maps main -> production, anything else -> dev.
+  TARGET_BRANCH: "$CI_COMMIT_BRANCH"
+  npm_config_store_dir: "$CI_PROJECT_DIR/.pnpm-store"
+
+.pnpm:
+  image: node:22
+  cache:
+    key:
+      files:
+        - pnpm-lock.yaml
+    paths:
+      - .pnpm-store
+  before_script:
+    - corepack enable
+    - corepack prepare pnpm@$PNPM_VERSION --activate
+    - pnpm install --frozen-lockfile
+
+lint:
+  extends: .pnpm
+  stage: lint
+  script:
+    - pnpm run lint
+
+typecheck:
+  extends: .pnpm
+  stage: typecheck
+  script:
+    - pnpm run typecheck
+
+test:
+  extends: .pnpm
+  stage: test
+  script:
+    - pnpm run test
+
+build:
+  extends: .pnpm
+  stage: build
+  script:
+    # Builds the shell and every remote (<app>/dist), copies remotes into
+    # root/dist/remotes/<name>, then verifies the assembled dist.
+    # verify:dist must pass before artifacts are published.
+    - pnpm run build
+    - pnpm run verify:dist
+  artifacts:
+    paths:
+      - "*/dist"
+    expire_in: 1 day

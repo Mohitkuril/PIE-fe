@@ -1,0 +1,40 @@
+@layer theme, base, components, utilities;
+@import url("https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;600;700&family=Figtree:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap");
+@import "tailwindcss" source(".");
+@import "@pie/ui/styles.css";
+
+/* source(".") limits automatic class detection to this src folder, so the dev server does not
+   pre-transform vite.config.ts (whose Node-only imports break dependency optimisation). */
+
+/* The root app owns the global stylesheet, so it also scans every remote: pages loaded from
+   remotes get their utility classes from this build. */
+@source "../../auth/src";
+@source "../../dashboard/src";
+@source "../../job-descriptions/src";
+@source "../../candidates/src";
+@source "../../cv-analysis/src";
+@source "../../compare/src";
+@source "../../packages/hire/src";
+@source "../../hire-dashboard/src";
+@source "../../ats/src";
+@source "../../intelligence/src";
+@source "../../c2h/src";
+@source "../../enhancements/src";
+@source "../../candidate-enhancements/src";
+@source "../../integrations/src";
+@source "../../enhancement-api/src";
+@source "../../team-management/src";
+@source "../../credits/src";
+@source "../../invitations/src";
+@source "../../subscriptions/src";
+@source "../../settings/src";
+@source "../../hire-admin/src";
+@source "../../platform-dashboard/src";
+@source "../../admins/src";
+@source "../../analytics/src";
+@source "../../global-database/src";
+@source "../../features/src";
+@source "../../audit-logs/src";
+@source "../../hire-public/src";
+@import "@pie/hire/hire.css";
+

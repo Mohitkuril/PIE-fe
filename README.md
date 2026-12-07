@@ -1,93 +1,144 @@
-# PIE-fe
+# PIE frontend
 
+One web app for two products:
 
+- **PIE**: CV screening. Upload a job description and CVs, get a scored report per candidate.
+- **PIE Hire**: an applicant tracking system (jobs, candidates, AI screening, AI interviews, reports).
 
-## Getting started
+It is built as 28 small apps that load into one page (micro frontends). Every sidebar screen is
+its own app, so it can be changed, built and deployed on its own. `scripts/apps.mjs` lists them:
 
-To make it easy for you to get started with GitLab, here's a list of recommended next steps.
+| App | Folder | Port | What it shows |
+|---|---|---|---|
+| Shell | `root/` | 5173 | Layout, sidebar, routing, auth guard, 404, the marketing page. Loads every other app. |
+| Auth | `auth/` | 5174 | Login, register, OTP, forgot password, accept invite. |
+| Dashboard | `dashboard/` | 5177 | Admin and team dashboard (PIE + Hire overview, charts). |
+| Job Descriptions | `job-descriptions/` | 5178 | Job descriptions. |
+| Candidates | `candidates/` | 5179 | Candidates and the candidate pool. |
+| CV Analysis | `cv-analysis/` | 5180 | CV analysis and the analysis report. |
+| Compare | `compare/` | 5181 | Compare candidates. |
+| Hire Dashboard | `hire-dashboard/` | 5182 | Hire dashboard, job board and Hire reports. |
+| ATS | `ats/` | 5183 | ATS: pipeline, candidate and client pages. |
+| Intelligence | `intelligence/` | 5184 | ATS intelligence and its settings. |
+| C2H | `c2h/` | 5185 | Contract-to-hire. |
+| Enhancements | `enhancements/` | 5186 | Enhancements and enhancement settings. |
+| Candidate Enhancements | `candidate-enhancements/` | 5187 | Candidate enhancements. |
+| Integrations | `integrations/` | 5188 | ATS integrations. |
+| Enhancement API | `enhancement-api/` | 5189 | Enhancement API. |
+| Team Management | `team-management/` | 5190 | Team management. |
+| Credits | `credits/` | 5191 | Credits. |
+| Invitations | `invitations/` | 5192 | Invitations. |
+| Subscriptions | `subscriptions/` | 5193 | Subscription plans (Admin and Super Admin). |
+| Settings | `settings/` | 5194 | Profile settings (every role). |
+| Hire Admin | `hire-admin/` | 5195 | Hire admin console. |
+| Platform Dashboard | `platform-dashboard/` | 5196 | Super Admin dashboard. |
+| Admins | `admins/` | 5197 | Super Admin: admins. |
+| Analytics | `analytics/` | 5198 | Super Admin: analytics. |
+| Global Database | `global-database/` | 5199 | Super Admin: global database. |
+| Features | `features/` | 5200 | Super Admin: features per Admin. |
+| Audit Logs | `audit-logs/` | 5201 | Super Admin: audit logs. |
+| Hire public pages | `hire-public/` | 5202 | Public Hire pages: apply, assessment, client access, Hire site. |
 
-Already a pro? Just edit this README.md and make it your own. Want to make it easy? [Use the template at the bottom](#editing-this-readme)!
+The backend is the `pie-backend` repo (FastAPI on port 8000).
 
-## Add your files
+## Run it on Windows
 
-* [Create](https://docs.gitlab.com/user/project/repository/web_editor/#create-a-file) or [upload](https://docs.gitlab.com/user/project/repository/web_editor/#upload-a-file) files
-* [Add files using the command line](https://docs.gitlab.com/topics/git/add_files/#add-files-to-a-git-repository) or push an existing Git repository with the following command:
+You need Node 22 and pnpm 10 (`corepack enable`), and pie-backend running on http://localhost:8000.
+
+```powershell
+cd E:\Projects\PIE-fe
+pnpm install
+pnpm dev
+```
+
+Open http://localhost:5173. `pnpm dev` builds every app (only the ones that changed since the last run),
+serves each on its port (5173 to 5202) and rebuilds an app when you save one of its files. Refresh the
+browser after a rebuild. Ctrl+C stops everything. `pnpm dev:<app>` runs a single app. `pnpm dev:<app>` runs a single app. `pnpm dev:<app>` runs a single app. `pnpm dev:<app>` runs a single app. `pnpm dev:<app>` runs a single app.
+Calls to `/api` are passed to the backend on port 8000.
+
+Port 5173 must not change: the backend only accepts requests from it (CORS).
+
+## Settings (.env)
+
+Put a `.env.local` file in this folder (never commit it). `.env.example` lists the keys:
+
+- `VITE_API_BASE_URL`: backend API address. Locally use `/api/v1` (goes through the proxy to port 8000)
+  or `http://localhost:8000/api/v1`. If it is not set, the app calls `https://api.piehire.com/api/v1`.
+- `VITE_PUBLIC_ORIGIN`: optional. Site address used in assessment invite links.
+
+The build also reads `TARGET_BRANCH` (set by CI): `main` means production, anything else means dev.
+
+## Common commands
+
+| Command | What it does |
+|---|---|
+| `pnpm dev` | Run everything locally (5173 to 5202). |
+| `pnpm dev:<app>` / `pnpm build:<app>` | Run or build one app, e.g. `pnpm dev:ats`. |
+| `pnpm lint` | ESLint. |
+| `pnpm typecheck` | TypeScript check for every app and package. |
+| `pnpm test` | All unit tests (Vitest). |
+| `pnpm build` | Production build. Remotes are copied into `root/dist/remotes/<name>/`. |
+| `pnpm verify:dist` | Checks `root/dist` is safe to deploy. |
+| `pnpm build:gated` | lint, typecheck, test, build, verify:dist in one go (what CI runs). |
+| `pnpm preview` | Serve the production build of `root/dist` locally. |
+
+## Folder map
 
 ```
-cd existing_repo
-git remote add origin https://gitlab.com/plutussolutions-group/pie-fe.git
-git branch -M main
-git push -uf origin main
+PIE-fe/
+├── root/        Shell app (layouts, sidebars, routes, marketing page)
+├── auth/        Auth screens
+├── dashboard/, job-descriptions/, ... one folder per sidebar screen (table above)
+├── hire-public/ Public Hire pages (apply, assessment, client access, Hire site)
+├── packages/
+│   ├── api-client/   Talks to the backend (login session, refresh, every API call)
+│   ├── auth/         Who is signed in, their role and features, route guards
+│   ├── ui/           Shared buttons, inputs, dialogs, theme, charts (`@pie/ui/charts/*`)
+│   ├── hire/         Shared PIE Hire code: providers, write guard, Hire helpers (`@pie/hire`)
+│   ├── standalone/   Runs one screen app on its own (`pnpm --filter <app> dev:standalone`)
+│   └── config/       Shared tsconfig and test setup
+├── scripts/     dev.mjs (local dev), assemble-dist.mjs and verify-dist.mjs (build)
+├── docs/        Deployment notes, product spec, AI scoring logic, logos
+├── amplify.yml, customHttp.yml   AWS Amplify build and cache headers
+├── .gitlab-ci.yml                CI: lint, typecheck, test, build
+└── vercel.json                   Rewrites for a Vercel deploy of root/dist
 ```
 
-## Integrate with your tools
+Each app's code is in `<app>/src/`:
 
-* [Set up project integrations](https://gitlab.com/plutussolutions-group/pie-fe/-/settings/integrations)
+```
+src/
+├── views/        Pages. views/index.ts is what the shell loads.
+├── components/   Pieces of pages
+├── store/        React Query client and app state
+├── utils/        Plain helper functions
+├── main.tsx      Entry point (standalone run)
+└── App.css       Styles for the standalone run
+```
 
-## Collaborate with your team
+Small apps only have the folders they need.
 
-* [Invite team members and collaborators](https://docs.gitlab.com/user/project/members/)
-* [Create a new merge request](https://docs.gitlab.com/user/project/merge_requests/creating_merge_requests/)
-* [Automatically close issues from merge requests](https://docs.gitlab.com/user/project/issues/managing_issues/#closing-issues-automatically)
-* [Enable merge request approvals](https://docs.gitlab.com/user/project/merge_requests/approvals/)
-* [Set auto-merge](https://docs.gitlab.com/user/project/merge_requests/auto_merge/)
+## Users, features and credits
 
-## Test and Deploy
+**Users.** Super Admin runs the platform. Each company has one **Admin**. An Admin adds team members:
+**Analyzer** (can change data) or **Viewer** (read only).
 
-Use the built-in continuous integration in GitLab.
+**Features.** Super Admin switches **PIE** and **PIE Hire** on or off for each Admin. Team members get
+their Admin's features. The sidebar only shows what is switched on, and the backend blocks the rest.
+In PIE Hire, Viewers see a "view only" banner and no edit buttons.
 
-* [Get started with GitLab CI/CD](https://docs.gitlab.com/ci/quick_start/)
-* [Analyze your code for known vulnerabilities with Static Application Security Testing (SAST)](https://docs.gitlab.com/user/application_security/sast/)
-* [Deploy to Kubernetes, Amazon EC2, or Amazon ECS using Auto Deploy](https://docs.gitlab.com/topics/autodevops/requirements/)
-* [Use pull-based deployments for improved Kubernetes management](https://docs.gitlab.com/user/clusters/agent/)
-* [Set up protected environments](https://docs.gitlab.com/ci/environments/protected_environments/)
+**Credits.** Each company has three credit wallets:
 
-***
+| Wallet | Used by | Cost |
+|---|---|---|
+| PIE Report | PIE CV analysis | 1 per CV report |
+| AI Screening | PIE Hire CV screening | 1 per screening |
+| AI Interview | PIE Hire AI interview | 1 per interview started |
 
-# Editing this README
+Super Admin adds credits directly or through a subscription plan. A plan covers PIE, Hire or both.
+If a wallet is empty the action stops with "Insufficient credits".
 
-When you're ready to make this README your own, just edit this file and use the handy template below (or feel free to structure it however you want - this is just a starting point!). Thanks to [makeareadme.com](https://www.makeareadme.com/) for this template.
+## Deployment
 
-## Suggestions for a good README
-
-Every project is different, so consider which of these sections apply to yours. The sections used in the template are suggestions for most open source projects. Also keep in mind that while a README can be too long and detailed, too long is better than too short. If you think your README is too long, consider utilizing another form of documentation rather than cutting out information.
-
-## Name
-Choose a self-explaining name for your project.
-
-## Description
-Let people know what your project can do specifically. Provide context and add a link to any reference visitors might be unfamiliar with. A list of Features or a Background subsection can also be added here. If there are alternatives to your project, this is a good place to list differentiating factors.
-
-## Badges
-On some READMEs, you may see small images that convey metadata, such as whether or not all the tests are passing for the project. You can use Shields to add some to your README. Many services also have instructions for adding a badge.
-
-## Visuals
-Depending on what you are making, it can be a good idea to include screenshots or even a video (you'll frequently see GIFs rather than actual videos). Tools like ttygif can help, but check out Asciinema for a more sophisticated method.
-
-## Installation
-Within a particular ecosystem, there may be a common way of installing things, such as using Yarn, NuGet, or Homebrew. However, consider the possibility that whoever is reading your README is a novice and would like more guidance. Listing specific steps helps remove ambiguity and gets people to using your project as quickly as possible. If it only runs in a specific context like a particular programming language version or operating system or has dependencies that have to be installed manually, also add a Requirements subsection.
-
-## Usage
-Use examples liberally, and show the expected output if you can. It's helpful to have inline the smallest example of usage that you can demonstrate, while providing links to more sophisticated examples if they are too long to reasonably include in the README.
-
-## Support
-Tell people where they can go to for help. It can be any combination of an issue tracker, a chat room, an email address, etc.
-
-## Roadmap
-If you have ideas for releases in the future, it is a good idea to list them in the README.
-
-## Contributing
-State if you are open to contributions and what your requirements are for accepting them.
-
-For people who want to make changes to your project, it's helpful to have some documentation on how to get started. Perhaps there is a script that they should run or some environment variables that they need to set. Make these steps explicit. These instructions could also be useful to your future self.
-
-You can also document commands to lint the code or run tests. These steps help to ensure high code quality and reduce the likelihood that the changes inadvertently break something. Having instructions for running tests is especially helpful if it requires external setup, such as starting a Selenium server for testing in a browser.
-
-## Authors and acknowledgment
-Show your appreciation to those who have contributed to the project.
-
-## License
-For open source projects, say how it is licensed.
-
-## Project status
-If you have run out of energy or time for your project, put a note at the top of the README saying that development has slowed down or stopped completely. Someone may choose to fork your project or volunteer to step in as a maintainer or owner, allowing your project to keep going. You can also make an explicit request for maintainers.
+One AWS Amplify app serves `root/dist`, with the three remotes under `/remotes/<name>/`.
+See [docs/mfe-deployment.md](docs/mfe-deployment.md).

@@ -1,0 +1,36 @@
+{
+  "name": "@pie/mfe-hire-admin",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "node ../scripts/dev.mjs hire-admin",
+    "dev:standalone": "vite",
+    "build": "vite build --base /remotes/hire-admin/",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@pie/api-client": "workspace:*",
+    "@pie/auth": "workspace:*",
+    "@pie/hire": "workspace:*",
+    "@pie/standalone": "workspace:*",
+    "@pie/ui": "workspace:*",
+    "@tanstack/react-query": "^5.83.0",
+    "lucide-react": "^0.462.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "react-router-dom": "^6.30.1",
+    "sonner": "^1.7.4"
+  },
+  "devDependencies": {
+    "@originjs/vite-plugin-federation": "^1.4.1",
+    "@pie/config": "workspace:*",
+    "@tailwindcss/vite": "^4.3.5",
+    "@vitejs/plugin-react-swc": "^3.11.0",
+    "dotenv": "^16.4.7",
+    "tailwindcss": "^4.3.5",
+    "vite": "^5.4.19",
+    "vite-tsconfig-paths": "^5.1.4"
+  }
+}
