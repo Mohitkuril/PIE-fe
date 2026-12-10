@@ -1,5 +1,5 @@
 import { Check, Minus, ShieldCheck, Users, UserCog } from "lucide-react";
-import { SiteShell, SectionHead, CtaBand } from "@/components/site/site-chrome";
+import { SiteShell, SectionHead, CtaBand } from "../components/site-chrome";
 import { Link } from "react-router-dom";
 
 
@@ -136,7 +136,7 @@ function LayersPage() {
         </div>
         <p className="mt-4 text-xs text-muted-foreground">
           Access is issued by OTP only — nobody selects their own role at sign-in.{" "}
-          <Link to="/" className="text-primary hover:underline">
+          <Link to="/login" className="text-primary hover:underline">
             Sign in to your console
           </Link>
           .

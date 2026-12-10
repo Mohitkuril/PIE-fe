@@ -1,14 +1,14 @@
 import { useState, type ReactNode } from "react";
 import { Menu, X } from "lucide-react";
 import { Logo } from "@pie/hire/components/ui-kit";
-import { ThemeToggle } from "@/components/theme-toggle";
+import { ThemeToggle } from "./theme-toggle";
 import { NavLink } from "react-router-dom";
 
 const NAV = [
-  { to: "/hire/site/platform", label: "Platform" },
-  { to: "/hire/site/access-layers", label: "Access layers" },
-  { to: "/hire/site/integrity", label: "Integrity engine" },
-  { to: "/hire/site/contact", label: "Contact" },
+  { to: "/old/hire/site/platform", label: "Platform" },
+  { to: "/old/hire/site/access-layers", label: "Access layers" },
+  { to: "/old/hire/site/integrity", label: "Integrity engine" },
+  { to: "/old/hire/site/contact", label: "Contact" },
 ] as const;
 
 function SiteHeader() {
@@ -16,7 +16,7 @@ function SiteHeader() {
   return (
     <header className="sticky top-0 z-40 border-b border-border/70 bg-background/85 backdrop-blur-xl">
       <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-6 py-4">
-        <NavLink to="/hire/site" aria-label="PIE HIRE home">
+        <NavLink to="/old/hire/site" aria-label="PIE HIRE home">
           <Logo />
         </NavLink>
         <nav className="hidden items-center gap-1 md:flex">
@@ -35,7 +35,7 @@ function SiteHeader() {
         <div className="flex items-center gap-2">
           <ThemeToggle />
           <NavLink
-            to="/"
+            to="/login"
             className="glow-ring hidden rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground transition hover:brightness-110 sm:inline-flex"
           >
             Sign in
@@ -62,7 +62,7 @@ function SiteHeader() {
             </NavLink>
           ))}
           <NavLink
-            to="/"
+            to="/login"
             onClick={() => setOpen(false)}
             className="mt-2 block rounded-lg bg-primary px-4 py-2.5 text-center text-sm font-semibold text-primary-foreground"
           >
@@ -99,10 +99,10 @@ function SiteFooter() {
         <div>
           <p className="text-[11px] uppercase tracking-[0.16em] text-primary">Console</p>
           <div className="mt-3 space-y-2 text-xs">
-            <NavLink to="/" className="block text-muted-foreground hover:text-foreground">
+            <NavLink to="/login" className="block text-muted-foreground hover:text-foreground">
               Recruiter sign-in
             </NavLink>
-            <NavLink to="/" className="block text-muted-foreground hover:text-foreground">
+            <NavLink to="/login" className="block text-muted-foreground hover:text-foreground">
               Super user console
             </NavLink>
             <a
@@ -178,13 +178,13 @@ export function CtaBand() {
         </div>
         <div className="flex flex-wrap gap-3">
           <NavLink
-            to="/"
+            to="/login"
             className="glow-ring rounded-lg bg-primary px-6 py-3 text-sm font-semibold text-primary-foreground transition hover:brightness-110"
           >
             Enter the engine
           </NavLink>
           <NavLink
-            to="/hire/site/contact"
+            to="/old/hire/site/contact"
             className="rounded-lg border border-border px-6 py-3 text-sm font-semibold text-foreground transition hover:border-primary/50"
           >
             Book a walkthrough

@@ -5,7 +5,8 @@ import reactRefresh from "eslint-plugin-react-refresh";
 import tseslint from "typescript-eslint";
 
 export default tseslint.config(
-  { ignores: ["**/dist", "**/dist-dev", "**/node_modules", "**/.__mf__temp"] },
+  // .agents holds installed agent skills (third-party), not app code.
+  { ignores: ["**/dist", "**/dist-dev", "**/node_modules", "**/.__mf__temp", ".agents"] },
   {
     extends: [js.configs.recommended, ...tseslint.configs.recommended],
     files: ["**/*.{ts,tsx}"],

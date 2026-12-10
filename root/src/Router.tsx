@@ -8,7 +8,6 @@ import HireRedirects from "./views/HireRedirects";
 import { RemotePage } from "./components/RemotePage";
 import { FeatureGate } from "./components/FeatureGate";
 
-import NewWebsitePage from "./views/website/New";
 import NotFound from "./views/NotFound";
 
 import SuperAdminLayout from "./layout/SuperAdminLayout";
@@ -58,7 +57,9 @@ const CandidateEnhancements = remotePage(() => import("candidate-enhancements/pa
 const Integrations = remotePage(() => import("integrations/pages"), "Integrations");
 const EnhancementApi = remotePage(() => import("enhancement-api/pages"), "EnhancementApi");
 const HireAdmin = remotePage(() => import("hire-admin/pages"), "HireAdmin");
-const HireSite = remotePage(() => import("hire-public/pages"), "HireSite");
+const WebsiteHome = remotePage(() => import("website/pages"), "WebsiteHome");
+const HireSiteRedirect = remotePage(() => import("website/pages"), "HireSiteRedirect");
+const OldWebsite = remotePage(() => import("website/old"), "OldWebsite");
 const HireApplyPage = remotePage(() => import("hire-public/pages"), "HireApplyPage");
 const HireAssessmentPage = remotePage(() => import("hire-public/pages"), "HireAssessmentPage");
 const HireClientAccess = remotePage(() => import("hire-public/pages"), "HireClientAccess");
@@ -66,7 +67,7 @@ const HireClientAccess = remotePage(() => import("hire-public/pages"), "HireClie
 const Router = () => (
     <BrowserRouter>
       <Routes>
-        <Route path="/" element={<NewWebsitePage />} />
+        <Route path="/" element={<RemotePage><WebsiteHome /></RemotePage>} />
         <Route path="/login" element={<RemotePage><Login /></RemotePage>} />
         <Route path="/verify-otp" element={<RemotePage><VerifyOtp /></RemotePage>} />
         <Route path="/register" element={<RemotePage><Register /></RemotePage>} />
@@ -131,7 +132,8 @@ const Router = () => (
         <Route path="/hire/apply/:roleId" element={<RemotePage><HireApplyPage /></RemotePage>} />
         <Route path="/hire/a/:linkToken" element={<RemotePage><HireAssessmentPage /></RemotePage>} />
         <Route path="/hire/client-access" element={<RemotePage><HireClientAccess /></RemotePage>} />
-        <Route path="/hire/site/*" element={<RemotePage><HireSite /></RemotePage>} />
+        <Route path="/hire/site/*" element={<RemotePage><HireSiteRedirect /></RemotePage>} />
+        <Route path="/old/*" element={<RemotePage><OldWebsite /></RemotePage>} />
         {/* Authenticated Hire workspace renders inside the user's own PIE layout (PIE sidebar + PIE HIRE section). */}
         <Route path="/hire" element={
           <ProtectedRoute><HireWorkspaceLayout><FeatureGate feature="HIRE"><Outlet /></FeatureGate></HireWorkspaceLayout></ProtectedRoute>

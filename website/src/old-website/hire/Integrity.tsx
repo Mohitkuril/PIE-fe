@@ -1,5 +1,5 @@
 import { Camera, Clock, Eye, Fingerprint, Keyboard, MonitorSmartphone, ScrollText } from "lucide-react";
-import { SiteShell, SectionHead, CtaBand } from "@/components/site/site-chrome";
+import { SiteShell, SectionHead, CtaBand } from "../components/site-chrome";
 
 
 

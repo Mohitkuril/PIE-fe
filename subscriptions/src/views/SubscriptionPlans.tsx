@@ -175,7 +175,7 @@ export default function SubscriptionPlans() {
         <InkPanel
           eyebrow="Current plan"
           title={currentPlan ? currentPlan.name : "No plan assigned yet"}
-          description={currentPlan ? `${currentPlan.product_scope === "BOTH" ? "PIE + Hire" : PRODUCT_SCOPE_LABEL[currentPlan.product_scope]} · balances left in each wallet` : "Your account owner or Sales can assign one."}
+          description={currentPlan ? `${PRODUCT_SCOPE_LABEL[currentPlan.product_scope || "BOTH"]} · balances left in each wallet` : "Your account owner or Sales can assign one."}
           actions={<Button variant="outline" className="gap-1.5" onClick={() => navigate("/admin/credits")}>Credit ledger <ArrowRight className="h-4 w-4" aria-hidden="true" /></Button>}
           labelledBy="current-plan-heading"
         >
@@ -222,7 +222,7 @@ export default function SubscriptionPlans() {
                         data-testid="plan-scope-badge"
                         className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${scopeBadgeClass[plan.product_scope || "BOTH"]}`}
                       >
-                        {plan.product_scope === "BOTH" || !plan.product_scope ? "PIE + Hire" : PRODUCT_SCOPE_LABEL[plan.product_scope]}
+                        {PRODUCT_SCOPE_LABEL[plan.product_scope || "BOTH"]}
                       </span>
                       {plan.is_popular && <span className="label-mono text-primary">Most popular</span>}
                       {isCurrent && <span className="label-mono text-foreground">Your plan</span>}

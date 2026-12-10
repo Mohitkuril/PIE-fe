@@ -27,5 +27,6 @@ packages:
   - 'features'
   - 'audit-logs'
   - 'hire-public'
+  - 'website'
   - 'packages/*'
 dangerouslyAllowAllBuilds: true

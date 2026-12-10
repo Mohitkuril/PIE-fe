@@ -51,3 +51,18 @@ Text has four levels: foreground, muted-foreground, label-mono labels, and disab
 - Use one primary (red) action per area. Everything else is outline or ghost.
 - Keep the ink panel for headlines. Don't use it for help text or tips.
 - Reach for kit pieces before writing new classes. If a pattern repeats on three screens, add it to the kit.
+
+## Public website (`website/` remote)
+
+The same tokens and kit, laid out for reading rather than working:
+
+- **Intent**: a hiring lead deciding whether to use PIE, Hire or both. It is one site with one brand, PieHire, and one home page. Every number is a real count from the product (six dimensions, three interview modes, three ways to start); no sample candidates, scores or outcome percentages, and no prices unless they exist in code.
+- **Signature**: one full-width ink hero with a `MetricGrid tone="ink"` number strip under it. After it come the numbered sections: What is PieHire, PIE, Hire, Together, Choose what you need, Contact. Everything between sits on paper.
+- **Sections**: a numbered label (`01`, mono, ink) with a hairline and the eyebrow, then a display heading of 30/36/44px and a 16 to 18px intro. Sub-sections inside PIE and Hire use `h3` and no number. Sections are 64px apart on mobile and 96px on desktop. The hero is the only `h1`.
+- **Content groups**: hairline-split grids (`gap-px` over `bg-border`) inside one `rounded-card` surface, not separate floating cards. The plan options are the exception: three separate cards. Interactive pickers (the six dimensions, the four-step flow) are a list on the left and the selected item on the right.
+- **Width**: 1440px max with 20/32/48px side padding, the same as `PAGE_WIDTH`.
+- **Contrast**: the signal red is 4.3:1 on paper and 3.8:1 on ink, so small text (labels, counters, links) stays ink, white or muted. Red is used for icons, the one or two emphasised words in a large headline, and the primary action.
+- **Motion**: plain CSS and `IntersectionObserver`, no animation library. Scroll reveals (fade up, staggered lists), hero headline word rise, a decorative orbit/scan/pulse visual, count-up on the number strip, cursor spotlight and mouse-only tilt, smooth anchor scrolling. Transform and opacity only, 150 to 700ms, and everything is off under `prefers-reduced-motion: reduce`. No scroll-jacking or parallax. Every motion rule is a `.piehire-*` class in `website.css`, inside the reduced-motion media query.
+- **Visuals**: below the hero, sections pair text with an original illustration from `website/src/components/visuals/` (dimensions hexagon, numbered step flow, Hire pipeline, interview modes, integrity signals, PIE and Hire together, access layers). Inline SVG and CSS plus lucide-react icons only, no images, no invented scores or names. Cards are icon, title and one line. `Section` takes a `visual` (and `flip` to put it on the left).
+- **Theme**: `ThemeToggle` from `@pie/ui`, saved under `vite-ui-theme` like the app.
+

@@ -30,7 +30,7 @@ export const PLAN_CREDIT_FIELD: Record<CreditType, "pie_report_credits" | "ai_sc
   ai_interview: "ai_interview_credits",
 };
 
-export const PRODUCT_SCOPE_LABEL: Record<ProductScope, string> = { PIE: "PIE", HIRE: "Hire", BOTH: "Both" };
+export const PRODUCT_SCOPE_LABEL: Record<ProductScope, string> = { PIE: "PIE", HIRE: "Hire", BOTH: "PieHire" };
 
 export interface CreditWallet {
   credit_type: CreditType;

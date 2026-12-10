@@ -49,18 +49,18 @@ describe("Super Admin subscription plans", () => {
     expect(credits).not.toContain("PIE Report");
   });
 
-  it("switches credit inputs with the PIE | Hire | Both toggle and sends only in-scope credits", async () => {
+  it("switches credit inputs with the PIE | Hire | PieHire toggle and sends only in-scope credits", async () => {
     const ui = mount();
     await ui.findByTestId("plan-scope-badge");
     fireEvent.click(ui.getByRole("button", { name: /add plan/i }));
     const inputs = () => ui.getByTestId("plan-credit-inputs");
-    expect(inputs().querySelectorAll("input")).toHaveLength(3); // Both by default
+    expect(inputs().querySelectorAll("input")).toHaveLength(3); // PieHire (BOTH) by default
 
     fireEvent.click(ui.getByRole("radio", { name: "PIE" }));
     expect(inputs().querySelectorAll("input")).toHaveLength(1);
     expect(ui.getByLabelText("PIE Report credits / month")).toBeTruthy();
 
-    fireEvent.click(ui.getByRole("radio", { name: "Both" }));
+    fireEvent.click(ui.getByRole("radio", { name: "PieHire" }));
     fireEvent.change(ui.getByLabelText("AI Screening credits / month"), { target: { value: "40" } });
     fireEvent.change(ui.getByLabelText("PIE Report credits / month"), { target: { value: "25" } });
     fireEvent.click(ui.getByRole("radio", { name: "Hire" }));
@@ -112,7 +112,7 @@ describe("Request this plan (company Admin)", () => {
     await ui.findByText("Everything");
     expect(ui.getAllByRole("button", { name: "Request this plan" })).toHaveLength(1);
     const badges = ui.getAllByTestId("plan-scope-badge").map((b) => b.textContent);
-    expect(badges).toEqual(["Hire", "PIE + Hire"]);
+    expect(badges).toEqual(["Hire", "PieHire"]);
     expect(ui.getByText("Your plan")).toBeTruthy();
   });
 
@@ -122,7 +122,7 @@ describe("Request this plan (company Admin)", () => {
     fireEvent.click(await ui.findByRole("button", { name: "Request this plan" }));
     const dialog = await ui.findByRole("dialog");
     expect(within(dialog).getByText("Request the Everything plan?")).toBeTruthy();
-    expect(dialog.textContent).toContain("PIE + PIE Hire");
+    expect(dialog.textContent).toContain("PieHire");
     expect(mocks.request).not.toHaveBeenCalled();
     fireEvent.click(within(dialog).getByRole("button", { name: "Send request" }));
     await waitFor(() => expect(mocks.request).toHaveBeenCalledWith(2));
@@ -172,7 +172,7 @@ describe("Plan requests (Super Admin)", () => {
     const ui = mount();
     const list = await ui.findByRole("list", { name: "Plan requests waiting for approval" });
     expect(list.textContent).toContain("Acme");
-    expect(list.textContent).toContain("PIE Hire only");
+    expect(list.textContent).toContain("Hire");
     expect(list.textContent).toContain("15:30 IST");
     expect(ui.queryByRole("button", { name: "Request this plan" })).toBeNull();
     fireEvent.click(within(list).getByRole("button", { name: "Assign Starter" }));

@@ -5,7 +5,7 @@ import AccessLayers from "./AccessLayers";
 import Integrity from "./Integrity";
 import Contact from "./Contact";
 
-/** Public marketing pages for PIE Hire, mounted at `/hire/site/*`. */
+/** Public marketing pages for PIE Hire, mounted at `/old/hire/site/*`. */
 export default function HireSite() {
   return (
     <div className="hire-app">

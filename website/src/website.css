@@ -1,0 +1,69 @@
+/*
+ * Utility classes for the public website, compiled with this remote so a website change only needs
+ * the website remote rebuilt. Theme tokens and base styles come from @pie/ui, which root already
+ * loads, so they are referenced here and not emitted again.
+ */
+@reference "tailwindcss";
+@reference "@pie/ui/styles.css";
+@reference "@pie/hire/hire.css";
+@import "tailwindcss/utilities.css" layer(utilities) source(none);
+/* Only this app's files: @pie/ui and auth classes are already in root's stylesheet. */
+@source "./";
+@source not "../../packages/ui/src";
+@source not "../../auth/src";
+
+/*
+ * Motion for the public site. Class names start with "piehire-" so nothing here can restyle the app.
+ * Entrances, orbit, scan and counters only run when the visitor hasn't asked for reduced motion,
+ * and animate transform and opacity only so they stay smooth on phones.
+ */
+@keyframes piehire-rise { from { transform: translateY(110%); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes piehire-fade { from { transform: translateY(6px); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes piehire-drop { from { transform: translateY(-8px); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes piehire-orbit { to { transform: rotate(360deg); } }
+@keyframes piehire-scan { from { transform: translateY(-100%); } to { transform: translateY(100%); } }
+@keyframes piehire-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+@keyframes piehire-pulse { 0% { transform: scale(1); opacity: 0.7; } 100% { transform: scale(1.9); opacity: 0; } }
+
+/* Soft light that follows the mouse (set by HoverCard through --mx and --my). */
+.piehire-spot { position: relative; isolation: isolate; }
+.piehire-spot::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 300ms ease;
+  background: radial-gradient(360px circle at var(--mx, 50%) var(--my, 0%), hsl(var(--primary) / 0.1), transparent 65%);
+}
+@media (hover: hover) {
+  .piehire-spot:hover::before { opacity: 1; }
+}
+
+.piehire-mask { display: inline-block; overflow: hidden; vertical-align: top; padding-bottom: 0.12em; margin-bottom: -0.12em; }
+.piehire-word { display: inline-block; }
+.piehire-scan { background: linear-gradient(to bottom, transparent 70%, hsl(var(--primary) / 0.16) 98%, hsl(var(--primary) / 0.7) 100%); }
+
+@media (prefers-reduced-motion: no-preference) {
+  .piehire-reveal { transition: opacity 700ms cubic-bezier(0.16, 1, 0.3, 1), transform 700ms cubic-bezier(0.16, 1, 0.3, 1); }
+  .piehire-reveal[data-shown="false"] { opacity: 0; transform: translateY(28px); }
+  .piehire-stagger > * { transition: opacity 600ms ease-out, transform 600ms cubic-bezier(0.16, 1, 0.3, 1); }
+  .piehire-stagger[data-shown="false"] > * { opacity: 0; transform: translateY(24px); }
+  .piehire-stagger > :nth-child(2) { transition-delay: 70ms; }
+  .piehire-stagger > :nth-child(3) { transition-delay: 140ms; }
+  .piehire-stagger > :nth-child(4) { transition-delay: 210ms; }
+  .piehire-stagger > :nth-child(5) { transition-delay: 280ms; }
+  .piehire-stagger > :nth-child(6) { transition-delay: 350ms; }
+  .piehire-stagger > :nth-child(n + 7) { transition-delay: 420ms; }
+  .piehire-line { transform-origin: left; transition: transform 800ms ease-out 200ms; }
+  .piehire-reveal[data-shown="false"] .piehire-line { transform: scaleX(0); }
+  .piehire-word { animation: piehire-rise 900ms cubic-bezier(0.16, 1, 0.3, 1) both; animation-delay: calc(var(--i) * 70ms + 100ms); }
+  .piehire-fade { animation: piehire-fade 350ms ease-out; }
+  .piehire-drop { animation: piehire-drop 200ms ease-out; }
+  .piehire-orbit { animation: piehire-orbit 40s linear infinite; }
+  .piehire-scan { animation: piehire-scan 4.5s ease-in-out infinite; }
+  .piehire-draw { stroke-dasharray: 1; animation: piehire-draw 1600ms ease-out both; }
+  .piehire-pulse { animation: piehire-pulse 2.8s ease-out infinite; }
+  .piehire-chip { animation: piehire-fade 700ms ease-out both; animation-delay: calc(600ms + var(--i) * 120ms); }
+}

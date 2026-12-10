@@ -13,6 +13,7 @@ root/dist/
 └── remotes/
     ├── auth/remoteEntry.js + files
     ├── dashboard/remoteEntry.js + files
+    ├── website/remoteEntry.js + files     public website: / (one PieHire page)
     └── ... one folder per app in scripts/apps.mjs
 ```
 
@@ -20,6 +21,29 @@ root/dist/
 `root/dist/remotes/<name>/`. The shell loads them from `/remotes/<name>/remoteEntry.js`
 (written in `root/vite.config.mjs`). On Vercel that is `https://pie-plutus.vercel.app/remotes/<name>/remoteEntry.js`.
 `vercel.json` does not rewrite `/remotes/**` or existing asset files to `index.html`. Each `remoteEntry.js` is served as JavaScript, is not cached, and allows CORS.
+
+## The public website remote
+
+The public website is one PieHire page at `/`. It explains PIE, Hire and both together, and ends with the
+plan choice and contact. It lives in the `website` app (port 5203), not in root. Root only has two routes that
+load `website/pages`: `/` and `/hire/site/*`, which redirects old links to the matching section of `/`
+(for example `/hire/site/platform` goes to `/#hire-platform`). The website remote has a second entry,
+`website/old` (`website/src/old-website/`), for the archived previous site at `/old` and `/old/hire/site/*`;
+it brings `framer-motion`, `gsap` and `lenis`, which only load on those URLs. The website compiles its own
+Tailwind utilities (`website/src/website.css`, injected by the federation loader with the remote), so
+root's stylesheet and bundle do not change when the website does.
+
+To ship a website-only change:
+
+```
+pnpm build:website
+```
+
+then replace `root/dist/remotes/website/` with `website/dist/` on the host. `remotes/website/remoteEntry.js`
+is never cached, so visitors get the new pages at once and nothing else changes. On Vercel, a normal
+deploy still runs `pnpm run build` for every app; the output for root and the other remotes is the same
+as before, so only the website files change. Giving the website its own Vercel project would need its
+`remotes` URL in `root/vite.config.mjs` pointed at that project (one root rebuild, once).
 
 ## Build steps (amplify.yml and .gitlab-ci.yml)
 

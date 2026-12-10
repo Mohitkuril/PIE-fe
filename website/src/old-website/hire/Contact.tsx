@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { toast } from "sonner";
 import { Mail, MapPin, Send } from "lucide-react";
-import { SiteShell, SectionHead } from "@/components/site/site-chrome";
+import { SiteShell, SectionHead } from "../components/site-chrome";
 import { Link } from "react-router-dom";
 
 
@@ -52,7 +52,7 @@ function ContactPage() {
           </div>
           <p className="mt-6 text-xs text-muted-foreground">
             Already onboarded?{" "}
-            <Link to="/" className="text-primary hover:underline">
+            <Link to="/login" className="text-primary hover:underline">
               Sign in to your console
             </Link>
             .

@@ -9,13 +9,13 @@ import {
   Terminal,
   Users,
 } from "lucide-react";
-import { SiteShell, SectionHead, Eyebrow, CtaBand } from "@/components/site/site-chrome";
+import { SiteShell, SectionHead, Eyebrow, CtaBand } from "../components/site-chrome";
 import {  Reveal,
   CountUp,
   TiltCard,
   IntegrityFeed,
   FlowExplorer,
-} from "@/components/site/interactive";
+} from "../components/interactive";
 import { Link } from "react-router-dom";
 
 
@@ -83,13 +83,13 @@ function HomePage() {
         </p>
         <div className="mt-9 flex flex-wrap gap-3">
           <Link
-            to="/"
+            to="/login"
             className="glow-ring inline-flex items-center gap-2 rounded-lg bg-primary px-6 py-3 text-sm font-semibold text-primary-foreground transition hover:brightness-110"
           >
             Enter the engine <ArrowRight className="size-4" />
           </Link>
           <Link
-            to="/hire/site/platform"
+            to="/old/hire/site/platform"
             className="rounded-lg border border-border px-6 py-3 text-sm font-semibold text-foreground transition hover:border-primary/50"
           >
             See how it works
@@ -152,7 +152,7 @@ function HomePage() {
               copy="Super user owns the platform and its scoring thresholds. Admins own their organisation and team. Recruiters run assessments and see only their own candidates."
             />
             <Link
-              to="/hire/site/access-layers"
+              to="/old/hire/site/access-layers"
               className="mt-6 inline-flex items-center gap-2 text-sm font-semibold text-primary hover:underline"
             >
               Explore the permissions model <ArrowRight className="size-4" />

@@ -14,7 +14,7 @@ import type { AdminAccount, CompanyResume, CreditHistoryEntry, TeamUser } from "
 const PAGE_SIZE = 20;
 const RESUME_PAGE_SIZE = 20;
 const EMPTY_ADMIN = { name: "", email: "", company: "", password: "" };
-const SCOPE_LABEL: Record<string, string> = { BOTH: "PIE + Hire", HIRE: "Hire", PIE: "PIE" };
+const SCOPE_LABEL: Record<string, string> = { BOTH: "PieHire", HIRE: "Hire", PIE: "PIE" };
 const TAB = "rounded-none border-b-2 border-transparent px-4 py-3 font-medium data-[state=active]:border-ink data-[state=active]:bg-transparent data-[state=active]:shadow-none";
 
 /** A table row that spans every column, for loading and empty states. */

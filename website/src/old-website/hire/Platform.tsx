@@ -1,5 +1,5 @@
 import { Building2, Code2, FileText, Gauge, ListChecks, Mic, Radar, Sparkles } from "lucide-react";
-import { SiteShell, SectionHead, CtaBand } from "@/components/site/site-chrome";
+import { SiteShell, SectionHead, CtaBand } from "../components/site-chrome";
 
 
 

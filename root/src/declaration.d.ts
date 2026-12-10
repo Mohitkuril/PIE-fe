@@ -144,5 +144,15 @@ declare module "hire-public/pages" {
   export const HireApplyPage: ComponentType;
   export const HireAssessmentPage: ComponentType;
   export const HireClientAccess: ComponentType;
-  export const HireSite: ComponentType;
+}
+
+declare module "website/pages" {
+  import type { ComponentType } from "react";
+  export const WebsiteHome: ComponentType;
+  export const HireSiteRedirect: ComponentType;
+}
+
+declare module "website/old" {
+  import type { ComponentType } from "react";
+  export const OldWebsite: ComponentType;
 }

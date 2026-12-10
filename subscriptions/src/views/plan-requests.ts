@@ -2,9 +2,9 @@ import type { ProductScope } from "@pie/api-client";
 
 /** How a plan's product scope reads in a sentence. */
 export function scopeSentence(scope: ProductScope | null | undefined): string {
-  if (scope === "PIE") return "PIE only";
-  if (scope === "HIRE") return "PIE Hire only";
-  return "PIE + PIE Hire";
+  if (scope === "PIE") return "PIE";
+  if (scope === "HIRE") return "Hire";
+  return "PieHire";
 }
 
 /** A request time in India Standard Time, e.g. "07 Dec 2026, 21:40 IST". */

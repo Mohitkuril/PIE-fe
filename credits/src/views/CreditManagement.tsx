@@ -6,7 +6,7 @@ import {
   Table, TableBody, TableCell, TableHead, TableHeader, TableRow, TableSkeleton, Tabs, TabsContent, TabsList, TabsTrigger,
 } from "@pie/ui";
 import { useQuery } from "@tanstack/react-query";
-import { adminApi, creditsApi, visibleWallets, CREDIT_TYPE_LABEL, type CreditType } from "@pie/api-client";
+import { adminApi, creditsApi, visibleWallets, CREDIT_TYPE_LABEL, PRODUCT_SCOPE_LABEL, type CreditType } from "@pie/api-client";
 import { useNavigate } from "react-router-dom";
 import type { CreditPurchase } from "@pie/api-client";
 
@@ -58,7 +58,7 @@ export default function CreditManagementPage() {
   const total = ledger$.data?.total ?? 0;
   const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
   const empty = wallets.filter((w) => w.balance <= 0);
-  const scope = walletData?.plan?.product_scope === "BOTH" ? "PIE + Hire" : walletData?.plan?.product_scope === "HIRE" ? "Hire" : "PIE";
+  const scope = PRODUCT_SCOPE_LABEL[walletData?.plan?.product_scope || "PIE"];
 
   return (
     <Page>

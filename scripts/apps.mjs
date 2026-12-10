@@ -30,6 +30,7 @@ export const APPS = [
   { name: "features", port: 5200 },
   { name: "audit-logs", port: 5201 },
   { name: "hire-public", port: 5202 },
+  { name: "website", port: 5203 },
 ];
 
 export const REMOTES = APPS.filter((a) => a.name !== "root").map((a) => a.name);

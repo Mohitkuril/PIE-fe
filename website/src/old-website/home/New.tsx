@@ -186,7 +186,7 @@ export default function NewWebsitePage() {
   return (
     <div
       ref={root}
-      className={`site-shell ${!isDarkMode ? "light-mode" : ""}`}
+      className={`old-site-shell ${!isDarkMode ? "light-mode" : ""}`}
       onMouseMove={(event) => {
         mouseX.set(event.clientX);
         mouseY.set(event.clientY);

@@ -37,7 +37,8 @@ its own app, so it can be changed, built and deployed on its own. `scripts/apps.
 | Global Database | `global-database/` | 5199 | Super Admin: global database. |
 | Features | `features/` | 5200 | Super Admin: features per Admin. |
 | Audit Logs | `audit-logs/` | 5201 | Super Admin: audit logs. |
-| Hire public pages | `hire-public/` | 5202 | Public Hire pages: apply, assessment, client access, Hire site. |
+| Hire public pages | `hire-public/` | 5202 | Public Hire pages: apply, assessment, client access. |
+| Public website | `website/` | 5203 | One PieHire home page (`/`) that explains PIE, Hire and both together. Old `/hire/site/*` links redirect to its sections. The previous website is kept as an archive at `/old` (`website/src/old-website/`). Ships its own CSS, so a website change only needs `pnpm build:website`. |
 
 The backend is the `pie-backend` repo (FastAPI on port 8000).
 
@@ -52,7 +53,7 @@ pnpm dev
 ```
 
 Open http://localhost:5173. `pnpm dev` builds every app (only the ones that changed since the last run),
-serves each on its port (5173 to 5202) and rebuilds an app when you save one of its files. Refresh the
+serves each on its port (5173 to 5203) and rebuilds an app when you save one of its files. Refresh the
 browser after a rebuild. Ctrl+C stops everything. `pnpm dev:<app>` runs a single app. `pnpm dev:<app>` runs a single app. `pnpm dev:<app>` runs a single app. `pnpm dev:<app>` runs a single app. `pnpm dev:<app>` runs a single app.
 Calls to `/api` are passed to the backend on port 8000.
 
@@ -72,7 +73,7 @@ The build also reads `TARGET_BRANCH` (set by CI): `main` means production, anyth
 
 | Command | What it does |
 |---|---|
-| `pnpm dev` | Run everything locally (5173 to 5202). |
+| `pnpm dev` | Run everything locally (5173 to 5203). |
 | `pnpm dev:<app>` / `pnpm build:<app>` | Run or build one app, e.g. `pnpm dev:ats`. |
 | `pnpm lint` | ESLint. |
 | `pnpm typecheck` | TypeScript check for every app and package. |
@@ -86,10 +87,11 @@ The build also reads `TARGET_BRANCH` (set by CI): `main` means production, anyth
 
 ```
 PIE-fe/
-├── root/        Shell app (layouts, sidebars, routes, marketing page)
+├── root/        Shell app (layouts, sidebars, routes)
 ├── auth/        Auth screens
 ├── dashboard/, job-descriptions/, ... one folder per sidebar screen (table above)
-├── hire-public/ Public Hire pages (apply, assessment, client access, Hire site)
+├── hire-public/ Public Hire pages (apply, assessment, client access)
+├── website/     Public website: one PieHire home page
 ├── packages/
 │   ├── api-client/   Talks to the backend (login session, refresh, every API call)
 │   ├── auth/         Who is signed in, their role and features, route guards

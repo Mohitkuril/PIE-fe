@@ -16,10 +16,11 @@ Drag this folder into a new chat to continue. Do the batches in order, one after
 | Remove Mantine | batch-6-uiux15.md | Done |
 | Request this plan | batch-7-plan-requests.md | Done |
 | Vercel deploy paths | batch-8-vercel.md | Done |
+| Website micro frontend | batch-9-website-mfe.md | Done |
 
 ## Repos
 - Frontend: `E:\Projects\PIE-fe` (branch `fr/mkpie`, base HEAD f2658ab). This is a pnpm Module Federation workspace.
-  - Apps: root 5173, auth 5174, one app per sidebar screen 5177 to 5202 (`scripts/apps.mjs`).
+  - Apps: root 5173, auth 5174, one app per sidebar screen 5177 to 5202, and the public website 5203 (`scripts/apps.mjs`).
   - Packages: `packages/{ui,auth,api-client,config,hire,standalone}`.
 - Backend: `E:\Projects\pie-backend` (FastAPI :8000 with Postgres, 129 pytest tests).
 - `E:\Projects\PIE-Hire-project-source-latest` is read-only and for reference only.

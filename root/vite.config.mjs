@@ -60,6 +60,7 @@ export default defineConfig({
         features: isLocal ? "http://localhost:5200/remoteEntry.js" : "/remotes/features/remoteEntry.js",
         "audit-logs": isLocal ? "http://localhost:5201/remoteEntry.js" : "/remotes/audit-logs/remoteEntry.js",
         "hire-public": isLocal ? "http://localhost:5202/remoteEntry.js" : "/remotes/hire-public/remoteEntry.js",
+        website: isLocal ? "http://localhost:5203/remoteEntry.js" : "/remotes/website/remoteEntry.js",
       },
       shared: [
         "react",
