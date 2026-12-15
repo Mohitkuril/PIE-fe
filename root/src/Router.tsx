@@ -60,6 +60,7 @@ const HireAdmin = remotePage(() => import("hire-admin/pages"), "HireAdmin");
 const WebsiteHome = remotePage(() => import("website/pages"), "WebsiteHome");
 const HireSiteRedirect = remotePage(() => import("website/pages"), "HireSiteRedirect");
 const OldWebsite = remotePage(() => import("website/old"), "OldWebsite");
+const New2Website = remotePage(() => import("website/pages"), "new2");
 const HireApplyPage = remotePage(() => import("hire-public/pages"), "HireApplyPage");
 const HireAssessmentPage = remotePage(() => import("hire-public/pages"), "HireAssessmentPage");
 const HireClientAccess = remotePage(() => import("hire-public/pages"), "HireClientAccess");
@@ -134,6 +135,7 @@ const Router = () => (
         <Route path="/hire/client-access" element={<RemotePage><HireClientAccess /></RemotePage>} />
         <Route path="/hire/site/*" element={<RemotePage><HireSiteRedirect /></RemotePage>} />
         <Route path="/old/*" element={<RemotePage><OldWebsite /></RemotePage>} />
+        <Route path="/new2" element={<RemotePage><New2Website /></RemotePage>} />
         {/* Authenticated Hire workspace renders inside the user's own PIE layout (PIE sidebar + PIE HIRE section). */}
         <Route path="/hire" element={
           <ProtectedRoute><HireWorkspaceLayout><FeatureGate feature="HIRE"><Outlet /></FeatureGate></HireWorkspaceLayout></ProtectedRoute>

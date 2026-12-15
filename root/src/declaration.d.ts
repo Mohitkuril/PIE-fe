@@ -150,6 +150,7 @@ declare module "website/pages" {
   import type { ComponentType } from "react";
   export const WebsiteHome: ComponentType;
   export const HireSiteRedirect: ComponentType;
+  export const new2: ComponentType;
 }
 
 declare module "website/old" {
