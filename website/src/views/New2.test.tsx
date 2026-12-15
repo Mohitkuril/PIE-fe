@@ -2,6 +2,8 @@ import { cleanup, fireEvent, render, screen, within } from "@testing-library/rea
 import { ThemeProvider } from "@pie/ui";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { afterEach, expect, it, vi } from "vitest";
+import { RemotePage } from "../../../root/src/components/RemotePage";
+import { remotePage } from "../../../root/src/utils/loadRemotePage";
 import { standalonePages } from "../standalone-pages";
 
 function preview(path: string) {
@@ -24,6 +26,19 @@ async function mount() {
   return view;
 }
 afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
+
+it("renders /new2 through the root app's lazy remote page loader", async () => {
+  const New2Website = remotePage(() => import("./index"), "new2");
+  render(
+    <ThemeProvider defaultTheme="light">
+      <MemoryRouter initialEntries={["/new2"]}>
+        <RemotePage><New2Website /></RemotePage>
+      </MemoryRouter>
+    </ThemeProvider>,
+  );
+  expect(await screen.findByText("Hire with", {}, { timeout: 20000 })).toBeVisible();
+  expect(screen.queryByRole("alert")).toBeNull();
+}, 30000);
 
 it("opens the archived site from the standalone /old route", async () => {
   vi.stubGlobal("IntersectionObserver", class { observe() {} unobserve() {} disconnect() {} });
