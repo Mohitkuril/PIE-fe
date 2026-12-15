@@ -3,8 +3,8 @@ import { HoverCard, Reveal } from "@/components/motion";
 import { Section } from "@/components/site-chrome";
 
 const PRODUCTS = [
-  { name: "PIE", full: "Plutus Intelligence Engine", to: "/#pie", copy: "Reads a job description and every CV against it, scores each candidate on six dimensions and shows the evidence." },
-  { name: "Hire", full: "AI interview and recruitment pipeline", to: "/#hire", copy: "Runs the first round: adaptive interview, coding and voice rounds, integrity checks and a built-in pipeline." },
+  { name: "PIE", full: "Plutus Intelligence Engine", to: "#pie", copy: "Reads a job description and every CV against it, scores each candidate on six dimensions and shows the evidence." },
+  { name: "Hire", full: "AI interview and recruitment pipeline", to: "#hire", copy: "Runs the first round: adaptive interview, coding and voice rounds, integrity checks and a built-in pipeline." },
 ];
 
 export function About() {

@@ -30,7 +30,7 @@ export function Plans() {
         ))}
       </Reveal>
       <p className="mt-6 text-sm text-muted-foreground">
-        Plan pricing and credit allowances are set per plan, so none are listed here. <a href="/#contact" className="font-semibold text-foreground underline underline-offset-4 hover:text-primary">Ask us</a> and we'll send the details.
+        Plan pricing and credit allowances are set per plan, so none are listed here. <a href="#contact" className="font-semibold text-foreground underline underline-offset-4 hover:text-primary">Ask us</a> and we'll send the details.
       </p>
     </Section>
   );

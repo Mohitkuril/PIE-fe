@@ -39,7 +39,7 @@ describe("PieHire home page", () => {
       "together", "plans", "contact",
     ]);
     const nav = within(screen.getByRole("navigation", { name: "Main" }));
-    for (const a of nav.getAllByRole("link")) expect(ids).toContain(a.getAttribute("href")!.replace("/#", ""));
+    for (const a of nav.getAllByRole("link")) expect(ids.map(id => "#" + id)).toContain(a.getAttribute("href"));
   });
 
   it("shows only real counts: no percentages, multipliers, prices or sample people", () => {

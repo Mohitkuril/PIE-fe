@@ -7,7 +7,7 @@ import { CONTACT_EMAIL, NAV, type NavItem } from "./site-links";
 
 export const WIDTH = "mx-auto w-full max-w-[1440px] px-5 sm:px-8 lg:px-12";
 
-/** In-page anchors ("/#plans") need a plain <a> so the browser scrolls; other paths use the router. */
+/** Fragment links keep the current homepage path in both the shell and standalone preview. */
 function SiteLink({ to, className, onClick, children }: { to: string; className?: string; onClick?: () => void; children: ReactNode }) {
   return to.includes("#")
     ? <a href={to} className={className} onClick={onClick}>{children}</a>
@@ -18,7 +18,7 @@ const navLinkClass = "rounded-full px-3.5 py-2 text-sm text-muted-foreground tra
 
 function BrandMark() {
   return (
-    <a href="/#top" className="flex items-center gap-2.5 rounded-lg focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary" aria-label="PieHire home">
+    <a href="#top" className="flex items-center gap-2.5 rounded-lg focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary" aria-label="PieHire home">
       <PieLogoIcon className="h-9 w-9" />
       <span className="font-display text-lg font-semibold leading-none text-foreground">PieHire</span>
     </a>

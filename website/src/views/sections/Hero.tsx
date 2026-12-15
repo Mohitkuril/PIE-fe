@@ -36,7 +36,7 @@ export function Hero() {
             </p>
             <div className="mt-10 flex flex-wrap gap-3">
               <PrimaryLink to="/login">Sign in or sign up</PrimaryLink>
-              <SecondaryLink to="/#plans" tone="ink">Choose what you need</SecondaryLink>
+              <SecondaryLink to="#plans" tone="ink">Choose what you need</SecondaryLink>
             </div>
           </div>
           <HeroVisual />
