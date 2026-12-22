@@ -259,7 +259,7 @@ export default function AdminsPage() {
       />
 
       <SectionCard>
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border px-6 py-4">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border px-(--panel-gutter) py-4">
           <SearchInput value={search} onChange={(v) => { setSearch(v); setPage(1); }} label="Search admins" placeholder="Search by name, email or company…" />
           <p className="label-mono text-muted-foreground" aria-live="polite">{isLoading ? "Loading…" : `${totalCount} admin${totalCount === 1 ? "" : "s"}`}</p>
         </div>
@@ -320,7 +320,7 @@ export default function AdminsPage() {
         </div>
 
         {!isLoading && !isError && totalCount > 0 && (
-          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border px-6 py-3">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border px-(--panel-gutter) py-3">
             <p className="text-xs text-muted-foreground">{rangeText(page, PAGE_SIZE, totalCount, "admins")}</p>
             {totalPages > 1 && (
               <div className="flex items-center gap-2 text-xs text-muted-foreground">

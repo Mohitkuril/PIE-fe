@@ -35,7 +35,7 @@ export function ScreeningHistoryTab() {
   const list = Array.isArray(analysesList) ? analysesList : [];
 
   return (
-    <div className="animate-fade-in">
+    <div className="@container">
 
       <div className="mb-4">
         <SearchInput
@@ -48,8 +48,8 @@ export function ScreeningHistoryTab() {
       </div>
 
       <div className="overflow-x-auto rounded-card border border-border bg-card shadow-card">
-        <table className="data-table">
-          <thead>
+        <table className="data-table @max-3xl:block @max-3xl:[&_tbody]:block @max-3xl:[&_tr:has(td[colspan])]:block @max-3xl:[&_td]:block">
+          <thead className="@max-3xl:sr-only">
             <tr>
               <th>Candidate</th>
               <th>Role</th>
@@ -176,11 +176,11 @@ export function ScreeningHistoryTab() {
                     }}
                     tabIndex={isFailed || isPending ? undefined : 0}
                     aria-disabled={isFailed || isPending || undefined}
-                    className={`focus-visible:bg-secondary/60 ${
+                    className={`focus-visible:bg-secondary/60 [overflow-wrap:anywhere] @max-3xl:grid @max-3xl:grid-cols-3 @max-3xl:gap-3 @max-3xl:border-b @max-3xl:border-border @max-3xl:p-4 @max-3xl:last:border-0 @max-3xl:[&>td]:border-0 @max-3xl:[&>td]:p-0 ${
                       isFailed || isPending ? "cursor-not-allowed opacity-75" : "cursor-pointer"
                     }`}
                   >
-                    <td>
+                    <td className="col-span-full">
                       <div className="flex items-center gap-3">
                         <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-ink font-mono text-xs font-semibold text-ink-foreground" aria-hidden="true">
                           {initials(name)}
@@ -195,8 +195,9 @@ export function ScreeningHistoryTab() {
                         </div>
                       </div>
                     </td>
-                    <td className="text-sm text-muted-foreground">{jd}</td>
-                    <td className="text-right">
+                    <td className="col-span-full text-sm text-muted-foreground @max-3xl:-mt-2 @max-3xl:ml-12">{jd}</td>
+                    <td className="text-right @max-3xl:text-left">
+                      <span aria-hidden="true" className="mb-1 block text-xs text-muted-foreground @3xl:hidden">Score</span>
                       {isFailed || isPending ? (
                         <span className="text-sm text-muted-foreground">-</span>
                       ) : (
@@ -205,10 +206,11 @@ export function ScreeningHistoryTab() {
                         }`}>{displayScore}</span>
                       )}
                     </td>
-                    <td>
+                    <td className="col-span-full @max-3xl:row-start-3">
                       {statusBadge}
                     </td>
-                    <td className="text-right">
+                    <td className="text-right @max-3xl:text-left">
+                      <span aria-hidden="true" className="mb-1 block text-xs text-muted-foreground @3xl:hidden">Success</span>
                       {isFailed || isPending ? (
                         <span className="text-sm text-muted-foreground">-</span>
                       ) : (
@@ -219,7 +221,8 @@ export function ScreeningHistoryTab() {
                         }`}>{displaySuccess}</span>
                       )}
                     </td>
-                    <td className="text-right">
+                    <td className="text-right @max-3xl:text-left">
+                      <span aria-hidden="true" className="mb-1 block text-xs text-muted-foreground @3xl:hidden">Authenticity</span>
                       {isFailed || isPending ? (
                         <span className="text-sm text-muted-foreground">-</span>
                       ) : (
@@ -284,7 +287,7 @@ export default function CandidatesPage() {
     <Page>
       <PageHeader eyebrow="Talent" title="Candidates" description="One pool for PIE screening and PIE Hire. Add a candidate once and use them everywhere." />
       <Tabs value={tab} onValueChange={setTab}>
-        <TabsList className="mb-5">
+        <TabsList aria-label="Candidate views" className="mb-4 max-w-full justify-start overflow-x-auto [&>button]:px-3 sm:[&>button]:px-4">
           <TabsTrigger value="pool" data-testid="tab-pool">Candidate Pool</TabsTrigger>
           {canPie && <TabsTrigger value="history" data-testid="tab-history">Screening History</TabsTrigger>}
         </TabsList>

@@ -6,7 +6,7 @@ import { downloadResume } from "@/utils/resume-download";
 import { groupFolders } from "@/utils/talent-folder";
 import type { ScreenResult } from "@pie/hire/utils/cv-screen";
 import { ScreeningInsights } from "@pie/hire/components/screening-insights";
-import { inputCls, StageBadge } from "@pie/hire/components/ats-ui";
+import { btnPrimary, inputCls, StageBadge } from "@pie/hire/components/ats-ui";
 import { Link } from "react-router-dom";
 
 const d = (s: string) => new Date(s).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
@@ -34,9 +34,9 @@ export function TalentPanel({ token }: { token: string }) {
   return (
     <div className="space-y-5">
       <form className="panel flex items-center gap-3 p-4" onSubmit={(e) => { e.preventDefault(); setQ(input); setOpen(null); }}>
-        <Search className="size-4 text-muted-foreground" />
-        <input className={`${inputCls} flex-1`} value={input} onChange={(e) => setInput(e.target.value)} placeholder="Search by name, email, company, skill or anything in the CV…" />
-        <button className="rounded-md bg-primary px-4 py-2 text-xs font-semibold text-primary-foreground">Search</button>
+        <Search className="hidden size-4 shrink-0 text-muted-foreground sm:block" aria-hidden="true" />
+        <input aria-label="Search talent" className={`${inputCls} flex-1`} value={input} onChange={(e) => setInput(e.target.value)} placeholder="Search by name, email, company, skill or anything in the CV…" />
+        <button type="submit" className={btnPrimary}>Search</button>
       </form>
 
       {!open ? (

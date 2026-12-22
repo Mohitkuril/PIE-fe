@@ -1,7 +1,16 @@
 import { QueryClient } from "@tanstack/react-query";
+import type { User } from "@pie/auth";
 
-// One React Query client for the shell and every remote (@tanstack/react-query is a shared singleton).
-export const queryClient = new QueryClient({
+export function accessScope(user: User | null) {
+  if (!user) return "public";
+  return JSON.stringify([
+    user.company_id ?? user.company_details?.id, user.id, user.role, user.originalRole,
+    user.isBlocked, user.permissions, user.features?.map(feature => feature.code).sort(), user.feature_ids,
+  ]);
+}
+
+// All remotes in this scope share one cache. Never reuse it across access changes.
+export const createQueryClient = () => new QueryClient({
   defaultOptions: {
     queries: {
       retry: (failureCount, error: Error) => {

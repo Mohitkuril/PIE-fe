@@ -1,6 +1,10 @@
 import { CandidateEnhancements } from '@/components/bh-candidate';
-import { useSearchParams } from "react-router-dom";
+import { useLocation, useSearchParams } from "react-router-dom";
 
-function Page() { return <CandidateEnhancements {...Object.fromEntries(useSearchParams()[0].entries())} />; }
+function Page() {
+  const { key } = useLocation();
+  const [params] = useSearchParams();
+  return <CandidateEnhancements key={key} {...Object.fromEntries(params.entries())} />;
+}
 
 export default Page;

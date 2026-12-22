@@ -1,4 +1,4 @@
-import { Wallet, History, ShoppingCart, ChevronLeft, ChevronRight, Receipt } from "lucide-react";
+import { Brain, CalendarClock, FileSearch, Wallet, History, ShoppingCart, ChevronLeft, ChevronRight, Receipt } from "lucide-react";
 import { useState } from "react";
 import { hasFeature, useAuth } from "@pie/auth";
 import {
@@ -93,21 +93,22 @@ export default function CreditManagementPage() {
               items={[
                 ...wallets.map((w) => ({
                   label: `${w.label} credits`,
+                  icon: w.credit_type === "ai_interview" ? CalendarClock : w.credit_type === "ai_screening" ? Brain : FileSearch,
                   value: w.balance,
                   hint: w.balance <= 0 ? "out of credits" : w.monthly_allowance > 0 ? `${w.monthly_allowance} per month from your plan` : "balance",
                   tone: w.balance <= 0 ? ("warn" as const) : undefined,
                   testId: `wallet-${w.credit_type}`,
                 })),
-                ...(allocation !== undefined ? [{ label: "Your allocation", value: allocation, hint: "PIE Report credits assigned to you" }] : []),
+                ...(allocation !== undefined ? [{ label: "Your allocation", icon: Wallet, value: allocation, hint: "PIE Report credits assigned to you" }] : []),
               ]}
             />
           </InkPanel>
         )}
       </section>
 
-      <SectionCard className="p-5">
+      <SectionCard className="p-(--panel-gutter)">
         <Tabs defaultValue="credit-history">
-          <TabsList className="mb-4">
+          <TabsList className="mb-4 [&>button]:px-2 [&>button]:text-xs sm:[&>button]:px-4 sm:[&>button]:text-sm">
             <TabsTrigger value="credit-history" className="gap-1.5">
               <History className="h-3.5 w-3.5" aria-hidden="true" />
               Credit ledger

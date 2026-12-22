@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
+import { PAGE_FRAME } from "@pie/ui";
 import { AppShell } from "./ui-kit";
 
 afterEach(cleanup);
@@ -22,7 +23,7 @@ describe("AppShell", () => {
   it("falls back to the area name and uses the shared page spacing", () => {
     const { container } = render(<MemoryRouter><AppShell subtitle="Recruiter Console"><p>Body</p></AppShell></MemoryRouter>);
     expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("AI Interviews");
-    expect(container.querySelector("[data-hire-shell=content]")?.className).toContain("lg:px-10");
+    expect(container.querySelector("[data-hire-shell=content]")).toHaveClass(...PAGE_FRAME.split(" "));
   });
 
   it("goes back with the header's back link", () => {

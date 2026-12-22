@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { fnPromoteReport } from "@pie/api-client";
+import { fnGetReport, fnPromoteReport } from "@pie/api-client";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { Activity, ArrowRight, ArrowUpDown, Columns3, Download, FileText, X } from "lucide-react";
@@ -60,6 +60,14 @@ export function ReportsPanel({
     dir: "desc",
   });
   const [search, setSearch] = useState("");
+  const [pageIndex, setPageIndex] = useState(0);
+  const exportPdf = useMutation({
+    mutationFn: async (reportId: string) => {
+      const detail = await fnGetReport({ data: { reportId } });
+      await downloadReportPdf(detail.report, detail.turns);
+    },
+    onError: (error) => handleApiError(error, "Could not download the report"),
+  });
   const [compare, setCompare] = useState<string[]>([]);
   const [outcomeFor, setOutcomeFor] = useState<Row | null>(null);
   const [outcomeForm, setOutcomeForm] = useState({ result: "pending", notes: "" });
@@ -120,9 +128,14 @@ export function ReportsPanel({
     return list;
   }, [rows, filter, search, sort]);
 
+  const pageSize = 20;
+  const pageCount = Math.ceil(visible.length / pageSize);
+  const page = Math.min(pageIndex, Math.max(0, pageCount - 1));
+  const currentRows = visible.slice(page * pageSize, (page + 1) * pageSize);
   const compareRows = visible.filter((r) => compare.includes(String(r["id"])));
 
   function toggleSort(key: SortKey) {
+    setPageIndex(0);
     setSort((s) => ({ key, dir: s.key === key && s.dir === "desc" ? "asc" : "desc" }));
   }
 
@@ -163,9 +176,9 @@ export function ReportsPanel({
           )}
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <SearchInput value={search} onChange={setSearch} label="Search reports" placeholder="Search candidate, email or role" compact />
+          <SearchInput value={search} onChange={value => { setSearch(value); setPageIndex(0); }} label="Search reports" placeholder="Search candidate, email or role" compact />
           {filter !== "all" && (
-            <Button type="button" variant="outline" size="sm" compact onClick={() => onFilterChange("all")}>
+            <Button type="button" variant="outline" size="sm" compact onClick={() => { setPageIndex(0); onFilterChange("all"); }}>
               <X aria-hidden="true" /> Clear filter
             </Button>
           )}
@@ -253,6 +266,7 @@ export function ReportsPanel({
               <Button
                 variant="outline"
                 onClick={() => {
+                  setPageIndex(0);
                   setSearch("");
                   onFilterChange("all");
                 }}
@@ -266,7 +280,7 @@ export function ReportsPanel({
         />
       ) : (
         <ul className="grid gap-3">
-          {visible.map((r) => {
+          {currentRows.map((r) => {
             const name = String(r["attempts"]?.candidate_name ?? "Candidate");
             return (
               <li key={String(r["id"])} className="panel flex flex-wrap items-center justify-between gap-4 p-5">
@@ -349,7 +363,7 @@ export function ReportsPanel({
                     <option value="submitted">Submit to client</option>
                     <option value="interview">Move to Interview round</option>
                   </select>
-                  <Button type="button" variant="secondary" size="sm" compact onClick={() => downloadReportPdf(r as never)} aria-label={`Download PDF report for ${name}`}>
+                  <Button type="button" variant="secondary" size="sm" compact onClick={() => exportPdf.mutate(String(r["id"]))} disabled={exportPdf.isPending} aria-label={`Download PDF report for ${name}`}>
                     <Download aria-hidden="true" /> PDF
                   </Button>
                 </div>
@@ -357,6 +371,16 @@ export function ReportsPanel({
             );
           })}
         </ul>
+      )}
+
+      {!loading && !error && pageCount > 1 && (
+        <nav aria-label="Report pages" className="flex flex-wrap items-center justify-end gap-3">
+          <Button variant="outline" size="sm" disabled={page === 0} onClick={() => setPageIndex(page - 1)}>Previous</Button>
+          <span aria-live="polite" className="text-sm tabular-nums text-muted-foreground">
+            Page {page + 1} of {pageCount}
+          </span>
+          <Button variant="outline" size="sm" disabled={page + 1 >= pageCount} onClick={() => setPageIndex(page + 1)}>Next</Button>
+        </nav>
       )}
 
       <Dialog open={!!outcomeFor} onOpenChange={(o) => { if (!o) setOutcomeFor(null); }}>

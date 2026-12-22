@@ -1,4 +1,4 @@
-import { ArrowRight, Check, Clock, Plus, Edit2, Trash2, Layers } from "lucide-react";
+import { ArrowRight, Brain, CalendarClock, FileSearch, Check, Clock, Plus, Edit2, Trash2, Layers } from "lucide-react";
 import { toast } from "sonner";
 import { useState } from "react";
 import { BlockSkeleton, Button, collectErrors, ConfirmModal, EmptyState, ErrorState, Field, focusFirstError, InkPanel, MetricGrid, Page, PageHeader, requiredError, SectionCard, Textarea } from "@pie/ui";
@@ -182,6 +182,7 @@ export default function SubscriptionPlans() {
           {wallets.length > 0 ? (
             <MetricGrid tone="ink" className="mt-6" items={wallets.map((w) => ({
               label: `${w.label} credits`,
+              icon: w.credit_type === "ai_interview" ? CalendarClock : w.credit_type === "ai_screening" ? Brain : FileSearch,
               value: w.balance,
               hint: w.monthly_allowance > 0 ? `${w.monthly_allowance} per month` : undefined,
               tone: w.balance <= 0 ? ("warn" as const) : undefined,
@@ -213,7 +214,7 @@ export default function SubscriptionPlans() {
             return (
               <article
                 key={plan.id || plan.name}
-                className={`relative flex flex-col rounded-card border bg-card p-6 shadow-card ${isCurrent ? "border-foreground ring-1 ring-foreground/20" : "border-border"}`}
+                className={`relative flex flex-col rounded-card border bg-card p-(--panel-gutter) shadow-card ${isCurrent ? "border-primary ring-1 ring-primary/20" : "border-border"}`}
               >
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
@@ -332,7 +333,7 @@ export default function SubscriptionPlans() {
                 ))}
               </div>
             </div>
-            <div className={`grid gap-3 ${SCOPE_CREDIT_TYPES[formData.product_scope].length > 1 ? "grid-cols-2" : "grid-cols-1"}`} data-testid="plan-credit-inputs">
+            <div className={`grid gap-3 ${SCOPE_CREDIT_TYPES[formData.product_scope].length > 1 ? "sm:grid-cols-2" : "grid-cols-1"}`} data-testid="plan-credit-inputs">
               {SCOPE_CREDIT_TYPES[formData.product_scope].map((t) => {
                 const field = PLAN_CREDIT_FIELD[t];
                 return (

@@ -12,7 +12,7 @@ export function TableSkeleton({ rows = 5, columns = 4 }: { rows?: number; column
   return (
     <div role="status" aria-label="Loading" className="divide-y divide-border">
       {Array.from({ length: rows }, (_, r) => (
-        <div key={r} className="grid gap-4 px-5 py-4" style={{ gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))` }}>
+        <div key={r} className="grid gap-4 px-(--panel-gutter) py-4" style={{ gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))` }}>
           {Array.from({ length: columns }, (_, c) => <Skeleton key={c} className={cn("h-4", c === 0 ? "w-3/4" : "w-1/2")} />)}
         </div>
       ))}
@@ -35,7 +35,7 @@ export function EmptyState({ icon: Icon = Inbox, title, description, action, cla
 }) {
   return (
     <div className={cn("flex flex-col items-center justify-center gap-2 px-6 py-12 text-center", className)}>
-      <span className="flex h-11 w-11 items-center justify-center rounded-full bg-muted text-muted-foreground">
+      <span className="pie-empty-icon my-2 flex size-12 items-center justify-center rounded-full border border-primary/20 bg-primary/10 text-primary">
         <Icon className="h-5 w-5" aria-hidden="true" />
       </span>
       <p className="text-sm font-semibold text-foreground">{title}</p>

@@ -33,7 +33,7 @@ export function IntelligenceAccessPage() {
   };
 
   return (
-    <AppShell subtitle="ATS" title="Candidate Intelligence access" back={{ label: "Back to ATS", to: "/hire/ats" }}>
+    <AppShell subtitle="ATS" title="Candidate Intelligence access" description="Manage recruiter access for your organisation." back={{ label: "Back to ATS", to: "/hire/ats" }}>
       {!token ? (
         <Button compact asChild><Link to="/">Sign in</Link></Button>
       ) : a.isError ? (
@@ -41,9 +41,9 @@ export function IntelligenceAccessPage() {
       ) : a.data && !a.data.canManage ? (
         <p role="alert">Organisation administrator access required.</p>
       ) : a.data ? (
-        <section className="border-y border-border py-6 space-y-4">
-          <h2 className="font-semibold">{a.data.organization}</h2>
-          <div className="flex items-center gap-3">
+        <section className="panel space-y-5 p-(--panel-gutter)">
+          <h2 className="font-display text-2xl font-semibold tracking-tight">{a.data.organization}</h2>
+          <div className="flex items-center gap-3 border-y border-border py-4 font-medium">
             <Switch
               compact
               aria-label="Enable Candidate Intelligence"

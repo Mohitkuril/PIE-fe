@@ -47,7 +47,6 @@ export default function VerifyOtp() {
           : "/admin";
 
       navigate(targetPath);
-      toast.success("Welcome back!");
     } catch (error: unknown) {
       const message = (error as Error).message || "Invalid OTP";
       setFormError(message);

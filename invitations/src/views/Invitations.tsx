@@ -49,7 +49,7 @@ export default function InvitationsPage() {
 
       <div className="grid gap-6 xl:grid-cols-3">
         <SectionCard title="Send invitation" className="xl:col-span-2">
-          <form onSubmit={handleInvite} noValidate className="space-y-6 p-6">
+          <form onSubmit={handleInvite} noValidate className="space-y-6 p-(--panel-gutter)">
             <Field id="invite-email" label="Email address" error={errors.email} required className="max-w-lg">
               <Input
                 type="email"
@@ -63,7 +63,7 @@ export default function InvitationsPage() {
 
             <fieldset className="space-y-2" disabled={inviteMutation.isPending}>
               <legend className="mb-2 text-sm font-medium text-foreground">Role <span className="text-destructive-text" aria-hidden="true">*</span></legend>
-              <div className="grid gap-3 md:grid-cols-3">
+              <div className="grid gap-3 lg:grid-cols-3">
                 {ROLES.map((r) => {
                   const active = formData.role === r.value;
                   return (
@@ -104,13 +104,13 @@ export default function InvitationsPage() {
 
         <SectionCard title="Sent this session" description="Invitations you've sent since opening this page">
           {sent.length === 0 ? (
-            <p className="px-6 py-8 text-center text-sm text-muted-foreground">Nothing sent yet.</p>
+            <p className="px-(--panel-gutter) py-8 text-center text-sm text-muted-foreground">Nothing sent yet.</p>
           ) : (
             <ul className="divide-y divide-border/70" aria-live="polite">
               {sent.map((s) => (
-                <li key={`${s.email}-${s.at.getTime()}`} className="flex items-center justify-between gap-3 px-6 py-3.5">
+                <li key={`${s.email}-${s.at.getTime()}`} className="flex items-center justify-between gap-3 px-(--panel-gutter) py-3.5">
                   <div className="min-w-0">
-                    <p className="truncate text-sm font-semibold text-foreground">{s.email}</p>
+                    <p className="wrap-anywhere text-sm font-semibold text-foreground">{s.email}</p>
                     <p className="label-mono mt-0.5 text-muted-foreground">{roleLabel(s.role)}</p>
                   </div>
                   <span className="shrink-0 font-mono text-xs text-muted-foreground">{s.at.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</span>

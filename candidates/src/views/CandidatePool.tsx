@@ -26,10 +26,15 @@ function scoreClass(score: number | null | undefined) {
 
 export function ScoreBadge({ score, label = "PIE" }: { score: number | null | undefined; label?: string }) {
   return (
-    <span className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 font-mono text-xs font-medium tabular-nums ${scoreClass(score)}`} data-testid="pie-score">
+    <span className={`inline-flex shrink-0 items-center gap-1 rounded-full px-2.5 py-0.5 font-mono text-xs font-medium tabular-nums ${scoreClass(score)}`} data-testid="pie-score">
       {label} {score ?? "—"}
     </span>
   );
+}
+
+function refreshCandidateData(client: ReturnType<typeof useQueryClient>) {
+  void client.invalidateQueries({ queryKey: ["dashboard-unified"] });
+  void client.invalidateQueries({ queryKey: ["candidate-pool"] });
 }
 
 export function AddCandidateDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (open: boolean) => void }) {
@@ -55,7 +60,7 @@ export function AddCandidateDialog({ open, onOpenChange }: { open: boolean; onOp
     },
     onSuccess: (c) => {
       toast.success(c.created ? `${c.full_name} added to the candidate pool` : `${c.full_name} already exists — record reused`);
-      qc.invalidateQueries({ queryKey: ["candidate-pool"] });
+      refreshCandidateData(qc);
       reset();
       onOpenChange(false);
     },
@@ -66,17 +71,17 @@ export function AddCandidateDialog({ open, onOpenChange }: { open: boolean; onOp
 
   return (
     <Dialog open={open} onOpenChange={(o) => { if (!o) reset(); onOpenChange(o); }}>
-      <DialogContent className="sm:max-w-lg">
+      <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-lg">
         <DialogHeader>
           <DialogTitle>Add Candidate</DialogTitle>
           <DialogDescription>Saved once to the common pool and usable in PIE screening and PIE Hire.</DialogDescription>
         </DialogHeader>
-        <div className="flex gap-2">
-          <Button type="button" size="sm" variant={mode === "manual" ? "default" : "outline"} onClick={() => setMode("manual")}>
-            <UserPlus className="h-4 w-4 mr-1" /> Enter details
+        <div role="group" aria-label="Add candidate using" className="flex flex-wrap gap-2">
+          <Button type="button" size="sm" aria-pressed={mode === "manual"} variant={mode === "manual" ? "secondary" : "outline"} onClick={() => setMode("manual")}>
+            <UserPlus aria-hidden="true" /> Enter details
           </Button>
-          <Button type="button" size="sm" variant={mode === "cv" ? "default" : "outline"} onClick={() => setMode("cv")}>
-            <Upload className="h-4 w-4 mr-1" /> Upload CV
+          <Button type="button" size="sm" aria-pressed={mode === "cv"} variant={mode === "cv" ? "secondary" : "outline"} onClick={() => setMode("cv")}>
+            <Upload aria-hidden="true" /> Upload CV
           </Button>
         </div>
         <form
@@ -95,7 +100,7 @@ export function AddCandidateDialog({ open, onOpenChange }: { open: boolean; onOp
             <Label htmlFor="pool-name">Full name{mode === "manual" ? " *" : ""}</Label>
             <Input id="pool-name" value={form.full_name} onChange={set("full_name")} maxLength={120} />
           </div>
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid gap-3 sm:grid-cols-2">
             <div className="space-y-1">
               <Label htmlFor="pool-email">Email</Label>
               <Input id="pool-email" type="email" value={form.email} onChange={set("email")} />
@@ -106,7 +111,7 @@ export function AddCandidateDialog({ open, onOpenChange }: { open: boolean; onOp
             </div>
           </div>
           {mode === "manual" && (
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid gap-3 sm:grid-cols-2">
               <div className="space-y-1">
                 <Label htmlFor="pool-company">Current company</Label>
                 <Input id="pool-company" value={form.current_company} onChange={set("current_company")} maxLength={120} />
@@ -143,7 +148,7 @@ export function SendToAtsDialog({ candidate, onClose }: { candidate: PoolCandida
     mutationFn: () => candidatePoolApi.sendToAts(candidate!.id, roleId, analysisId === "auto" ? null : Number(analysisId)),
     onSuccess: (r) => {
       toast.success(`${candidate?.full_name} added to ${r.role_title || "the role"}${r.analysis_id ? " with their PIE score" : ""}`);
-      qc.invalidateQueries({ queryKey: ["candidate-pool"] });
+      refreshCandidateData(qc);
       setRoleId("");
       setAnalysisId("auto");
       onClose();
@@ -229,7 +234,7 @@ export default function CandidatePool() {
     mutationFn: () => candidatePoolApi.syncFromScreening(),
     onSuccess: (r) => {
       toast.success(r.linked ? `Added ${r.linked} screened CV${r.linked === 1 ? "" : "s"} to the pool` : "All screened CVs are already in the pool");
-      qc.invalidateQueries({ queryKey: ["candidate-pool"] });
+      refreshCandidateData(qc);
     },
     onError: (e: Error) => toast.error(e.message),
   });
@@ -240,30 +245,30 @@ export default function CandidatePool() {
   const cols = 3 + (canPie ? 1 : 0) + (canHire ? 1 : 0);
 
   return (
-    <div data-testid="candidate-pool">
-      <div className="mb-4 flex flex-col gap-2 sm:flex-row sm:items-center">
+    <div data-testid="candidate-pool" className="@container">
+      <div className="mb-4 flex flex-col gap-3 @3xl:flex-row @3xl:items-center">
         <SearchInput
-          className="sm:max-w-none sm:flex-1"
+          className="min-w-0 sm:max-w-none @3xl:flex-1"
           label="Search candidate pool"
           placeholder="Search name, email, phone, skills or company…"
           value={search}
           onChange={(v) => { setSearch(v); setPage(1); }}
         />
-        <div className="flex flex-wrap gap-2 sm:ml-auto">
-        {canPie && (
-          <Button variant="outline" onClick={() => sync.mutate()} disabled={sync.isPending} title="Link CVs analysed before the common pool existed">
-            {sync.isPending ? <Loader2 className="h-4 w-4 mr-1 animate-spin" aria-hidden="true" /> : <RefreshCw className="h-4 w-4 mr-1" aria-hidden="true" />} Import screened CVs
+        <div className="flex flex-wrap gap-2">
+          {canPie && (
+            <Button variant="outline" onClick={() => sync.mutate()} disabled={sync.isPending} title="Link CVs analysed before the common pool existed">
+              {sync.isPending ? <Loader2 className="animate-spin" aria-hidden="true" /> : <RefreshCw aria-hidden="true" />} Import screened CVs
+            </Button>
+          )}
+          <Button onClick={() => setAdding(true)} data-testid="add-candidate">
+            <UserPlus aria-hidden="true" /> Add candidate
           </Button>
-        )}
-        <Button onClick={() => setAdding(true)} data-testid="add-candidate">
-          <UserPlus className="h-4 w-4 mr-1" aria-hidden="true" /> Add candidate
-        </Button>
         </div>
       </div>
 
       <div className="overflow-x-auto rounded-card border border-border bg-card shadow-card">
-        <table className="data-table">
-          <thead>
+        <table className="data-table @max-4xl:block @max-4xl:[&_tbody]:block @max-4xl:[&_tr:has(td[colspan])]:block @max-4xl:[&_td]:block">
+          <thead className="@max-4xl:sr-only">
             <tr>
               <th>Candidate</th>
               <th>Contact</th>
@@ -292,7 +297,7 @@ export default function CandidatePool() {
               items.map((c) => {
                 const latest = c.screening.latest;
                 return (
-                  <tr key={c.id} className="align-top" data-testid="pool-row">
+                  <tr key={c.id} className="[overflow-wrap:anywhere] @max-4xl:grid @max-4xl:gap-3 @max-4xl:border-b @max-4xl:border-border @max-4xl:p-4 @max-4xl:last:border-0 @max-4xl:[&>td]:border-0 @max-4xl:[&>td]:p-0 @lg:grid-cols-2" data-testid="pool-row">
                     <td>
                       <div className="flex items-center gap-3">
                         <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-ink font-mono text-xs font-semibold text-ink-foreground" aria-hidden="true">{initials(c.full_name)}</span>
@@ -304,12 +309,13 @@ export default function CandidatePool() {
                         </div>
                       </div>
                     </td>
-                    <td className="text-sm text-muted-foreground">
+                    <td className="text-sm text-muted-foreground @max-lg:-mt-2 @max-lg:ml-12">
                       <div>{c.email || "—"}</div>
                       {c.phone && <div className="text-xs">{c.phone}</div>}
                     </td>
                     {canPie && (
                       <td>
+                        <p aria-hidden="true" className="label-mono mb-1 text-muted-foreground @4xl:hidden">PIE screening</p>
                         {latest ? (
                           <div className="space-y-1">
                             <div className="flex items-center gap-2">
@@ -328,13 +334,14 @@ export default function CandidatePool() {
                     )}
                     {canHire && (
                       <td>
+                        <p aria-hidden="true" className="label-mono mb-1 text-muted-foreground @4xl:hidden">Hire roles</p>
                         <div className="flex flex-wrap gap-1">
                           {c.hire.filter((h) => h.role_id).length === 0 ? (
                             <span className="text-xs text-muted-foreground">{c.hire.length ? "In ATS (no role)" : "—"}</span>
                           ) : (
                             c.hire.filter((h) => h.role_id).map((h) => (
-                              <Badge key={`${h.hire_candidate_id}-${h.role_id}`} variant="secondary" className="text-xs" data-testid="hire-role-badge">
-                                <Briefcase className="h-3 w-3 mr-1" /> {h.role_title || "Role"} · {h.stage}
+                              <Badge key={`${h.hire_candidate_id}-${h.role_id}`} variant="secondary" className="whitespace-normal text-xs" data-testid="hire-role-badge">
+                                <Briefcase className="mr-1 size-3 shrink-0" aria-hidden="true" /> {h.role_title || "Role"} · {h.stage}
                                 {h.review_status === "pending" ? " (review)" : ""}
                               </Badge>
                             ))
@@ -342,8 +349,8 @@ export default function CandidatePool() {
                         </div>
                       </td>
                     )}
-                    <td>
-                      <div className="flex justify-end gap-1 flex-wrap">
+                    <td className="col-span-full @4xl:w-[230px]">
+                      <div className="flex flex-wrap gap-1 @4xl:justify-end [&_button]:gap-1.5 [&_button]:px-2.5 [&_svg]:mr-0">
                         {canPie && latest && (
                           <Button size="sm" variant="ghost" title="Open CV analysis report"
                             onClick={() => navigate(`${prefix}/report/${latest.analysis_id}${latest.job_description_id ? `/${latest.job_description_id}` : ""}`)}>

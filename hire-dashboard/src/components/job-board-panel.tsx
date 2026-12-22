@@ -28,9 +28,7 @@ import {
   fnSetJobStatus,
   fnUpdateJob,
 } from "@pie/api-client";
-
-const inputCls =
-  "w-full rounded-lg border border-border bg-secondary/40 px-3 py-2.5 text-sm text-foreground outline-none transition focus:border-primary/60 focus:ring-2 focus:ring-primary/25";
+import { inputCls } from "@pie/hire/components/ats-ui";
 
 /** Every assessment is proctored video + audio + text, so modes are fixed. */
 const FIXED_MODES = ["video"] as const;
@@ -190,7 +188,7 @@ export function JobBoardPanel({ token, onOpenInterviews }: { token: string; onOp
   }>(null);
 
   const jobs = useQuery({
-    queryKey: ["jobs", token],
+    queryKey: ["jobs"],
     enabled: !!token,
     queryFn: () => fnListJobs({ data: { token } }),
   });

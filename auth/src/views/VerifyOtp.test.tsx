@@ -9,6 +9,7 @@ vi.mock("@pie/api-client", () => ({
   api: { auth: { verifyOTP: mocks.verify, resendOTP: mocks.resend, forgotPassword: mocks.forgot, verifyForgotPasswordOtp: mocks.verifyForgot } },
 }));
 
+import { toast } from "sonner";
 import VerifyOtp from "./VerifyOtp";
 import ForgotPassword from "./ForgotPassword";
 
@@ -18,6 +19,21 @@ const type = (code: string) => code.split("").forEach((d, i) => fireEvent.change
 beforeEach(() => { cleanup(); vi.clearAllMocks(); });
 
 describe("VerifyOtp", () => {
+  it("navigates after login without a toast covering workspace controls", async () => {
+    mocks.verify.mockResolvedValue({ data: { access_token: "fixture", refresh_token: "fixture", user: { role: "admin" } } });
+    render(
+      <MemoryRouter initialEntries={[{ pathname: "/verify-otp", state: { email: "a@b.co" } }]}>
+        <Routes>
+          <Route path="/verify-otp" element={<VerifyOtp />} />
+          <Route path="/admin" element={<button>Next page</button>} />
+        </Routes>
+      </MemoryRouter>,
+    );
+    type("123456");
+    expect(await screen.findByRole("button", { name: "Next page" })).toBeTruthy();
+    expect(toast.success).not.toHaveBeenCalled();
+  });
+
   it("clears the boxes and shows the error after a wrong code", async () => {
     mocks.verify.mockRejectedValue(new Error("Invalid OTP"));
     render(

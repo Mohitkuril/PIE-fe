@@ -4,7 +4,9 @@ import {
   Users, Workflow,
 } from "lucide-react";
 import type { ProductScope } from "@pie/api-client";
-import type { Feature } from "@/components/site-chrome";
+import type { ComponentType } from "react";
+
+type Feature = { icon: ComponentType<{ className?: string }>; title: string; copy: string };
 
 // All copy for the public site. Every number on the page is the length of one of these lists, so nothing is invented.
 

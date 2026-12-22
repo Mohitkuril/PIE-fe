@@ -1,10 +1,15 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter } from "react-router-dom";
 import { ReportsPanel } from "./reports-panel";
 
-vi.mock("@/utils/report-pdf", () => ({ downloadReportPdf: vi.fn() }));
+const exporter = vi.hoisted(() => ({ fetch: vi.fn(), pdf: vi.fn() }));
+vi.mock("@/utils/report-pdf", () => ({ downloadReportPdf: exporter.pdf }));
+vi.mock("@pie/api-client", async (original) => ({
+  ...await original<typeof import("@pie/api-client")>(),
+  fnGetReport: exporter.fetch,
+}));
 
 const row = (id: string, name: string, tech: number) => ({
   id,
@@ -58,6 +63,22 @@ describe("ReportsPanel states", () => {
 
 describe("ReportsPanel list", () => {
   const rows = [row("1", "Ana", 80), row("2", "Ben", 60)];
+
+  it("paginates compact summaries and requests only the selected full report for export", async () => {
+    const summaries = Array.from({ length: 21 }, (_, index) => row(String(index), "Recruit " + index, 80));
+    const report = { ...summaries[20], details: { strengths: ["SQL"] } };
+    exporter.fetch.mockResolvedValue({ report, turns: [] });
+    mount({ rows: summaries });
+    expect(screen.getByText("Page 1 of 2")).toBeTruthy();
+    expect(screen.queryByText("Recruit 20")).toBeNull();
+    expect(exporter.fetch).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Next" }));
+    fireEvent.click(screen.getByLabelText("Download PDF report for Recruit 20"));
+    await waitFor(() => expect(exporter.pdf).toHaveBeenCalledWith(report, []));
+    expect(exporter.fetch).toHaveBeenCalledWith({ data: { reportId: "20" } });
+    fireEvent.change(screen.getByRole("searchbox", { name: "Search reports" }), { target: { value: "Recruit 0" } });
+    expect(screen.getByText("Recruit 0")).toBeTruthy();
+  });
 
   it("counts, searches and recovers from a search with no match", () => {
     mount({ rows });

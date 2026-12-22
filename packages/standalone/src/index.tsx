@@ -3,7 +3,7 @@ import { createRoot } from "react-dom/client";
 import { BrowserRouter, Link, Route, Routes } from "react-router-dom";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { AuthProvider } from "@pie/auth";
-import { Sonner, ThemeProvider, Toaster, TooltipProvider } from "@pie/ui";
+import { PIEHIRE_DEFAULT_THEME, Sonner, ThemeProvider, Toaster, TooltipProvider } from "@pie/ui";
 
 /**
  * Runs one micro frontend on its own port (`pnpm --filter ./<app> dev:standalone`): a page list at "/"
@@ -13,7 +13,7 @@ export function renderStandalone(pages: Record<string, ComponentType>) {
   const names = Object.keys(pages);
   createRoot(document.getElementById("root")!).render(
     <QueryClientProvider client={new QueryClient()}>
-      <ThemeProvider defaultTheme="light">
+      <ThemeProvider defaultTheme={PIEHIRE_DEFAULT_THEME}>
         <TooltipProvider>
           <Toaster />
           <Sonner />

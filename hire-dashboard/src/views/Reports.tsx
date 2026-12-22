@@ -118,9 +118,9 @@ function ReportPage() {
       )}
       {r && (
         <>
-          {details.jd_coverage && <section className="mt-5 border-b border-border pb-5"><h2 className="text-lg font-semibold">Job description coverage · {details.jd_coverage.percentage}%</h2><div className="mt-3 grid gap-2 sm:grid-cols-2">{details.jd_coverage.rows.map((row)=><div key={row.skill} className="flex justify-between gap-3 text-sm"><span>{row.skill}</span><span className="text-muted-foreground">{row.status} {row.score === null ? "" : `· ${row.score}/100`}</span></div>)}</div></section>}
+          {details.jd_coverage && <section className="panel mt-5 p-(--panel-gutter)"><h2 className="text-lg font-semibold">Job description coverage · {details.jd_coverage.percentage}%</h2><div className="mt-3 grid gap-2 sm:grid-cols-2">{details.jd_coverage.rows.map((row)=><div key={row.skill} className="flex justify-between gap-3 text-sm"><span>{row.skill}</span><span className="text-muted-foreground">{row.status} {row.score === null ? "" : `· ${row.score}/100`}</span></div>)}</div></section>}
           {details.integrity?.cheating_detected && (
-            <div role="region" aria-label="Integrity warning" className="panel mt-4 border-primary bg-primary/10 p-6">
+            <div role="region" aria-label="Integrity warning" className="panel mt-4 border-primary bg-primary/10 p-(--panel-gutter)">
               <p className="flex items-center gap-2 text-lg font-semibold text-primary">
                 <ShieldAlert className="size-5 shrink-0" aria-hidden="true" /> Cheating detected: this candidate breached assessment integrity
               </p>
@@ -141,8 +141,9 @@ function ReportPage() {
               </p>
             </div>
           )}
-          <div className="panel mt-4 flex flex-wrap items-center justify-between gap-4 p-6">
+          <div className="panel mt-4 flex flex-wrap items-center justify-between gap-4 p-(--panel-gutter)">
             <div>
+              <p className="label-mono mb-2 text-primary">Candidate report</p>
               <h2 className="text-2xl font-semibold tracking-tight text-foreground">
                 {r.attempts?.candidate_name}
               </h2>
@@ -184,7 +185,7 @@ function ReportPage() {
             </div>
           </div>
 
-          <div className="mt-6 flex flex-wrap gap-2" role="tablist" aria-label="Report sections" onKeyDown={onSectionKeyDown}>
+          <div className="mt-6 flex max-w-full flex-wrap gap-2" role="tablist" aria-label="Report sections" onKeyDown={onSectionKeyDown}>
             {(
               [
                 ["overview", "Overview"],
@@ -203,7 +204,7 @@ function ReportPage() {
                 aria-selected={tab === key}
                 tabIndex={tab === key ? 0 : -1}
                 onClick={() => setTab(key)}
-                className={`min-h-10 rounded-lg border px-4 py-2 text-sm font-medium transition ${
+                className={`min-h-10 cursor-pointer rounded-full border px-4 py-2 text-sm font-semibold transition-colors ${
                   tab === key
                     ? "border-primary bg-primary/15 text-primary"
                     : "border-border text-muted-foreground hover:border-primary/40 hover:text-foreground"
@@ -216,8 +217,8 @@ function ReportPage() {
 
           {tab === "overview" && (
           <div className="mt-6 grid gap-6 lg:grid-cols-3">
-            <div className="panel space-y-4 p-6 lg:col-span-2">
-              <h3 className="text-base font-semibold text-foreground">
+            <div className="panel space-y-4 p-(--panel-gutter) lg:col-span-2">
+              <h3 className="font-display text-xl font-semibold tracking-tight text-foreground">
                 AI scoring matrix
               </h3>
               <ScoreBar label="Technical score" value={r.technical_score} />
@@ -226,7 +227,7 @@ function ReportPage() {
               <ScoreBar label="Authenticity score" value={r.authenticity_score} />
               <ScoreBar label="Offer drop probability" value={r.offer_drop_probability} />
             </div>
-            <div className="panel space-y-4 p-6 text-sm">
+            <div className="panel space-y-4 p-(--panel-gutter) text-sm">
               <div>
                 <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Stability risk</p>
                 <p className="mt-1 font-display text-lg font-bold capitalize text-foreground">
@@ -256,8 +257,8 @@ function ReportPage() {
           )}
 
           {tab === "overview" && (
-          <div className="panel mt-6 p-6">
-            <h3 className="text-base font-semibold text-foreground">
+          <div className="panel mt-6 p-(--panel-gutter)">
+            <h3 className="font-display text-xl font-semibold tracking-tight text-foreground">
               Behavioural summary
             </h3>
             <p className="mt-3 text-sm leading-relaxed text-muted-foreground">{r.behavioral_summary}</p>
@@ -282,8 +283,8 @@ function ReportPage() {
             )}
 
             {!!(details.evidence_quotes ?? []).length && (
-              <div className="panel mt-6 p-6">
-                <h3 className="text-base font-semibold text-foreground">
+              <div className="panel mt-6 p-(--panel-gutter)">
+                <h3 className="font-display text-xl font-semibold tracking-tight text-foreground">
                   Evidence behind the behavioural read
                 </h3>
                 <p className="mt-1 text-xs text-muted-foreground">
@@ -317,8 +318,8 @@ function ReportPage() {
           {tab === "authenticity" && <ProctoringPanel token={token} attemptId={r.attempt_id} />}
 
           {tab === "evidence" && !!(details.evidence ?? []).length && (
-            <div className="panel mt-6 p-6">
-              <h3 className="text-base font-semibold text-foreground">
+            <div className="panel mt-6 p-(--panel-gutter)">
+              <h3 className="font-display text-xl font-semibold tracking-tight text-foreground">
                 Proctoring photo evidence
               </h3>
               <p className="mt-1 text-xs text-muted-foreground">
@@ -348,8 +349,8 @@ function ReportPage() {
           )}
 
           {tab === "transcript" && (
-          <div className="panel mt-6 p-6">
-            <h3 className="text-base font-semibold text-foreground">
+          <div className="panel mt-6 p-(--panel-gutter)">
+            <h3 className="font-display text-xl font-semibold tracking-tight text-foreground">
               Full Q&amp;A transcript &amp; AI scoring
             </h3>
             <p className="mt-1 text-xs text-muted-foreground">
@@ -436,10 +437,10 @@ function CvPanel({
     );
   }
   return (
-    <div className="panel mt-6 space-y-6 p-6">
+    <div className="panel mt-6 space-y-6 p-(--panel-gutter)">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h3 className="text-base font-semibold text-foreground">
+          <h3 className="font-display text-xl font-semibold tracking-tight text-foreground">
             CV vs job description fit
           </h3>
           <p className="mt-1 text-xs text-muted-foreground">
@@ -559,8 +560,8 @@ const clockOf = (s: number) =>
 function CorrelationPanel({ rows }: { rows: LookupCorrelation[] }) {
   if (!rows.length)
     return (
-      <div className="panel mt-6 p-6">
-        <h3 className="text-base font-semibold text-foreground">
+      <div className="panel mt-6 p-(--panel-gutter)">
+        <h3 className="font-display text-xl font-semibold tracking-tight text-foreground">
           Lookup → answer correlation
         </h3>
         <p className="mt-2 text-sm text-muted-foreground">
@@ -571,8 +572,8 @@ function CorrelationPanel({ rows }: { rows: LookupCorrelation[] }) {
     );
   return (
     <div className="mt-6 space-y-4">
-      <div className="panel p-6">
-        <h3 className="text-base font-semibold text-foreground">
+      <div className="panel p-(--panel-gutter)">
+        <h3 className="font-display text-xl font-semibold tracking-tight text-foreground">
           Lookup → answer correlation ({rows.length})
         </h3>
         <p className="mt-2 text-sm text-muted-foreground">
@@ -581,7 +582,7 @@ function CorrelationPanel({ rows }: { rows: LookupCorrelation[] }) {
         </p>
       </div>
       {rows.map((row, i) => (
-        <div key={i} className="panel space-y-3 p-6">
+        <div key={i} className="panel space-y-3 p-(--panel-gutter)">
           <div className="flex flex-wrap items-center gap-3">
             <span
               className={`rounded-full border px-3 py-1 text-xs font-semibold ${
@@ -605,7 +606,7 @@ function CorrelationPanel({ rows }: { rows: LookupCorrelation[] }) {
           <p className="text-sm text-foreground">
             <span className="text-muted-foreground">Camera event:</span> {row.lookup_reason}
           </p>
-          <div className="grid gap-2 sm:grid-cols-4">
+          <div className="grid grid-cols-2 gap-2 md:grid-cols-4">
             {[
               ["Characters", String(row.chars)],
               ["Speed", `${row.wpm} wpm`],

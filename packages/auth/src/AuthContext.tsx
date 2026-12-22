@@ -1,23 +1,27 @@
-import { useCallback, useState, useEffect, ReactNode } from "react";
+import { useCallback, useRef, useState, useEffect, ReactNode } from "react";
 import { api, clearSessionStorage, establishSession, getRefreshToken, hasSession, isCookieSession, refreshSession } from "@pie/api-client";
 import { FEATURE_DENIED_EVENT, hasFeature as userHasFeature, type FeatureCode } from "./features";
 import { AuthContext, mapRole, type ApiUser, type User } from "./auth-state";
 
 export function AuthProvider({ children }: { children: ReactNode }) {
+  const version = useRef(0);
   const [user, setUser] = useState<User | null>(null);
   const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
+    const initial = version.current;
     const initAuth = async () => {
       // Restore the session: rotate the refresh token (HttpOnly cookie in cookie mode, stored token otherwise),
       // then load the profile with the fresh credential.
       if (getRefreshToken() || isCookieSession()) {
         try {
           const refreshed = await refreshSession();
+          if (initial !== version.current) return;
           if (!refreshed) {
             await logout();
           } else {
             const res = await api.auth.getMe();
+            if (initial !== version.current) return;
             if (res.data && res.data.user) {
               const userData = res.data.user;
               setUser({
@@ -31,6 +35,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             }
           }
         } catch (error) {
+          if (initial !== version.current) return;
           console.error("Auth Init - Session restoration failed:", error);
           await logout();
         }
@@ -43,10 +48,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const refreshUser = useCallback(async () => {
     if (!hasSession()) return;
+    const current = version.current;
     try {
       const res = await api.auth.getMe();
       const userData = res?.data?.user;
-      if (userData) {
+      if (userData && current === version.current) {
         setUser({ ...userData, role: mapRole(userData.role), originalRole: userData.role });
       }
     } catch (error) {
@@ -76,6 +82,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       originalRole: userData.role,
     };
 
+    version.current++;
+    setIsLoading(false);
     setUser(formattedUser);
     // Stores the Bearer tokens now, then drops them in favour of the HttpOnly cookies once the API confirms
     // the browser sends them (see @pie/api-client session.ts).
@@ -83,6 +91,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   };
 
   const logout = async () => {
+    const current = ++version.current;
     try {
       if (hasSession() || getRefreshToken()) {
         await api.auth.logout();
@@ -90,8 +99,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     } catch (e) {
       console.error("Logout API call failed:", e);
     } finally {
-      setUser(null);
-      clearSessionStorage();
+      if (current === version.current) {
+        setUser(null);
+        clearSessionStorage();
+      }
     }
   };
 

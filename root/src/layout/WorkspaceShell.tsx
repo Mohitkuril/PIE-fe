@@ -1,7 +1,7 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "@pie/auth";
-import { LogOut, Menu } from "lucide-react";
+import { LogOut, Menu, PanelLeftClose, PanelLeftOpen } from "lucide-react";
 import { Button, Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle, PieLogoIcon, Sheet, SheetContent, SheetTitle, ThemeToggle } from "@pie/ui";
 import { GroupedSidebarNav } from "./nav/GroupedSidebarNav";
 import type { NavSection } from "../store/navConfig";
@@ -18,6 +18,7 @@ export function WorkspaceShell({ subtitle, sections, initials, children }: {
 }) {
   const [confirmLogout, setConfirmLogout] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [compact, setCompact] = useState(false);
   const { logout } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
@@ -27,13 +28,15 @@ export function WorkspaceShell({ subtitle, sections, initials, children }: {
     setMenuOpen(false);
   }, [location.pathname]);
 
-  const handleLogout = () => {
-    logout();
-    navigate("/");
+  const handleLogout = async () => {
+    await logout();
+    navigate("/", { replace: true });
   };
 
-  const sidebar = (
+  const sidebar = (desktop: boolean) => (
     <SidebarBody
+      compact={desktop && compact}
+      toggle={desktop ? () => setCompact(value => !value) : undefined}
       subtitle={subtitle}
       sections={sections}
       initials={initials}
@@ -42,7 +45,7 @@ export function WorkspaceShell({ subtitle, sections, initials, children }: {
   );
 
   return (
-    <div className="flex h-screen overflow-hidden bg-background">
+    <div className="flex h-dvh overflow-hidden bg-background">
       <a
         href="#main-content"
         className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-50 focus:rounded-md focus:bg-card focus:px-3 focus:py-2 focus:text-sm focus:font-medium focus:shadow-lg"
@@ -50,11 +53,13 @@ export function WorkspaceShell({ subtitle, sections, initials, children }: {
         Skip to main content
       </a>
 
-      <aside className="hidden w-60 shrink-0 flex-col border-r border-border bg-card lg:flex">{sidebar}</aside>
+      <aside className={`hidden shrink-0 flex-col border-r border-sidebar-border bg-sidebar lg:flex ${compact ? "w-[76px]" : "w-64"}`}>
+        {sidebar(true)}
+      </aside>
 
-      <div className="flex min-w-0 flex-1 flex-col">
+      <div className="flex min-h-0 min-w-0 flex-1 flex-col">
         {/* Phone and tablet: a top bar with a menu button instead of the fixed sidebar. */}
-        <header className="flex h-14 shrink-0 items-center gap-3 border-b border-border bg-card px-4 lg:hidden">
+        <header className="flex h-16 shrink-0 items-center gap-2.5 border-b border-border bg-sidebar px-4 lg:hidden">
           <button
             type="button"
             onClick={() => setMenuOpen(true)}
@@ -64,19 +69,20 @@ export function WorkspaceShell({ subtitle, sections, initials, children }: {
           >
             <Menu className="h-5 w-5" />
           </button>
-          <PieLogoIcon className="h-7 w-7" />
-          <span className="text-sm font-bold text-foreground">PIE</span>
+          <PieLogoIcon className="size-8" />
+          <span className="mr-auto font-display text-[22px] font-bold tracking-[-.05em]">PieHire</span>
+          <ThemeToggle />
         </header>
 
-        <main id="main-content" tabIndex={-1} className="flex-1 overflow-y-auto focus:outline-none">
+        <main id="main-content" tabIndex={-1} className="min-h-0 min-w-0 flex-1 overflow-y-auto focus:outline-none">
           {children}
         </main>
       </div>
 
       <Sheet open={menuOpen} onOpenChange={setMenuOpen}>
-        <SheetContent side="left" className="flex w-72 max-w-[85vw] flex-col gap-0 bg-card p-0">
+        <SheetContent side="left" className="flex w-72 max-w-[85vw] flex-col gap-0 bg-sidebar p-0">
           <SheetTitle className="sr-only">Navigation</SheetTitle>
-          {sidebar}
+          {sidebar(false)}
         </SheetContent>
       </Sheet>
 
@@ -93,7 +99,7 @@ export function WorkspaceShell({ subtitle, sections, initials, children }: {
               Are you sure you want to log out? You will need to sign in again to access your dashboard.
             </p>
           </div>
-          <DialogFooter className="flex gap-2 sm:gap-0">
+          <DialogFooter className="sm:flex-nowrap">
             <Button variant="outline" className="w-full" onClick={() => setConfirmLogout(false)} autoFocus>Cancel</Button>
             <Button variant="destructive" className="w-full" onClick={handleLogout}>Logout</Button>
           </DialogFooter>
@@ -104,7 +110,9 @@ export function WorkspaceShell({ subtitle, sections, initials, children }: {
 }
 
 /** Brand header, grouped nav and the user card. Shown in the sidebar and the phone menu. */
-function SidebarBody({ subtitle, sections, initials, onLogout }: {
+function SidebarBody({ subtitle, sections, initials, onLogout, compact, toggle }: {
+  compact: boolean;
+  toggle?: () => void;
   subtitle: ReactNode;
   sections: NavSection[];
   initials: string;
@@ -113,34 +121,40 @@ function SidebarBody({ subtitle, sections, initials, onLogout }: {
   const { user } = useAuth();
   return (
     <>
-      <div className="shrink-0 border-b border-border p-4">
-        <div className="flex items-center gap-2.5">
-          <PieLogoIcon className="h-8 w-8" />
-          <div>
-            <span className="font-display text-base font-bold text-foreground">PIE</span>
-            <div className="mt-0.5">{subtitle}</div>
-          </div>
+      <div className={`flex shrink-0 items-center gap-2.5 border-b border-border py-5 ${compact ? "flex-col px-2" : "px-5"}`}>
+        <PieLogoIcon className="size-9" iconClassName="size-6" />
+        <div className={compact ? "sr-only" : "min-w-0 flex-1"}>
+          <span className="font-display text-[24px] font-bold leading-none tracking-[-.05em]">PieHire</span>
+          <div className="mt-1">{subtitle}</div>
         </div>
+        {toggle && (
+          <button type="button" onClick={toggle} aria-expanded={!compact}
+            aria-label={compact ? "Expand sidebar" : "Collapse sidebar"}
+            title={compact ? "Expand sidebar" : "Collapse sidebar"}
+            className="grid size-9 shrink-0 place-items-center rounded-md text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground">
+            {compact ? <PanelLeftOpen size={18} /> : <PanelLeftClose size={18} />}
+          </button>
+        )}
       </div>
 
-      <GroupedSidebarNav sections={sections} />
+      <GroupedSidebarNav sections={sections} compact={compact} />
 
-      <div className="flex shrink-0 items-center justify-between border-t border-border bg-secondary/10 p-4">
+      <div className={`flex shrink-0 items-center justify-between gap-1 border-t border-border py-4 ${compact ? "flex-col" : "pl-5 pr-2"}`}>
         <div className="flex min-w-0 items-center gap-3">
-          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-border bg-secondary text-xs font-bold uppercase text-foreground" aria-hidden="true">
+          <div className="flex size-9 shrink-0 items-center justify-center rounded-full border border-primary/15 bg-primary/10 text-sm font-bold uppercase text-primary" aria-hidden="true">
             {initials}
           </div>
-          <div className="min-w-0 text-xs">
-            <p className="truncate font-medium text-foreground">{user?.name}</p>
-            <p className="truncate text-muted-foreground">{user?.email}</p>
+          <div className={compact ? "sr-only" : "min-w-0 text-xs"}>
+            <p title={user?.name} className="truncate text-sm font-semibold text-foreground">{user?.name}</p>
+            <p title={user?.email} className="truncate text-muted-foreground">{user?.email}</p>
           </div>
         </div>
-        <div className="flex shrink-0 items-center gap-1">
+        <div className={`flex shrink-0 items-center ${compact ? "flex-col" : ""}`}>
           <ThemeToggle />
           <button
             type="button"
             onClick={onLogout}
-            className="flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-md text-destructive-text transition-colors hover:bg-destructive/10 focus-visible:outline-2 focus-visible:outline-ring"
+            className="flex size-10 shrink-0 cursor-pointer items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive-text focus-visible:outline-2 focus-visible:outline-ring"
             title="Logout"
             aria-label="Logout"
           >
@@ -152,7 +166,7 @@ function SidebarBody({ subtitle, sections, initials, onLogout }: {
   );
 }
 
-const SUBTITLE = "font-mono text-[10px] font-medium uppercase tracking-wider text-muted-foreground";
+const SUBTITLE = "truncate font-mono text-[10px] font-medium uppercase tracking-wider text-muted-foreground";
 
 /** The small caption under the PIE logo (company name, "User Workspace", ...). */
 export function ShellCaption({ children }: { children: ReactNode }) {

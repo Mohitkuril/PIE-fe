@@ -10,10 +10,12 @@ import { FeatureGate } from "./components/FeatureGate";
 
 import NotFound from "./views/NotFound";
 
-import SuperAdminLayout from "./layout/SuperAdminLayout";
-import AdminLayout from "./layout/AdminLayout";
-import UserLayout from "./layout/UserLayout";
-import HireWorkspaceLayout from "./layout/HireWorkspaceLayout";
+import { lazy } from "react";
+
+const SuperAdminLayout = lazy(() => import("./layout/SuperAdminLayout"));
+const AdminLayout = lazy(() => import("./layout/AdminLayout"));
+const UserLayout = lazy(() => import("./layout/UserLayout"));
+const HireWorkspaceLayout = lazy(() => import("./layout/HireWorkspaceLayout"));
 
 // Auth micro frontend (auth/)
 const Login = remotePage(() => import("auth/pages"), "Login");
@@ -59,8 +61,6 @@ const EnhancementApi = remotePage(() => import("enhancement-api/pages"), "Enhanc
 const HireAdmin = remotePage(() => import("hire-admin/pages"), "HireAdmin");
 const WebsiteHome = remotePage(() => import("website/pages"), "WebsiteHome");
 const HireSiteRedirect = remotePage(() => import("website/pages"), "HireSiteRedirect");
-const OldWebsite = remotePage(() => import("website/old"), "OldWebsite");
-const New2Website = remotePage(() => import("website/pages"), "new2");
 const HireApplyPage = remotePage(() => import("hire-public/pages"), "HireApplyPage");
 const HireAssessmentPage = remotePage(() => import("hire-public/pages"), "HireAssessmentPage");
 const HireClientAccess = remotePage(() => import("hire-public/pages"), "HireClientAccess");
@@ -79,7 +79,7 @@ const Router = () => (
 
         {/* Super Admin routes */}
         <Route path="/super-admin" element={
-          <ProtectedRoute requiredRole="super_admin"><SuperAdminLayout /></ProtectedRoute>
+          <ProtectedRoute requiredRole="super_admin"><RemotePage><SuperAdminLayout /></RemotePage></ProtectedRoute>
         }>
           <Route index element={<RemotePage><PlatformDashboard /></RemotePage>} />
           <Route path="admins" element={<RemotePage><AdminsPage /></RemotePage>} />
@@ -94,7 +94,7 @@ const Router = () => (
 
         {/* Admin routes */}
         <Route path="/admin" element={
-          <ProtectedRoute requiredRole="admin"><AdminLayout /></ProtectedRoute>
+          <ProtectedRoute requiredRole="admin"><RemotePage><AdminLayout /></RemotePage></ProtectedRoute>
         }>
           <Route index element={<RemotePage><Dashboard /></RemotePage>} />
           <Route path="jobs" element={<RemotePage><JobsPage /></RemotePage>} />
@@ -115,7 +115,7 @@ const Router = () => (
 
         {/* User routes */}
         <Route path="/user" element={
-          <ProtectedRoute requiredRole="user"><UserLayout /></ProtectedRoute>
+          <ProtectedRoute requiredRole="user"><RemotePage><UserLayout /></RemotePage></ProtectedRoute>
         }>
           <Route index element={<RemotePage><Dashboard /></RemotePage>} />
           <Route path="jobs" element={<RemotePage><JobsPage /></RemotePage>} />
@@ -134,11 +134,13 @@ const Router = () => (
         <Route path="/hire/a/:linkToken" element={<RemotePage><HireAssessmentPage /></RemotePage>} />
         <Route path="/hire/client-access" element={<RemotePage><HireClientAccess /></RemotePage>} />
         <Route path="/hire/site/*" element={<RemotePage><HireSiteRedirect /></RemotePage>} />
-        <Route path="/old/*" element={<RemotePage><OldWebsite /></RemotePage>} />
-        <Route path="/new2" element={<RemotePage><New2Website /></RemotePage>} />
+        <Route path="/hire/candidate-enhancements" element={<RemotePage><CandidateEnhancements /></RemotePage>} />
+        <Route path="/old/*" element={<Navigate to="/" replace />} />
+        <Route path="/new2" element={<Navigate to="/" replace />} />
+        <Route path="/new" element={<Navigate to="/" replace />} />
         {/* Authenticated Hire workspace renders inside the user's own PIE layout (PIE sidebar + PIE HIRE section). */}
         <Route path="/hire" element={
-          <ProtectedRoute><HireWorkspaceLayout><FeatureGate feature="HIRE"><Outlet /></FeatureGate></HireWorkspaceLayout></ProtectedRoute>
+          <ProtectedRoute><RemotePage><HireWorkspaceLayout><FeatureGate feature="HIRE"><Outlet /></FeatureGate></HireWorkspaceLayout></RemotePage></ProtectedRoute>
         }>
           <Route index element={<Navigate to="dashboard" replace />} />
           <Route path="dashboard" element={<RemotePage><HireDashboard /></RemotePage>} />
@@ -152,7 +154,6 @@ const Router = () => (
           <Route path="ats/integrations" element={<RemotePage><Integrations /></RemotePage>} />
           <Route path="enhancements" element={<RemotePage><Enhancements /></RemotePage>} />
           <Route path="enhancement-settings" element={<RemotePage><EnhancementSettings /></RemotePage>} />
-          <Route path="candidate-enhancements" element={<RemotePage><CandidateEnhancements /></RemotePage>} />
           <Route path="enhancement-api" element={<RemotePage><EnhancementApi /></RemotePage>} />
           <Route path="admin" element={<RemotePage><HireAdmin /></RemotePage>} />
           <Route path="*" element={<HireRedirects />} />

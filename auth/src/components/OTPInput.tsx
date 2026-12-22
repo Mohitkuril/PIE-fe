@@ -41,7 +41,7 @@ export function OTPInput({ length = 6, onComplete, disabled = false }: OTPInputP
   };
 
   return (
-    <div role="group" aria-label={`${length}-digit verification code`} className="flex gap-2 sm:gap-3">
+    <div role="group" aria-label={`${length}-digit verification code`} className="flex w-full gap-1.5 sm:gap-3">
       {values.map((val, i) => (
         <input
           key={i}
@@ -57,9 +57,9 @@ export function OTPInput({ length = 6, onComplete, disabled = false }: OTPInputP
           onChange={(e) => handleChange(i, e.target.value)}
           onKeyDown={(e) => handleKeyDown(i, e)}
           onPaste={i === 0 ? handlePaste : undefined}
-          className="h-12 w-10 rounded-lg border-2 border-border bg-secondary text-center text-xl font-bold text-foreground
-                     transition-all duration-200 focus:border-primary focus:outline-hidden focus:ring-2 focus:ring-primary/20
-                     disabled:opacity-60 sm:h-14 sm:w-12"
+          className="h-12 min-w-0 flex-1 rounded-lg border border-input bg-card text-center font-mono text-xl font-semibold tabular-nums text-foreground
+                     transition-colors focus:border-primary focus:outline-hidden focus:ring-2 focus:ring-primary/20
+                     disabled:opacity-60 sm:h-14"
         />
       ))}
     </div>

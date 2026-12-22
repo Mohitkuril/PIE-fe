@@ -1,5 +1,7 @@
 import {
   applyAuthHeaders,
+  beginSessionChange,
+  sessionGeneration,
   clearSessionStorage,
   getRefreshToken,
   hasSession,
@@ -55,6 +57,7 @@ export const BASE_URL =
   (import.meta.env.DEV ? "/api/v1" : "https://api.piehire.com/api/v1");
 
 /** One refresh at a time per page: concurrent 401s wait for the same rotation. */
+let refreshGeneration = -1;
 let refreshInFlight: Promise<boolean> | null = null;
 
 export const api = {
@@ -241,13 +244,16 @@ const redirectToLogin = () => {
  * including when another tab rotated it a moment earlier (`refresh_superseded`). Concurrent callers share one call.
  */
 export const refreshSession = (): Promise<boolean> => {
-  if (refreshInFlight) return refreshInFlight;
+  const generation = sessionGeneration();
+  if (refreshInFlight && refreshGeneration === generation) return refreshInFlight;
+  refreshGeneration = generation;
   refreshInFlight = (async () => {
     const cookieMode = isCookieSession();
     const refreshToken = getRefreshToken();
     if (!cookieMode && !refreshToken) return false;
     try {
       const res = await api.auth.refreshToken(cookieMode ? null : refreshToken);
+      if (generation !== sessionGeneration()) return false;
       if (res?.code === "refresh_superseded") return true;
       const access = res?.data?.access_token || res?.access_token;
       if (!access) return false;
@@ -258,7 +264,7 @@ export const refreshSession = (): Promise<boolean> => {
       return false;
     }
   })().finally(() => {
-    refreshInFlight = null;
+    if (refreshGeneration === generation) refreshInFlight = null;
   });
   return refreshInFlight;
 };
@@ -268,11 +274,13 @@ export const refreshSession = (): Promise<boolean> => {
  * HttpOnly cookie to the API (same-site deployment / dev proxy). Never throws; returns the mode in use.
  */
 export const establishSession = async (accessToken: string, refreshToken?: string | null): Promise<AuthMode> => {
+  beginSessionChange();
+  const generation = sessionGeneration();
   setAuthMode("bearer");
   storeTokens(accessToken, refreshToken);
   try {
     const probe = await api.auth.session();
-    if (probe.authenticated && probe.via === "cookie") {
+    if (generation === sessionGeneration() && probe.authenticated && probe.via === "cookie") {
       setAuthMode("cookie");
       return "cookie";
     }
@@ -283,6 +291,10 @@ export const establishSession = async (accessToken: string, refreshToken?: strin
 };
 
 export const fetchWithAuth = async (url: string, options: RequestInit = {}): Promise<Response> => {
+  const generation = sessionGeneration();
+  const checkSession = () => {
+    if (generation !== sessionGeneration()) throw new DOMException("Session changed", "AbortError");
+  };
   const send = () => {
     const headers = applyAuthHeaders(new Headers(options.headers || {}), options.method);
     return fetch(url, { credentials: "include", ...options, headers });
@@ -290,9 +302,13 @@ export const fetchWithAuth = async (url: string, options: RequestInit = {}): Pro
 
   const response = await send();
 
-  // Clone the response to check for specific error messages without consuming the original stream
+  checkSession();
+  if (response.ok) return response;
+
+  // Only errors need inspection. Leave successful streams untouched.
   const clone = response.clone();
   const body = await clone.json().catch(() => null);
+  checkSession();
   const isAuthError = response.status === 401 || (body && AUTH_FAILURE_DETAILS.has(body.detail));
 
   // Feature revoked mid-session (pie-backend require_feature): let the shell refresh /me and hide that module.
@@ -307,10 +323,13 @@ export const fetchWithAuth = async (url: string, options: RequestInit = {}): Pro
     throw new Error("Unauthorized");
   }
   const refreshed = await refreshSession();
+  checkSession();
   if (!refreshed) {
     redirectToLogin();
     throw new Error("Session expired");
   }
   // Replay once with the fresh credential (new cookie / stored token and CSRF value).
-  return send();
+  const replay = await send();
+  checkSession();
+  return replay;
 };

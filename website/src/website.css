@@ -6,7 +6,13 @@
 @reference "tailwindcss";
 @reference "@pie/ui/styles.css";
 @reference "@pie/hire/hire.css";
-@import "tailwindcss/utilities.css" layer(utilities) source(none);
+/* A remote stylesheet stays loaded after navigation. Its base utility classes
+   must never override the shell's responsive variants on a later screen. */
+@layer utilities {
+  .piehire-site {
+    @tailwind utilities source(none);
+  }
+}
 /* Only this app's files: @pie/ui and auth classes are already in root's stylesheet. */
 @source "./";
 @source not "../../packages/ui/src";

@@ -53,7 +53,7 @@ const TableHead = React.forwardRef<HTMLTableCellElement, React.ThHTMLAttributes<
     <th
       ref={ref}
       className={cn(
-        "h-11 whitespace-nowrap px-5 text-left align-middle font-mono text-[11px] font-medium uppercase tracking-[0.06em] text-muted-foreground has-[[role=checkbox]]:pr-0",
+        "h-11 whitespace-nowrap px-(--panel-gutter) text-left align-middle font-mono text-[11px] font-medium uppercase tracking-[0.06em] text-muted-foreground has-[[role=checkbox]]:pr-0",
         className,
       )}
       {...props}
@@ -64,7 +64,7 @@ TableHead.displayName = "TableHead";
 
 const TableCell = React.forwardRef<HTMLTableCellElement, React.TdHTMLAttributes<HTMLTableCellElement>>(
   ({ className, ...props }, ref) => (
-    <td ref={ref} className={cn("px-5 py-3.5 align-middle has-[[role=checkbox]]:pr-0", className)} {...props} />
+    <td ref={ref} className={cn("px-(--panel-gutter) py-3.5 align-middle has-[[role=checkbox]]:pr-0", className)} {...props} />
   ),
 );
 TableCell.displayName = "TableCell";
@@ -100,7 +100,7 @@ function SortableHead({ label, sortKey, sort, onSort, className, align = "left" 
         onClick={() => onSort(sortKey)}
         className={cn(
           "inline-flex cursor-pointer items-center gap-1 rounded-sm uppercase transition-colors hover:text-foreground",
-          active && "text-foreground",
+          active && "text-primary",
         )}
       >
         {label}

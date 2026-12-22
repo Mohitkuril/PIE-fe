@@ -26,7 +26,7 @@ const NotFound = () => {
       <div className="w-full max-w-[660px] text-center animate-fade-in">
         <div className="mb-2 flex items-center justify-center gap-3 text-[26px] font-semibold">
           <PieLogoIcon className="h-12 w-12" iconClassName="h-7 w-7" />
-          <span>PIE <strong className="text-primary">Hire</strong></span>
+          <span className="font-display font-bold tracking-[-.05em]">PieHire</span>
         </div>
 
         <svg
@@ -103,7 +103,7 @@ const NotFound = () => {
         <div className="mb-6 flex flex-wrap justify-center gap-3">
           <Link
             to="/hire/ats"
-            className="inline-flex items-center gap-2 rounded-full bg-primary px-[22px] py-3 text-[15px] font-semibold text-primary-foreground shadow-[0_14px_28px_-14px_hsl(var(--primary))] transition-colors hover:bg-primary/90"
+            className="pie-primary-action inline-flex items-center gap-2 rounded-full px-[22px] py-3 text-[15px] font-semibold transition-shadow"
           >
             <Home className="h-4 w-4" aria-hidden="true" />
             Back to PIE Hire ATS

@@ -123,15 +123,15 @@ export default function SettingsPage() {
         )}
       />
 
-      <div className="grid items-start gap-6 lg:grid-cols-3">
-        <InkPanel className="p-6 sm:p-8 lg:sticky lg:top-6">
+      <div className="grid items-start gap-6 xl:grid-cols-3">
+        <InkPanel className="p-6 sm:p-8 xl:sticky xl:top-6">
           <span className="flex h-16 w-16 items-center justify-center rounded-full bg-white/10 font-display text-xl font-semibold" aria-hidden="true">
             {initials(isEditing ? editForm.name : user?.name)}
           </span>
           <h2 className="mt-5 truncate font-display text-2xl font-semibold">{user?.name || "Your profile"}</h2>
-          <p className="mt-1 flex items-center gap-1.5 truncate text-sm text-ink-muted">
+          <p className="mt-1 flex items-center gap-1.5 text-sm text-ink-muted">
             <Mail className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-            {user?.email ?? ""}
+            <span className="min-w-0 wrap-anywhere">{user?.email ?? ""}</span>
           </p>
           <dl className="mt-6 space-y-3 border-t border-white/10 pt-5">
             <div>
@@ -141,17 +141,17 @@ export default function SettingsPage() {
             {companyName && (
               <div>
                 <dt className="label-mono text-ink-muted">Company</dt>
-                <dd className="mt-1 text-sm font-semibold">{companyName}</dd>
+                <dd className="mt-1 text-sm font-semibold wrap-anywhere">{companyName}</dd>
               </div>
             )}
           </dl>
         </InkPanel>
 
         {isEditing ? (
-          <form onSubmit={handleSave} noValidate className="space-y-6 lg:col-span-2">
+          <form onSubmit={handleSave} noValidate className="space-y-6 xl:col-span-2">
             {groups.map((g) => (
               <SectionCard key={g.title} title={g.title}>
-                <div className="grid grid-cols-1 gap-4 p-6 sm:grid-cols-2">
+                <div className="grid grid-cols-1 gap-4 p-(--panel-gutter) sm:grid-cols-2">
                   {g.fields.map((f) => (
                     <Field key={f.key} id={`profile-${f.key}`} label={f.label} error={errors[f.key]} required={f.required} className={f.wide ? "sm:col-span-2" : undefined}>
                       <Input
@@ -177,10 +177,10 @@ export default function SettingsPage() {
             </div>
           </form>
         ) : (
-          <div className="space-y-6 lg:col-span-2">
+          <div className="space-y-6 xl:col-span-2">
             {groups.map((g) => (
               <SectionCard key={g.title} title={g.title}>
-                <dl className="grid grid-cols-1 gap-x-6 gap-y-5 p-6 sm:grid-cols-2">
+                <dl className="grid grid-cols-1 gap-x-6 gap-y-5 p-(--panel-gutter) sm:grid-cols-2">
                   {g.details.map(({ icon: Icon, label, value, href }) => (
                     <div key={label} className="space-y-1">
                       <dt className="label-mono flex items-center gap-1.5 text-muted-foreground">

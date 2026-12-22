@@ -93,10 +93,20 @@ export const fnGetMyOrganization = wrapFn(async (d?: any) => hireRpc("fnGetMyOrg
 export const fnGetObservations = wrapFn(async (d?: any) => hireRpc("fnGetObservations", d ?? {}));
 export const fnGetPlatformConfig = wrapFn(async (d?: any) => hireRpc("fnGetPlatformConfig", d ?? {}));
 export const fnGetReport = wrapFn(async (d?: any) => hireRpc("fnGetReport", d ?? {}));
-export const fnIngestObservations = wrapFn(async (d?: any) => hireRpc("fnIngestObservations", d ?? {}));
+export const fnIngestObservations = wrapFn(async (d?: any) => hireRpc("fnIngestObservations", d ?? {}, AbortSignal.timeout(15000)));
 export const fnIntelligenceAccess = wrapFn(async (d?: any) => hireRpc("fnIntelligenceAccess", d ?? {}));
 export const fnIntelligenceHandoff = wrapFn(async (d?: any) => hireRpc("fnIntelligenceHandoff", d ?? {}));
-export const fnIntelligenceRead = wrapFn(async (d?: any) => hireRpc("fnIntelligenceRead", d ?? {}));
+export type IntelligenceFilters = {
+  id?: string; candidate?: string; job?: string; client?: string; recruiter?: string;
+  stage?: string; status?: string; q?: string; sort?: string; direction?: string;
+  page?: number; size?: number;
+};
+export function fnIntelligenceRead({ data, signal }: {
+  data: { token?: string; filters: IntelligenceFilters };
+  signal?: AbortSignal;
+}) {
+  return hireRpc("fnIntelligenceRead", data, signal);
+}
 export const fnIntelligenceToggle = wrapFn(async (d?: any) => hireRpc("fnIntelligenceToggle", d ?? {}));
 export const fnLinkJobScreening = wrapFn(async (d?: any) => hireRpc("fnLinkJobScreening", d ?? {}));
 export const fnListAuditLog = wrapFn(async (d?: any) => hireRpc("fnListAuditLog", d ?? {}));

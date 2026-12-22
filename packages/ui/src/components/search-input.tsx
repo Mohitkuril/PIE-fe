@@ -12,7 +12,7 @@ export function SearchInput({ value, onChange, label, placeholder, className, co
   compact?: boolean;
 }) {
   return (
-    <div className={cn("relative w-full sm:max-w-xs", className)}>
+    <div className={cn("relative min-w-0 w-full sm:max-w-xs", className)}>
       <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
       <Input
         type="search"

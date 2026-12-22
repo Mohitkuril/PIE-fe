@@ -3,6 +3,7 @@
 import type { Theme } from "../components/theme-context";
 
 export const THEME_STORAGE_KEY = "vite-ui-theme";
+export const PIEHIRE_DEFAULT_THEME = "dark" as const;
 export const THEME_CHANGE_EVENT = "pie-theme-change";
 export type ResolvedTheme = "light" | "dark";
 

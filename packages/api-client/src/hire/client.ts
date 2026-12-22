@@ -131,6 +131,7 @@ function applyHireHeaders(headers: Headers, opts: { mode: HireAuthMode; data?: u
 }
 
 export type HireRequestOptions = {
+  signal?: AbortSignal | undefined;
   method?: string;
   data?: unknown;
   body?: BodyInit | null;
@@ -160,6 +161,7 @@ export async function hireFetch(path: string, options: HireRequestOptions = {}):
     headers,
     credentials: "include",
     body: options.body,
+    signal: options.signal ?? null,
   };
 
   const url = path.startsWith("http://") || path.startsWith("https://") ? path : hireUrl(path);
@@ -170,12 +172,13 @@ export async function hireFetch(path: string, options: HireRequestOptions = {}):
 }
 
 /** POST /api/v1/hire/rpc/{fnName} with the unwrapped `{ data }` payload the screens already send. */
-export async function hireRpc<T = any>(fnName: string, data?: unknown): Promise<T> {
+export async function hireRpc<T = any>(fnName: string, data?: unknown, signal?: AbortSignal): Promise<T> {
   const mode = hireAuthMode(fnName);
   const payload = data === undefined ? {} : data;
   const response = await hireFetch(`/hire/rpc/${fnName}`, {
     method: "POST",
     data: payload,
+    signal,
     body: JSON.stringify(payload),
     mode,
     json: true,

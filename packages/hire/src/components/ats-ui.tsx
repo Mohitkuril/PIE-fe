@@ -1,17 +1,17 @@
 import type { ReactNode } from "react";
-import { Dialog, DialogContent, DialogTitle, EmptyState, ErrorState, TableSkeleton } from "@pie/ui";
+import { buttonVariants, cn, Dialog, DialogContent, DialogTitle, EmptyState, ErrorState, TableSkeleton } from "@pie/ui";
 import { STAGE_LABEL, type Stage } from "../utils/ats-shared";
 
 export const inputCls =
-  "w-full rounded-lg border border-border bg-background/60 px-3 py-2 text-sm text-foreground outline-none transition focus:border-primary/70";
-export const btnPrimary =
-  "glow-ring inline-flex items-center justify-center gap-2 rounded-lg bg-primary px-4 py-2 text-xs font-semibold text-primary-foreground transition hover:brightness-110 disabled:opacity-50";
-export const btnGhost =
-  "inline-flex items-center justify-center gap-2 rounded-lg border border-border px-3 py-2 text-xs text-muted-foreground transition hover:border-primary/50 hover:text-foreground disabled:opacity-50";
+  "min-h-10 w-full min-w-0 rounded-lg border border-input bg-card px-3.5 py-2 text-sm text-foreground outline-none transition-colors placeholder:text-muted-foreground focus:border-ring focus:ring-[3px] focus:ring-ring/15 disabled:opacity-50";
+// Also used by file-upload labels and links. Keep the same states as the shared Button.
+const actionSize = "h-auto min-h-9 max-w-full whitespace-normal py-2 text-center";
+export const btnPrimary = cn(buttonVariants({ size: "sm" }), actionSize);
+export const btnGhost = cn(buttonVariants({ variant: "outline", size: "sm" }), actionSize);
 
 export function Field({ label, children, className = "" }: { label: string; children: ReactNode; className?: string }) {
   return (
-    <label className={`block space-y-1 ${className}`}>
+    <label className={`block min-w-0 space-y-1.5 ${className}`}>
       <span className="text-sm font-medium text-foreground">{label}</span>
       {children}
     </label>
@@ -24,7 +24,7 @@ export function Modal({ title, onClose, children, wide = false }: { title: strin
     <Dialog open onOpenChange={(open) => !open && onClose()}>
       <DialogContent
         aria-describedby={undefined}
-        className={`max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] gap-0 overflow-y-auto rounded-2xl border-border bg-card p-6 shadow-2xl sm:rounded-2xl ${wide ? "max-w-3xl" : "max-w-lg"}`}
+        className={`max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] grid-cols-1 gap-0 overflow-y-auto rounded-card border-border bg-card p-4 shadow-pop sm:rounded-card sm:p-6 ${wide ? "max-w-3xl" : "max-w-lg"}`}
       >
         <DialogTitle className="mb-4 pr-8 font-display text-lg font-semibold text-foreground">{title}</DialogTitle>
         {children}
@@ -34,17 +34,18 @@ export function Modal({ title, onClose, children, wide = false }: { title: strin
 }
 
 const STAGE_TONE: Record<string, string> = {
-  sourced: "border-border text-muted-foreground",
-  submitted: "border-primary/40 text-foreground",
-  interview: "border-primary/60 text-primary",
-  offered: "border-primary bg-primary/15 text-primary",
-  hired: "border-primary bg-primary text-primary-foreground",
-  rejected: "border-border text-muted-foreground line-through",
+  sourced: "bg-secondary before:bg-muted-foreground",
+  submitted: "bg-info/10 before:bg-info",
+  shortlisted: "bg-info/10 before:bg-info",
+  interview: "bg-primary/10 before:bg-primary",
+  offered: "bg-warning/10 before:bg-warning",
+  hired: "bg-success/10 before:bg-success",
+  rejected: "bg-destructive/10 before:bg-destructive",
 };
 
 export function StageBadge({ stage }: { stage: string }) {
   return (
-    <span className={`inline-flex whitespace-nowrap rounded-full border px-2 py-0.5 text-xs font-medium ${STAGE_TONE[stage] ?? ""}`}>
+    <span className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-semibold text-foreground before:size-1.5 before:rounded-full ${STAGE_TONE[stage] ?? STAGE_TONE.sourced}`}>
       {STAGE_LABEL[stage as Stage] ?? stage}
     </span>
   );

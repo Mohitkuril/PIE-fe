@@ -20,15 +20,15 @@ export default function RiskMeter({ label, value, inverted = false }: Props) {
   const riskLabel = !isAvailable ? "N/A" : numValue <= 25 ? "Low" : numValue <= 50 ? "Moderate" : numValue <= 75 ? "High" : "Critical";
 
   return (
-    <div className={`rounded-lg p-3 ${c.bg} border border-border`}>
-      <div className="flex items-center justify-between mb-2">
+    <div className={`flex min-w-0 flex-col rounded-lg border border-border p-3 ${c.bg}`}>
+      <div className="mb-auto flex flex-wrap items-center justify-between gap-1 pb-2">
         <span className="text-xs text-foreground font-medium">{label}</span>
-        <span className={`text-xs font-bold ${c.text}`}>{isAvailable ? `${numValue}%` : "N/A"}</span>
+        <span className={`text-sm font-semibold tabular-nums ${c.text}`}>{isAvailable ? `${numValue}%` : "N/A"}</span>
       </div>
       <div className="h-1.5 rounded-full bg-secondary/50 overflow-hidden">
-        <div className={`h-full rounded-full ${c.bar} transition-all duration-700`} style={{ width: `${isAvailable ? numValue : 0}%` }} />
+        <div className={`h-full origin-left rounded-full ${c.bar} motion-safe:transition-transform motion-safe:duration-300`} style={{ transform: `scaleX(${isAvailable ? Math.max(0, Math.min(1, numValue / 100)) : 0})` }} />
       </div>
-      <span className={`text-[10px] ${c.text} mt-1 block`}>{isAvailable ? `${riskLabel} Risk` : "Not Evaluated"}</span>
+      <span className={`mt-2 block text-xs ${c.text}`}>{isAvailable ? `${riskLabel} Risk` : "Not Evaluated"}</span>
     </div>
   );
 }

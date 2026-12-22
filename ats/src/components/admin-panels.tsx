@@ -74,14 +74,14 @@ export function ClientsPanel({ token, initialAdding = false }: { token: string; 
       )}
       {edit && (
         <Modal title={edit.id ? "Edit client" : "New client"} onClose={() => setEdit(null)} wide>
-          <div className="grid grid-cols-2 gap-3">
-            <Field label="Name" className="col-span-2"><input className={inputCls} value={edit.name} onChange={set("name")} /></Field>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Field label="Name" className="sm:col-span-2"><input className={inputCls} value={edit.name} onChange={set("name")} /></Field>
             <Field label="Industry"><input className={inputCls} value={edit.industry} onChange={set("industry")} /></Field>
             <Field label="Billing %"><input type="number" step="0.01" className={inputCls} value={edit.billing_pct} onChange={set("billing_pct")} /></Field>
             <Field label="SPOC name"><input className={inputCls} value={edit.spoc_name} onChange={set("spoc_name")} /></Field>
             <Field label="SPOC phone"><input className={inputCls} value={edit.spoc_phone} onChange={set("spoc_phone")} /></Field>
-            <Field label="SPOC email" className="col-span-2"><input className={inputCls} value={edit.spoc_email} onChange={set("spoc_email")} /></Field>
-            <Field label="Interview process (in order)" className="col-span-2">
+            <Field label="SPOC email" className="sm:col-span-2"><input className={inputCls} value={edit.spoc_email} onChange={set("spoc_email")} /></Field>
+            <Field label="Interview process (in order)" className="sm:col-span-2">
               <div className="space-y-2">
                 {edit.interview_process.map((r, i) => (
                   <div key={i} className="flex items-center gap-2">
@@ -98,8 +98,8 @@ export function ClientsPanel({ token, initialAdding = false }: { token: string; 
                 <button type="button" className={btnGhost} onClick={() => setEdit({ ...edit, interview_process: [...edit.interview_process, { name: `R${edit.interview_process.length + 1}`, type: "online" }] })}><Plus className="size-3.5" /> Add round</button>
               </div>
             </Field>
-            <Field label="Notes" className="col-span-2"><textarea rows={3} className={inputCls} value={edit.notes} onChange={set("notes")} /></Field>
-            <button className={`${btnPrimary} col-span-2`} disabled={!edit.name || save.isPending} onClick={() => save.mutate()}>Save client</button>
+            <Field label="Notes" className="sm:col-span-2"><textarea rows={3} className={inputCls} value={edit.notes} onChange={set("notes")} /></Field>
+            <button className={`${btnPrimary} justify-self-end sm:col-span-2`} disabled={!edit.name || save.isPending} onClick={() => save.mutate()}>Save client</button>
           </div>
         </Modal>
       )}
@@ -177,20 +177,20 @@ export function RolesPanel({ token, model = "recruitment_consultancy", onPipelin
       )}
       {edit && (
         <Modal title={edit.id ? "Edit role" : "New role"} onClose={() => setEdit(null)} wide>
-          <div className="grid grid-cols-2 gap-3">
-            <Field label="Link existing JD (optional)" className="col-span-2">
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Field label="Link existing JD (optional)" className="sm:col-span-2">
               <select className={inputCls} value={edit.job_id} onChange={(e) => linkJob(e.target.value)}><option value="">—</option>{(jobs.data ?? []).map((j) => <option key={j.id} value={j.id}>{j.title}</option>)}</select>
             </Field>
             <Field label="Title"><input className={inputCls} value={edit.title} onChange={set("title")} /></Field>
             {capabilities.clients && <Field label="Client"><select className={inputCls} value={edit.client_id} onChange={set("client_id")}><option value="">—</option>{(clients.data ?? []).map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select></Field>}
-            <Field label="Skills" className="col-span-2"><input className={inputCls} value={edit.skills} onChange={set("skills")} /></Field>
+            <Field label="Skills" className="sm:col-span-2"><input className={inputCls} value={edit.skills} onChange={set("skills")} /></Field>
             <Field label="Location"><input className={inputCls} value={edit.location} onChange={set("location")} /></Field>
             <Field label="Status"><select className={inputCls} value={edit.status} onChange={set("status")}><option value="open">Open</option><option value="on_hold">On hold</option><option value="closed">Closed</option></select></Field>
             <Field label="Min exp (yrs)"><input type="number" className={inputCls} value={edit.exp_min} onChange={set("exp_min")} /></Field>
             <Field label="Max exp (yrs)"><input type="number" className={inputCls} value={edit.exp_max} onChange={set("exp_max")} /></Field>
             <Field label="Open positions"><input type="number" className={inputCls} value={edit.open_positions} onChange={set("open_positions")} /></Field>
-            <Field label="Job description" className="col-span-2"><textarea rows={6} className={inputCls} value={edit.jd_text} onChange={set("jd_text")} /></Field>
-            <button className={`${btnPrimary} col-span-2`} disabled={!edit.title || save.isPending} onClick={() => save.mutate()}>Save role</button>
+            <Field label="Job description" className="sm:col-span-2"><textarea rows={6} className={inputCls} value={edit.jd_text} onChange={set("jd_text")} /></Field>
+            <button className={`${btnPrimary} justify-self-end sm:col-span-2`} disabled={!edit.title || save.isPending} onClick={() => save.mutate()}>Save role</button>
           </div>
         </Modal>
       )}

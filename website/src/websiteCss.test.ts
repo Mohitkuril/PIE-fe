@@ -18,7 +18,8 @@ function selectors() {
 describe("website stylesheet", () => {
   it("emits only utilities and references the shared theme, so it can't restyle the app", () => {
     expect(code).toMatch(/@reference "@pie\/ui\/styles\.css";/);
-    expect(code).toMatch(/@import "tailwindcss\/utilities\.css" layer\(utilities\) source\(none\);/);
+    expect(code).toMatch(/\.piehire-site\s*\{\s*@tailwind utilities source\(none\);\s*\}/);
+    expect(code).not.toContain('import "tailwindcss/utilities.css"');
     expect(code).not.toMatch(/@import "tailwindcss";|@import "@pie\/ui\/styles\.css"|:root|@theme/);
   });
 

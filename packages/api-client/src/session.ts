@@ -108,7 +108,16 @@ export function setAuthMode(mode: AuthMode): void {
   }
 }
 
+let generation = 0;
+export const sessionGeneration = () => generation;
+
+export function beginSessionChange(): void {
+  generation++;
+  storage()?.removeItem("plutus_session");
+}
+
 export function clearSessionStorage(): void {
+  beginSessionChange();
   const ls = storage();
   ls?.removeItem(ACCESS_TOKEN_KEY);
   ls?.removeItem(REFRESH_TOKEN_KEY);

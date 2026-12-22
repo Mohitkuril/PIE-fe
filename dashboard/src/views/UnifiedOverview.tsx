@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
-import { ArrowRight } from "lucide-react";
+import { ArrowRight, Brain, BriefcaseBusiness, CalendarClock, CircleAlert, Coins, FileCheck2, FileSearch, GitCompare, LayoutDashboard, Users, Workflow } from "lucide-react";
 import { hasFeature, useAuth } from "@pie/auth";
 import { creditsApi, visibleWallets, type UnifiedDashboard } from "@pie/api-client";
 import { BlockSkeleton, ErrorState, InkPanel, MetricGrid, SectionCard, type Metric } from "@pie/ui";
@@ -12,8 +12,8 @@ const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one :
 
 function OpenAll({ label, onClick }: { label: string; onClick: () => void }) {
   return (
-    <button type="button" onClick={onClick} className="inline-flex cursor-pointer items-center gap-1 rounded-sm text-xs font-semibold text-primary hover:underline">
-      {label} <ArrowRight className="h-3 w-3" aria-hidden="true" />
+    <button type="button" onClick={onClick} className="inline-flex min-h-9 cursor-pointer items-center gap-1.5 rounded-sm text-sm font-semibold text-primary hover:underline">
+      {label} <ArrowRight className="size-4" aria-hidden="true" />
     </button>
   );
 }
@@ -57,10 +57,11 @@ export function UnifiedOverview({ base, canAnalyze }: { base: "/admin" | "/user"
   const pool = data.shared.candidate_pool.total;
   const wallets = visibleWallets(data.shared.credits, (c) => hasFeature(user, c));
   const shared: Metric[] = [
-    { label: "Job Descriptions", value: jobs.total, hint: `${jobs.open} open`, onClick: () => navigate(`${base}/jobs`) },
-    { label: "Candidate Pool", value: pool, onClick: () => navigate(`${base}/candidates`) },
+    { label: "Job Descriptions", icon: BriefcaseBusiness, value: jobs.total, hint: `${jobs.open} open`, onClick: () => navigate(`${base}/jobs`) },
+    { label: "Candidate Pool", icon: Users, value: pool, hint: "All candidates", onClick: () => navigate(`${base}/candidates`) },
     ...wallets.map<Metric>((w) => ({
       label: `${w.label} credits`,
+      icon: w.credit_type === "ai_interview" ? CalendarClock : w.credit_type === "ai_screening" ? Brain : FileSearch,
       value: w.balance,
       hint: w.balance <= 0 ? "out of credits" : w.monthly_allowance ? `${w.monthly_allowance}/month allowance` : "balance",
       tone: w.balance <= 0 ? "warn" : undefined,
@@ -71,13 +72,13 @@ export function UnifiedOverview({ base, canAnalyze }: { base: "/admin" | "/user"
   const pie = canPie ? data.pie : undefined;
   const hire = canHire ? data.hire : undefined;
   const quickLinks = [
-    { label: "Job Descriptions", to: `${base}/jobs`, show: true },
-    { label: "Candidate Pool", to: `${base}/candidates`, show: true },
-    { label: "New CV Analysis", to: `${base}/analysis`, show: !!pie && canAnalyze },
-    { label: "Compare", to: `${base}/compare`, show: !!pie && canAnalyze },
-    { label: "Hire Dashboard", to: "/hire/dashboard", show: !!hire },
-    { label: "ATS", to: "/hire/ats", show: !!hire },
-    { label: "Credits", to: "/admin/credits", show: base === "/admin" },
+    { label: "Job Descriptions", icon: BriefcaseBusiness, to: `${base}/jobs`, show: true },
+    { label: "Candidate Pool", icon: Users, to: `${base}/candidates`, show: true },
+    { label: "New CV Analysis", icon: Brain, to: `${base}/analysis`, show: !!pie && canAnalyze },
+    { label: "Compare", icon: GitCompare, to: `${base}/compare`, show: !!pie && canAnalyze },
+    { label: "Hire Dashboard", icon: LayoutDashboard, to: "/hire/dashboard", show: !!hire },
+    { label: "ATS", icon: Workflow, to: "/hire/ats", show: !!hire },
+    { label: "Credits", icon: Coins, to: "/admin/credits", show: base === "/admin" },
   ].filter((q) => q.show);
   const openReport = (id: number, jdId?: number | null) => navigate(`${base}/report/${id}${jdId ? `/${jdId}` : ""}`);
 
@@ -90,15 +91,15 @@ export function UnifiedOverview({ base, canAnalyze }: { base: "/admin" | "/user"
           labelledBy="pulse-heading"
         >
           {quickLinks.length > 0 && (
-            <nav aria-label="Quick links" data-testid="unified-quick-links" className="flex flex-wrap gap-2 px-6 pt-5 sm:px-8">
-              {quickLinks.map((q) => (
+            <nav aria-label="Quick links" data-testid="unified-quick-links" className="grid grid-cols-2 gap-2 px-(--panel-gutter) pt-5 sm:flex sm:flex-wrap">
+              {quickLinks.map(({ label, icon: Icon, to }) => (
                 <button
-                  key={q.to}
+                  key={to}
                   type="button"
-                  onClick={() => navigate(q.to)}
-                  className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-full border border-white/15 px-3.5 text-sm font-medium text-ink-foreground transition-colors duration-150 hover:bg-white/10"
+                  onClick={() => navigate(to)}
+                  className="inline-flex min-h-10 cursor-pointer items-center gap-2 rounded-2xl border border-white/15 bg-white/5 px-3 py-1 text-left text-xs font-medium sm:rounded-full sm:text-sm text-ink-foreground transition-colors hover:border-white/30 hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-coral sm:min-h-9"
                 >
-                  {q.label} <ArrowRight className="h-3.5 w-3.5 text-ink-muted" aria-hidden="true" />
+                  <Icon className="size-4 text-coral" aria-hidden="true" />{label}
                 </button>
               ))}
             </nav>
@@ -125,14 +126,14 @@ export function UnifiedOverview({ base, canAnalyze }: { base: "/admin" | "/user"
                 className="h-full"
               >
                 <MetricGrid items={[
-                  { label: "CV analyses", value: pie.analyses.total },
-                  { label: "In progress", value: pie.analyses.pending },
-                  { label: "Failed", value: pie.analyses.failed, tone: pie.analyses.failed ? "warn" : undefined },
-                  { label: "Avg score", value: pie.average_score },
+                  { label: "CV analyses", value: pie.analyses.total, icon: FileSearch },
+                  { label: "In progress", value: pie.analyses.pending, icon: Workflow },
+                  { label: "Failed", value: pie.analyses.failed, tone: pie.analyses.failed ? "warn" : undefined, icon: CircleAlert },
+                  { label: "Avg score", value: pie.average_score, icon: FileCheck2 },
                 ]} className="border-b border-border" />
                 <div className="overflow-x-auto">
                   <table className="data-table min-w-[520px]">
-                    <thead><tr><th>Candidate</th><th>Score</th><th>Status</th><th>Date</th></tr></thead>
+                    <thead><tr><th>Candidate</th><th className="text-right">Score</th><th>Status</th><th>Date</th></tr></thead>
                     <tbody>
                       {pie.recent.length === 0 ? (
                         <tr><td colSpan={4} className="text-center text-sm text-muted-foreground">No CV analyses yet.</td></tr>
@@ -149,7 +150,7 @@ export function UnifiedOverview({ base, canAnalyze }: { base: "/admin" | "/user"
                             <p className="truncate text-sm font-semibold text-foreground">{a.candidate_name || "Unnamed candidate"}</p>
                             <p className="truncate text-xs text-muted-foreground">{a.job_title || "No job linked"}</p>
                           </td>
-                          <td className="font-display text-lg font-semibold text-foreground">{a.score ?? "—"}</td>
+                          <td className="text-right font-display text-lg font-semibold text-foreground">{a.score ?? "—"}</td>
                           <td className="font-mono text-xs uppercase text-muted-foreground">{a.status}</td>
                           <td className="whitespace-nowrap text-sm text-muted-foreground">{fmtDate(a.created_at)}</td>
                         </tr>
@@ -170,20 +171,20 @@ export function UnifiedOverview({ base, canAnalyze }: { base: "/admin" | "/user"
                 className="h-full"
               >
                 <MetricGrid items={[
-                  { label: "Active roles", value: hire.roles.active, hint: `${hire.roles.total} total`, onClick: () => navigate("/hire/ats") },
-                  { label: "Pipeline", value: hire.candidates.total, hint: `${hire.candidates.pending_review} to review`, onClick: () => navigate("/hire/ats") },
-                  { label: "Interviews", value: hire.interviews.upcoming, hint: "upcoming", onClick: () => navigate("/hire/dashboard") },
-                  { label: "AI assessments", value: hire.assessments.open, hint: `${hire.assessments.in_progress} live · ${hire.assessments.completed} done`, onClick: () => navigate("/hire/dashboard") },
+                  { label: "Active roles", icon: BriefcaseBusiness, value: hire.roles.active, hint: `${hire.roles.total} total`, onClick: () => navigate("/hire/ats") },
+                  { label: "Pipeline", icon: Workflow, value: hire.candidates.total, hint: `${hire.candidates.pending_review} to review`, onClick: () => navigate("/hire/ats") },
+                  { label: "Interviews", icon: CalendarClock, value: hire.interviews.upcoming, hint: "upcoming", onClick: () => navigate("/hire/dashboard") },
+                  { label: "AI assessments", icon: Brain, value: hire.assessments.open, hint: `${hire.assessments.in_progress} live · ${hire.assessments.completed} done`, onClick: () => navigate("/hire/dashboard") },
                 ]} className="border-b border-border" />
-                <div className="px-6 py-4">
+                <div className="px-4 py-4 sm:px-6">
                   <p className="label-mono text-muted-foreground">Recent hiring activity</p>
                   {hire.recent_activity.length === 0 ? (
                     <p className="py-4 text-sm text-muted-foreground">No hiring activity yet.</p>
                   ) : (
                     <ul className="mt-2 divide-y divide-border/70">
                       {hire.recent_activity.map((e) => (
-                        <li key={e.id} className="flex items-start justify-between gap-3 py-3">
-                          <span className="min-w-0 text-sm text-foreground">
+                        <li key={e.id} className="flex flex-col items-start justify-between gap-1 py-3 sm:flex-row sm:gap-3">
+                          <span className="min-w-0 text-sm text-foreground [overflow-wrap:anywhere]">
                             <span className="font-semibold">{e.candidate_name}</span>
                             <span className="text-muted-foreground"> · {e.summary || e.kind}</span>
                           </span>

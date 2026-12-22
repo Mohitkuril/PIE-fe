@@ -9,15 +9,11 @@ export function ThemeToggle() {
     <button
       type="button"
       onClick={() => setTheme(next)}
-      className="flex items-center justify-center shrink-0 w-8 h-8 rounded-md transition-colors hover:bg-secondary text-muted-foreground hover:text-foreground"
+      className="flex items-center justify-center shrink-0 size-10 rounded-full transition-colors hover:bg-secondary text-muted-foreground hover:text-foreground"
       title={`Switch to ${next} theme`}
       aria-label={`Switch to ${next} theme`}
     >
-      {resolvedTheme === "light" ? (
-        <Sun className="h-4 w-4" />
-      ) : (
-        <Moon className="h-4 w-4" />
-      )}
+      {resolvedTheme === "light" ? <Moon size={18} /> : <Sun size={18} />}
     </button>
   )
 }

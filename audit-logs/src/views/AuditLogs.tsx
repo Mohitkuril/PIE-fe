@@ -6,7 +6,7 @@ import { detailsText, formatAuditTime, shortAction } from "./audit-logs";
 import { Badge, Button, cn, EmptyState, ErrorState, Input, Label, Page, PageHeader, SectionCard, SEGMENT_LIST, segmentClass, Table, TableBody, TableCell, TableHead, TableHeader, TableRow, TableSkeleton } from "@pie/ui";
 
 const PAGE_SIZE = 20;
-const SELECT = "flex h-9 w-full rounded-md border border-input bg-background px-3 text-sm";
+const SELECT = "flex h-10 w-full min-w-0 rounded-md border border-input bg-card px-3 text-sm";
 const RESULTS = [{ value: "all", label: "All" }, { value: "true", label: "Succeeded" }, { value: "false", label: "Failed" }] as const;
 /** Quick date ranges; the API filters by UTC calendar dates, inclusive. */
 const RANGES = [{ days: 0, label: "Today" }, { days: 6, label: "7 days" }, { days: 29, label: "30 days" }];
@@ -97,8 +97,8 @@ export default function AuditLogsPage() {
           </Button>
         )}
       >
-        <div className="grid grid-cols-1 gap-4 px-6 py-5 md:grid-cols-2 xl:grid-cols-4">
-          <div className="space-y-2">
+        <div className="grid grid-cols-1 gap-4 px-(--panel-gutter) py-5 md:grid-cols-2 xl:grid-cols-4">
+          <div className="grid min-w-0 content-start gap-2">
             <Label htmlFor="audit-action">Action</Label>
             <select id="audit-action" className={SELECT} value={action} onChange={(e) => { setAction(e.target.value); setPage(1); }}>
               {ACTION_OPTIONS.map((opt) => (
@@ -106,10 +106,10 @@ export default function AuditLogsPage() {
               ))}
             </select>
           </div>
-          <div className="space-y-2 xl:col-span-2">
+          <div className="grid min-w-0 content-start gap-2 xl:col-span-2">
             <Label htmlFor="audit-actor">Actor email</Label>
-            <div className="flex gap-2">
-              <div className="relative flex-1">
+            <div className="flex flex-wrap gap-2">
+              <div className="relative min-w-0 flex-[1_1_13rem]">
                 <Search className="absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
                 <Input
                   id="audit-actor"
@@ -120,12 +120,12 @@ export default function AuditLogsPage() {
                   onKeyDown={(e) => { if (e.key === "Enter") applyActor(); }}
                 />
               </div>
-              <Button type="button" variant="outline" onClick={applyActor}>Apply actor filter</Button>
+              <Button type="button" variant="outline" className="grow" onClick={applyActor}>Apply actor filter</Button>
             </div>
           </div>
-          <div className="space-y-2">
-            <span className="text-sm font-medium" id="audit-result-label">Result</span>
-            <div className={SEGMENT_LIST} role="group" aria-labelledby="audit-result-label">
+          <div className="grid min-w-0 content-start gap-2">
+            <span className="text-sm leading-none font-medium" id="audit-result-label">Result</span>
+            <div className={cn(SEGMENT_LIST, "flex w-full [&>button]:h-8 [&>button]:grow [&>button]:px-2 [&>button]:text-xs")} role="group" aria-labelledby="audit-result-label">
               {RESULTS.map((r) => (
                 <button key={r.value} type="button" aria-pressed={success === r.value} className={segmentClass(success === r.value)}
                   onClick={() => { setSuccess(r.value); setPage(1); }}>
@@ -134,17 +134,17 @@ export default function AuditLogsPage() {
               ))}
             </div>
           </div>
-          <div className="space-y-2">
+          <div className="grid min-w-0 content-start gap-2">
             <Label htmlFor="audit-since">From date</Label>
             <Input id="audit-since" type="date" value={since} onChange={(e) => { setSince(e.target.value); setPage(1); }} />
           </div>
-          <div className="space-y-2">
+          <div className="grid min-w-0 content-start gap-2">
             <Label htmlFor="audit-until">To date</Label>
             <Input id="audit-until" type="date" value={until} onChange={(e) => { setUntil(e.target.value); setPage(1); }} />
           </div>
-          <div className="space-y-2 xl:col-span-2">
-            <span className="text-sm font-medium" id="audit-range-label">Quick range</span>
-            <div className={SEGMENT_LIST} role="group" aria-labelledby="audit-range-label">
+          <div className="grid min-w-0 content-start gap-2 xl:col-span-2">
+            <span className="text-sm leading-none font-medium" id="audit-range-label">Quick range</span>
+            <div className={cn(SEGMENT_LIST, "flex w-full [&>button]:h-8 [&>button]:grow [&>button]:px-2 [&>button]:text-xs")} role="group" aria-labelledby="audit-range-label">
               <button type="button" aria-pressed={!since && !until} className={segmentClass(!since && !until)} onClick={() => setRange("", "")}>Any time</button>
               {RANGES.map((r) => {
                 const on = since === utcDate(r.days) && until === utcDate(0);
@@ -230,7 +230,7 @@ export default function AuditLogsPage() {
           </Table>
         )}
 
-        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border px-6 py-4 text-sm text-muted-foreground">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border px-(--panel-gutter) py-4 text-sm text-muted-foreground">
           <span>
             Showing <span className="font-medium text-foreground">{rows.length}</span> of{" "}
             <span className="font-medium text-foreground">{total}</span> events

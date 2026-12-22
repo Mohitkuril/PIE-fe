@@ -332,7 +332,7 @@ export default function GlobalDatabase() {
           </Button>
         }
       >
-        <div className="px-6 pb-6 pt-6 sm:px-8 sm:pb-8">
+        <div className="p-(--panel-gutter)">
           <SearchInput
             className="sm:max-w-none [&_input]:bg-card [&_input]:text-foreground"
             label="Search candidates"
@@ -404,7 +404,7 @@ export default function GlobalDatabase() {
         </Table>
 
         {!isLoading && !loadError && total > 0 && (
-          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border px-6 py-3 text-xs text-muted-foreground">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border px-(--panel-gutter) py-3 text-xs text-muted-foreground">
             <span aria-live="polite">{rangeText(page, PAGE_SIZE, total, "candidates")}</span>
             {totalPages > 1 && (
               <div className="flex items-center gap-2">

@@ -1,9 +1,9 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
-import { ArrowRight, Building2, ShieldAlert, Sliders } from "lucide-react";
+import { ArrowRight, BadgeCheck, Building2, ClipboardList, ShieldAlert, Sliders, Users, Video } from "lucide-react";
 import { AppShell, ScoreBar } from "@pie/hire/components/ui-kit";
-import { BlockSkeleton, Button, EmptyState, ErrorState, MetricGrid, SearchInput, SectionCard } from "@pie/ui";
+import { BlockSkeleton, Button, EmptyState, ErrorState, InkPanel, MetricGrid, SearchInput } from "@pie/ui";
 import { readSession } from "@pie/hire/utils/session-client";
 import {
   DEFAULT_FORENSICS_SENSITIVITY,
@@ -26,7 +26,7 @@ import { PIE_MANAGED_LINKS } from "@pie/hire/utils/pie-managed";
 function ManagedInPie({ isSuper }: { isSuper: boolean }) {
   const links = isSuper ? PIE_MANAGED_LINKS.super_admin : PIE_MANAGED_LINKS.admin;
   return (
-    <div className="panel p-6" data-testid="managed-in-pie">
+    <div className="panel p-4 sm:p-6" data-testid="managed-in-pie">
       <h3 className="text-base font-semibold text-foreground">
         {isSuper ? "Organisations and access" : "Team and access"}
       </h3>
@@ -93,21 +93,21 @@ function AdminConsole() {
       ) : !token || analytics.isLoading ? (
         <BlockSkeleton count={5} className="md:grid-cols-5 lg:grid-cols-5" />
       ) : (
-      <SectionCard title={isSuper ? "Platform numbers" : "Team numbers"}>
-        <MetricGrid
+      <InkPanel title={isSuper ? "Platform numbers" : "Team numbers"}>
+        <MetricGrid tone="ink" className="mt-6"
           items={[
-            { label: isSuper ? "Recruiters" : "Team recruiters", value: a?.totals.recruiters, hint: isSuper ? `${a?.totals.managers ?? "—"} managers` : "Reporting to you" },
-            { label: "AI interviews", value: a?.totals.interviews },
-            { label: "Assessments run", value: a?.totals.attempts },
-            { label: "Completed", value: a?.totals.completed, hint: "Reports generated" },
-            { label: "Authenticity flags", value: a?.totals.flagged, hint: "Score below 70", tone: a?.totals.flagged ? "warn" : undefined },
+            { icon: Users, label: isSuper ? "Recruiters" : "Team recruiters", value: a?.totals.recruiters, hint: isSuper ? `${a?.totals.managers ?? "—"} managers` : "Reporting to you" },
+            { icon: Video, label: "AI interviews", value: a?.totals.interviews },
+            { icon: ClipboardList, label: "Assessments run", value: a?.totals.attempts },
+            { icon: BadgeCheck, label: "Completed", value: a?.totals.completed, hint: "Reports generated" },
+            { icon: ShieldAlert, label: "Authenticity flags", value: a?.totals.flagged, hint: "Score below 70", tone: a?.totals.flagged ? "warn" : undefined },
           ]}
         />
-      </SectionCard>
+      </InkPanel>
       )}
 
-      <div className="mt-8 grid gap-6 lg:grid-cols-3">
-        <div className="panel p-6">
+      <div className="mt-6 grid gap-6 xl:grid-cols-3">
+        <div className="panel p-4 sm:p-6">
           <h3 className="text-base font-semibold text-foreground">
             {isSuper ? "Platform AI performance" : "Team AI performance"}
           </h3>
@@ -120,7 +120,7 @@ function AdminConsole() {
           </div>
         </div>
 
-        <div className="panel p-6">
+        <div className="panel p-4 sm:p-6">
           <h3 className="text-base font-semibold text-foreground">Outcome distribution</h3>
           <div className="mt-5 space-y-5 text-xs">
             {analytics.isLoading && <p className="text-muted-foreground" role="status">Loading distribution…</p>}
@@ -279,8 +279,8 @@ function ForensicsControls({ token }: { token: string }) {
   const dirty = !!draft && !!saved && JSON.stringify(draft) !== JSON.stringify(saved);
 
   return (
-    <section className="mt-10 grid gap-6 lg:grid-cols-2">
-      <div className="panel p-6">
+    <section className="mt-6 grid gap-6 lg:grid-cols-2">
+      <div className="panel p-4 sm:p-6">
         <div className="flex items-center gap-2">
           <Sliders className="size-4 text-primary" aria-hidden="true" />
           <h3 className="text-base font-semibold text-foreground">Forensics sensitivity</h3>
@@ -326,7 +326,7 @@ function ForensicsControls({ token }: { token: string }) {
         </div>
       </div>
 
-      <div className="panel p-6">
+      <div className="panel p-4 sm:p-6">
         <div className="flex items-center gap-2">
           <ShieldAlert className="size-4 text-primary" aria-hidden="true" />
           <h3 className="text-base font-semibold text-foreground">Detector accuracy, last {acc?.window_days ?? 90} days</h3>

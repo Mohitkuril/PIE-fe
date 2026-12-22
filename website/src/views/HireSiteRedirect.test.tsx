@@ -26,9 +26,9 @@ describe("old /hire/site URLs", () => {
   it.each([
     ["/hire/site", "/#hire"],
     ["/hire/site/", "/#hire"],
-    ["/hire/site/platform", "/#hire-platform"],
-    ["/hire/site/integrity", "/#hire-integrity"],
-    ["/hire/site/access-layers", "/#hire-access"],
+    ["/hire/site/platform", "/#hire"],
+    ["/hire/site/integrity", "/#hire"],
+    ["/hire/site/access-layers", "/#hire"],
     ["/hire/site/contact", "/#contact"],
     ["/hire/site/anything-else", "/#hire"],
   ])("%s goes to %s", (from, to) => {

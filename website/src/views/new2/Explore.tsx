@@ -1,7 +1,7 @@
-import { createContext, useContext, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { useContext, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { Views } from "./previewContext";
 import { ArrowRight, CheckCircle, ChevronDown, FileText, Link2, Mic, Smartphone, X } from "lucide-react";
-import gsap from "gsap";
-import { ScrollTrigger } from "gsap/ScrollTrigger";
+import { motion } from "./useStoryMotion";
 import { workspaceViews } from "./workspaceData";
 import "./explore.css";
 
@@ -11,8 +11,6 @@ const groups = {
   workspace: workspaceViews,
 };
 type Group = keyof typeof groups;
-export const defaults = { pie: 1, hire: 0, workspace: 0 };
-export const Views = createContext({ selected: defaults, select: (_group: Group, _index: number) => {} });
 
 export function ProductMenu() {
   const {select} = useContext(Views);
@@ -35,11 +33,12 @@ export function ProductMenu() {
 
 export function Switcher({group}:{group:Exclude<Group,"workspace">}) {
   const {selected,select}=useContext(Views);
+  const activeIndex = selected[group];
   useLayoutEffect(()=>{
     if(!window.matchMedia?.("(prefers-reduced-motion: no-preference)").matches) return;
-    const frame=requestAnimationFrame(()=>ScrollTrigger.refresh());
+    const frame=requestAnimationFrame(()=>motion?.ScrollTrigger.refresh());
     return ()=>cancelAnimationFrame(frame);
-  },[selected[group]]);
+  },[activeIndex]);
   return <div className="ph-switch" role="group" aria-label={group+" preview"}>
     {groups[group].map((name,i)=>{
       return <button key={name} type="button" aria-pressed={selected[group]===i} onClick={()=>select(group,i)}>
@@ -52,6 +51,8 @@ export function Switcher({group}:{group:Exclude<Group,"workspace">}) {
 export function Panel({children}:{children:ReactNode}) {
   const ref=useRef<HTMLDivElement>(null);
   useLayoutEffect(()=>{
+    if (!motion) return;
+    const { gsap } = motion;
     const ctx=gsap.context(()=>{
       if(window.matchMedia?.("(prefers-reduced-motion: no-preference)").matches){
         gsap.from(ref.current,{opacity:.35,y:14,duration:.4});

@@ -111,17 +111,17 @@ export function CandidatesPanel({ token, model = "recruitment_consultancy", revi
           <Empty description="Add one by hand, or import CVs or a spreadsheet." action={<Button compact size="sm" onClick={() => setAdding(true)}><Plus />Add candidate</Button>}>No candidates yet</Empty>
         )
       ) : view === "board" && !review ? (
-        <div className="grid gap-3 overflow-x-auto md:grid-cols-3 xl:grid-cols-6">
+        <div className="grid grid-flow-col auto-cols-[minmax(min(82%,224px),1fr)] gap-3 overflow-x-auto pb-3">
           {STAGES.map((s) => (
-            <div key={s} className="panel min-w-[180px] p-3" onDragOver={(e) => e.preventDefault()} onDrop={(e) => {
+            <div key={s} className="panel p-3" onDragOver={(e) => e.preventDefault()} onDrop={(e) => {
               const c = data.find((x) => x.id === e.dataTransfer.getData("id"));
               if (c && c.stage !== s) changeStage(c, s);
             }}>
-              <p className="mb-2 flex justify-between text-[11px] font-semibold uppercase tracking-wider text-primary">{STAGE_LABEL[s]}<span>{data.filter((c) => c.stage === s).length}</span></p>
+              <p className="label-mono mb-3 flex items-center justify-between gap-2 text-foreground">{STAGE_LABEL[s]}<span>{data.filter((c) => c.stage === s).length}</span></p>
               <div className="space-y-2">
                 {data.filter((c) => c.stage === s).map((c) => (
                   <Link key={c.id} to={`/hire/ats/candidates/${c.id}`} draggable={!c.job_attachment_only} onDragStart={(e) => e.dataTransfer.setData("id", c.id)}
-                    className="block rounded-lg border border-border bg-background/60 p-2 text-xs transition hover:border-primary/60">
+                    className="block rounded-lg border border-border bg-background/60 p-3 text-sm transition-colors hover:border-primary/60">
                     <p className="font-medium text-foreground">{c.full_name}</p>
                     <p className="truncate text-muted-foreground">{c.current_company || c.skills || c.email}</p>
                     {c.ai_recommendation && <p className="mt-1 text-[10px] text-primary">AI: {c.ai_recommendation}</p>}
@@ -237,17 +237,17 @@ function AddCandidate({ token, model, roles, onClose, onSaved }: { token: string
           <Upload className="size-3.5" /> {parsing ? "Reading résumé…" : f.resume_name || "Upload résumé (PDF / DOCX) to auto-fill"}
           <input type="file" hidden accept=".pdf,.doc,.docx,.txt" onChange={(e) => e.target.files?.[0] && onFile(e.target.files[0])} />
         </label>
-        <div className="grid grid-cols-2 gap-3">
-          <Field label="Full name" className="col-span-2"><input className={inputCls} value={f.full_name} onChange={set("full_name")} /></Field>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Field label="Full name" className="sm:col-span-2"><input className={inputCls} value={f.full_name} onChange={set("full_name")} /></Field>
           <Field label="Email"><input className={inputCls} value={f.email} onChange={set("email")} /></Field>
           <Field label="Phone"><input className={inputCls} value={f.phone} onChange={set("phone")} /></Field>
           <Field label="Current company"><input className={inputCls} value={f.current_company} onChange={set("current_company")} /></Field>
           <Field label="Experience (years)"><input type="number" className={inputCls} value={f.experience_years} onChange={(e) => setF({ ...f, experience_years: Number(e.target.value) })} /></Field>
-          <Field label="Skills" className="col-span-2"><input className={inputCls} value={f.skills} onChange={set("skills")} placeholder="comma separated" /></Field>
+          <Field label="Skills" className="sm:col-span-2"><input className={inputCls} value={f.skills} onChange={set("skills")} placeholder="comma separated" /></Field>
           {capabilities.clients && <Field label="Sourced for client"><select className={inputCls} value={clientId} onChange={(e) => { setClientId(e.target.value); setF({ ...f, role_id: "" }); }}><option value="">All clients…</option>{clientList.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select></Field>}
           <Field label="Role"><select className={inputCls} value={f.role_id} onChange={(e) => { const r = roles.find((x) => x.id === e.target.value); setF({ ...f, role_id: e.target.value }); if (r?.client_id) setClientId(r.client_id); }}><option value="">—</option>{shownRoles.map((r) => <option key={r.id} value={r.id}>{r.title}{!clientId && r.client_id ? ` · ${clientList.find((c) => c.id === r.client_id)?.name ?? ""}` : ""}</option>)}</select></Field>
-          {clientId && !shownRoles.length && <p className="col-span-2 text-xs text-muted-foreground">This client has no roles yet — add one in the Roles tab so the candidate can be linked to it.</p>}
-          <Field label="Source" className="col-span-2"><select className={inputCls} value={f.source} onChange={set("source")}>{SOURCES.map((s) => <option key={s}>{s}</option>)}</select></Field>
+          {clientId && !shownRoles.length && <p className="sm:col-span-2 text-xs text-muted-foreground">This client has no roles yet — add one in the Roles tab so the candidate can be linked to it.</p>}
+          <Field label="Source" className="sm:col-span-2"><select className={inputCls} value={f.source} onChange={set("source")}>{SOURCES.map((s) => <option key={s}>{s}</option>)}</select></Field>
         </div>
         {dup && (
           <div className="rounded-lg border border-primary/60 bg-primary/10 p-3 text-xs text-foreground">

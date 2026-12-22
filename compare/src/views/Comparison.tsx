@@ -2,11 +2,10 @@ import { useState, useMemo } from "react";
 import RadarChart from "@pie/ui/charts/RadarChart";
 import HiringClassificationBadge from "@pie/ui/charts/HiringClassificationBadge";
 import ConfidenceBadge from "@pie/ui/charts/ConfidenceBadge";
-import { GitCompare, ArrowRight, X, ChevronDown, Loader2, Users } from "lucide-react";
+import { GitCompare, ArrowRight, Check, X, ChevronDown, Loader2, Users } from "lucide-react";
 import { useNavigate, useLocation } from "react-router-dom";
 import { BlockSkeleton, EmptyState, ErrorState, InkPanel, Page, PageHeader, SearchInput, SectionCard } from "@pie/ui";
 import { Button } from "@pie/ui";
-import { ScrollArea } from "@pie/ui";
 import { Label } from "@pie/ui";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@pie/ui";
 import { useQuery } from "@tanstack/react-query";
@@ -289,29 +288,29 @@ export default function ComparisonPage() {
     <Page>
       <PageHeader eyebrow="PIE · Compare" title="Candidate Comparison" description="Pick a job, then choose 2 to 4 of its candidates to compare side by side." />
 
-      <section aria-label="Comparison setup" className="flex flex-col gap-4 rounded-card border border-border bg-card p-5 shadow-card md:flex-row md:items-end">
-        <div className="w-full flex-1 md:w-auto">
+      <section aria-label="Comparison setup" className="grid min-w-0 grid-cols-1 items-end gap-4 rounded-card border border-border bg-card p-4 shadow-card sm:p-6 md:grid-cols-[minmax(0,1fr)_auto]">
+        <div className="min-w-0">
           <Label htmlFor="compare-jd" className="label-mono mb-2 block text-muted-foreground">Step 1 · Job description</Label>
           <Select value={selectedJdId} onValueChange={handleJdSelect} disabled={isLoadingJDs}>
-            <SelectTrigger id="compare-jd" className="w-full md:w-[360px]">
+            <SelectTrigger id="compare-jd" className="w-full [&>span]:min-w-0 [&>span]:truncate">
               <SelectValue placeholder={isLoadingJDs ? "Loading jobs…" : jds.length === 0 ? "No job descriptions yet" : "Choose a job description"} />
             </SelectTrigger>
-            <SelectContent>
+            <SelectContent className="w-(--radix-select-trigger-width)">
               {jds.map((jd: JobDescription) => (
                 <SelectItem key={jd.id} value={String(jd.id)}>
-                  {jd.title} — {jd.department}
+                  {[jd.title, jd.department].filter(Boolean).join(" · ")}
                 </SelectItem>
               ))}
             </SelectContent>
           </Select>
         </div>
 
-        <div className="flex w-full flex-col gap-2 md:w-auto md:items-end">
+        <div className="flex min-w-0 flex-col gap-2">
           <span className="label-mono text-muted-foreground">Step 2 · Candidates</span>
           <Button
             variant={selectedJdId && selected.length < 2 ? "default" : "outline"}
             onClick={() => setShowSelector(!showSelector)}
-            className="gap-1.5"
+            className="h-auto min-h-10 gap-1.5 whitespace-normal px-3 md:px-5"
             disabled={!selectedJdId}
             aria-expanded={showSelector}
             aria-controls="compare-candidate-picker"
@@ -324,9 +323,9 @@ export default function ComparisonPage() {
       </section>
 
       {showSelector && selectedJdId && (
-        <section id="compare-candidate-picker" aria-label="Candidate picker" className="animate-fade-in rounded-card border border-border bg-card p-4 shadow-pop">
+        <section id="compare-candidate-picker" aria-label="Candidate picker" className="min-w-0 rounded-card border border-border bg-card p-4 shadow-card motion-safe:animate-fade-in sm:p-6">
           <SearchInput className="mb-2 sm:max-w-none" label="Search candidates" placeholder="Search by name or email…" value={search} onChange={setSearch} />
-          <ScrollArea className="max-h-56">
+          <div className="max-h-60 overflow-y-auto overscroll-contain">
             {isLoadingCandidates ? (
               <div className="flex items-center justify-center gap-2 py-6 text-center text-xs text-muted-foreground">
                 <Loader2 className="h-4 w-4 animate-spin text-primary" aria-hidden="true" />
@@ -345,13 +344,16 @@ export default function ComparisonPage() {
                       onClick={() => toggleCandidate(idStr)}
                       disabled={!isChecked && selected.length >= 4}
                       aria-pressed={isChecked}
-                      className={`flex min-h-10 w-full cursor-pointer items-center gap-3 rounded-lg px-3 py-2 text-left text-sm transition-colors disabled:cursor-not-allowed ${
-                        isChecked ? "bg-ink font-semibold text-ink-foreground" : "text-foreground hover:bg-secondary/80 disabled:opacity-40"
+                      className={`grid min-h-11 w-full cursor-pointer grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-3 rounded-lg px-3 py-2 text-left text-sm transition-colors focus-visible:outline-offset-[-2px] disabled:cursor-not-allowed sm:grid-cols-[auto_minmax(0,1fr)_minmax(0,1fr)_auto] ${
+                        isChecked ? "bg-primary/10 text-foreground" : "text-foreground hover:bg-secondary/80 disabled:opacity-50"
                       }`}
                     >
-                      <span className="flex-1 font-medium">{name}</span>
-                      <span className="max-w-[220px] truncate text-xs opacity-70">{c.job_title || c.jd || "No job linked"}</span>
-                      <span className="font-mono text-xs font-semibold tabular-nums">{c.score ?? c.overall_score ?? "—"}</span>
+                      <span aria-hidden="true" className={`row-span-2 grid size-5 place-items-center rounded-full border sm:row-span-1 ${isChecked ? "border-primary bg-primary text-primary-foreground" : "border-input bg-card"}`}>
+                        {isChecked && <Check className="size-3.5" />}
+                      </span>
+                      <span className="truncate font-semibold" title={name}>{name}</span>
+                      <span className="col-start-2 row-start-2 truncate text-xs text-muted-foreground sm:col-auto sm:row-auto">{c.job_title || c.jd || "No job linked"}</span>
+                      <span className="row-span-2 font-mono text-xs font-semibold tabular-nums sm:row-span-1">{c.score ?? c.overall_score ?? "—"}</span>
                     </button>
                   );
                 })}
@@ -360,7 +362,7 @@ export default function ComparisonPage() {
                 )}
               </div>
             )}
-          </ScrollArea>
+          </div>
           <p className="mt-2 text-center font-mono text-xs text-muted-foreground" aria-live="polite">
             {selected.length} of 4 selected · {filteredCandidates.length} available · pick at least 2
           </p>
@@ -377,12 +379,12 @@ export default function ComparisonPage() {
                 type="button"
                 key={id}
                 aria-label={`Remove ${name} from comparison`}
-                className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-full border border-border bg-card px-3 text-xs font-semibold text-foreground transition-colors hover:border-foreground/25"
+                className="inline-flex min-h-9 max-w-full cursor-pointer items-center gap-1.5 rounded-full border border-border bg-card px-3 text-sm font-semibold text-foreground transition-colors hover:border-foreground/25"
                 onClick={() => toggleCandidate(id)}
               >
-                <span className="h-2 w-2 rounded-full" style={{ backgroundColor: COLORS[index] }} aria-hidden="true" />
-                {name}
-                <X className="ml-0.5 h-3 w-3 text-muted-foreground" aria-hidden="true" />
+                <span className="size-2 shrink-0 rounded-full" style={{ backgroundColor: COLORS[index] }} aria-hidden="true" />
+                <span className="truncate">{name}</span>
+                <X className="ml-0.5 size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
               </button>
             );
           })}
@@ -422,16 +424,16 @@ export default function ComparisonPage() {
             labelledBy="compare-heading"
           >
             <div
-              className="mt-6 grid grid-cols-1 gap-px border-t border-white/10 bg-white/10 sm:grid-cols-2 lg:[grid-template-columns:var(--cols)]"
+              className="mt-6 grid grid-cols-1 gap-px border-t border-white/10 bg-white/10 sm:grid-cols-2 sm:[&>*:last-child:nth-child(odd)]:col-span-2 xl:[grid-template-columns:var(--cols)] xl:[&>*:last-child:nth-child(odd)]:col-span-1"
               style={{ "--cols": `repeat(${selectedCandidates.length}, minmax(0, 1fr))` } as React.CSSProperties}
             >
               {selectedCandidates.map((c, i) => (
-                <div key={c.id} className="flex min-w-0 flex-col gap-3 bg-ink px-6 py-5 sm:px-8">
+                <div key={c.id} className="flex min-w-0 flex-col gap-3 bg-ink px-4 py-5 sm:px-6">
                   <div className="flex min-w-0 items-center gap-2">
                     <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ backgroundColor: COLORS[i] }} aria-hidden="true" />
                     <p className="truncate text-sm font-semibold" title={c.candidate}>{c.candidate}</p>
                   </div>
-                  <div className="flex items-end gap-3">
+                  <div className="flex flex-wrap items-end gap-x-3 gap-y-1">
                     <span className="font-display text-[40px] font-semibold leading-none tabular-nums">{c.overallScore ?? "—"}</span>
                     <span className="label-mono pb-1 text-ink-muted">overall</span>
                   </div>
@@ -442,7 +444,7 @@ export default function ComparisonPage() {
                   <button
                     type="button"
                     onClick={() => openReport(c)}
-                    className="mt-auto inline-flex w-fit cursor-pointer items-center gap-1 rounded-sm text-xs font-semibold text-ink-foreground hover:underline"
+                    className="mt-auto inline-flex min-h-9 w-fit cursor-pointer items-center gap-1.5 rounded-sm text-sm font-semibold text-ink-foreground hover:underline"
                   >
                     Open full report <ArrowRight className="h-3 w-3" aria-hidden="true" />
                   </button>

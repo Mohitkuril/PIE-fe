@@ -82,6 +82,14 @@ export default defineConfig({
   build: {
     target: "esnext",
     assetsDir: "",
+    rollupOptions: {
+      output: {
+        manualChunks(id) {
+          if (/[/\\]node_modules[/\\](date-fns|react-day-picker)[/\\]/.test(id)) return "calendar";
+          if (/[/\\]node_modules[/\\]embla-carousel[/\\]/.test(id)) return "carousel";
+        },
+      },
+    },
   },
   server: {
     port: 5173,

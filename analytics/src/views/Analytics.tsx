@@ -1,4 +1,4 @@
-import { BarChart3 } from "lucide-react";
+import { BarChart3, FileSearch, UserPlus, Coins, CalendarDays } from "lucide-react";
 import { ResponsiveContainer, AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, BarChart, Bar } from "recharts";
 import { useQuery } from "@tanstack/react-query";
 import { superAdminApi } from "@pie/api-client";
@@ -85,20 +85,20 @@ export default function AnalyticsPage() {
         labelledBy="analytics-heading"
       >
         <MetricGrid tone="ink" className="mt-6" items={[
-          { label: "CV analyses", value: sum(analyses) },
-          { label: "New team users", value: sum(users) },
-          { label: "Credits added", value: sum(credits) },
-          { label: "Busiest month", value: busiest?.month, hint: busiest ? `${busiest.value} analyses` : "no analyses yet" },
+          { label: "CV analyses", icon: FileSearch, value: sum(analyses) },
+          { label: "New team users", icon: UserPlus, value: sum(users) },
+          { label: "Credits added", icon: Coins, value: sum(credits) },
+          { label: "Busiest month", icon: CalendarDays, value: busiest?.month, hint: busiest ? `${busiest.value} analyses` : "no analyses yet" },
         ]} />
       </InkPanel>
 
       <div className="grid gap-6 xl:grid-cols-3">
         <SectionCard title="CV analyses per month" className="xl:col-span-2">
-          <Trend rows={analyses} kind="bar" color="hsl(var(--ink))" label="CV analyses" />
+          <Trend rows={analyses} kind="bar" color="hsl(var(--primary))" label="CV analyses" />
         </SectionCard>
 
         <SectionCard title="Platform health" description="Computed from the live database">
-          <div className="space-y-5 p-6">
+          <div className="space-y-5 p-(--panel-gutter)">
             {health.length === 0 && <p className="text-sm text-muted-foreground">No platform data yet.</p>}
             {health.map((p) => (
               <div key={p.metric}>
@@ -107,7 +107,7 @@ export default function AnalyticsPage() {
                   <span className="font-mono font-semibold text-foreground">{p.value}%</span>
                 </div>
                 <div className="h-1.5 overflow-hidden rounded-full bg-secondary">
-                  <div className={`h-full rounded-full transition-all duration-700 ${p.value >= 90 ? "bg-success" : "bg-ink"}`} style={{ width: `${Math.min(100, p.value)}%` }} />
+                  <div className={`h-full rounded-full motion-safe:transition-[width] motion-safe:duration-300 ${p.value >= 90 ? "bg-success" : "bg-primary"}`} style={{ width: `${Math.min(100, p.value)}%` }} />
                 </div>
               </div>
             ))}

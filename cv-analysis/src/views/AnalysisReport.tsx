@@ -629,21 +629,21 @@ export default function AnalysisReportPage() {
         {/* 1. OVERVIEW TAB */}
         {activeTab === "overview" && (
           <>
-            <div className="grid grid-cols-1 lg:grid-cols-5 gap-4">
-              <Card className="lg:col-span-2">
-                <CardHeader className="pb-2 p-4">
-                  <CardTitle className="text-base flex items-center gap-2"><Brain className="h-3.5 w-3.5 text-primary" /> Intelligence Radar</CardTitle>
+            <div className="grid grid-cols-1 gap-6 xl:grid-cols-5">
+              <Card className="xl:col-span-2">
+                <CardHeader className="px-(--panel-gutter) pt-5 pb-3">
+                  <CardTitle className="flex items-center gap-2 text-lg [&>svg]:shrink-0"><Brain className="h-3.5 w-3.5 text-primary" /> Intelligence Radar</CardTitle>
                 </CardHeader>
-                <CardContent className="p-4 pt-0">
+                <CardContent className="px-(--panel-gutter) pb-5 pt-0">
                   <RadarChart data={radarData} series={[{ dataKey: "score", name: candidate.candidate, color: "hsl(var(--primary))" }]} height={240} />
                 </CardContent>
               </Card>
-              <Card className="lg:col-span-3">
-                <CardHeader className="pb-2 p-4">
-                  <CardTitle className="text-base flex items-center gap-2"><Target className="h-3.5 w-3.5 text-primary" /> Engine Scores</CardTitle>
+              <Card className="xl:col-span-3">
+                <CardHeader className="px-(--panel-gutter) pt-5 pb-3">
+                  <CardTitle className="flex items-center gap-2 text-lg [&>svg]:shrink-0"><Target className="h-3.5 w-3.5 text-primary" /> Engine Scores</CardTitle>
                 </CardHeader>
-                <CardContent className="p-4 pt-0">
-                  <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2.5">
+                <CardContent className="px-(--panel-gutter) pb-5 pt-0">
+                  <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
                     {engineGauges.map(g => (
                       <GaugeChart key={g.label} value={g.value} label={g.label} size={85} />
                     ))}
@@ -653,10 +653,10 @@ export default function AnalysisReportPage() {
             </div>
 
             <Card>
-              <CardHeader className="pb-2 p-4">
-                <CardTitle className="text-base flex items-center gap-2"><Lightbulb className="h-3.5 w-3.5 text-primary" /> Key Decision Factors</CardTitle>
+              <CardHeader className="px-(--panel-gutter) pt-5 pb-3">
+                <CardTitle className="flex items-center gap-2 text-lg [&>svg]:shrink-0"><Lightbulb className="h-3.5 w-3.5 text-primary" /> Key Decision Factors</CardTitle>
               </CardHeader>
-              <CardContent className="p-4 pt-0">
+              <CardContent className="px-(--panel-gutter) pb-5 pt-0">
                 {d.keyReasons.length === 0 ? (
                   <p className="text-xs text-muted-foreground">No decision factors available.</p>
                 ) : (
@@ -679,9 +679,9 @@ export default function AnalysisReportPage() {
           <div className="space-y-4">
             {/* Header & Verdict */}
             <Card>
-              <CardHeader className="p-4 pb-2">
-                <div className="flex items-center justify-between">
-                  <CardTitle className="text-base flex items-center gap-2">
+              <CardHeader className="px-(--panel-gutter) pt-5 pb-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <CardTitle className="flex items-center gap-2 text-lg [&>svg]:shrink-0">
                     <Brain className="h-3.5 w-3.5 text-primary" /> Skill Intelligence Summary
                   </CardTitle>
                   <ConfidenceBadge confidence={candidate.skillIntelligence.confidence} />
@@ -695,8 +695,8 @@ export default function AnalysisReportPage() {
             {/* Evaluated Skills Grid (2-columns on desktop) */}
             <Card>
               <CardHeader className="p-4 pb-2 border-b border-border/40">
-                <div className="flex items-center justify-between">
-                  <CardTitle className="text-base flex items-center gap-2">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <CardTitle className="flex items-center gap-2 text-lg [&>svg]:shrink-0">
                     <Target className="h-3.5 w-3.5 text-primary" /> Evaluated Competencies ({candidate.skillIntelligence.skills.length})
                   </CardTitle>
                 </div>
@@ -724,7 +724,7 @@ export default function AnalysisReportPage() {
                           {s.depth !== undefined && (
                             <div className="h-2 rounded-full bg-secondary overflow-hidden">
                               <div
-                                className={`h-full rounded-full transition-all duration-700 ${
+                                className={`h-full rounded-full motion-safe:transition-[width,left] motion-safe:duration-300 ${
                                   s.depth >= 80 ? "bg-success" : s.depth >= 60 ? "bg-primary" : s.depth >= 40 ? "bg-warning" : "bg-destructive"
                                 }`}
                                 style={{ width: `${Math.min(s.depth, 100)}%` }}
@@ -746,10 +746,10 @@ export default function AnalysisReportPage() {
             {/* Certifications (Full Width) */}
             {candidate.skillIntelligence.certifications.length > 0 && (
               <Card>
-                <CardHeader className="p-4 pb-2">
-                  <CardTitle className="text-base flex items-center gap-2"><Award className="h-3.5 w-3.5 text-warning" /> Certifications</CardTitle>
+                <CardHeader className="px-(--panel-gutter) pt-5 pb-3">
+                  <CardTitle className="flex items-center gap-2 text-lg [&>svg]:shrink-0"><Award className="h-3.5 w-3.5 text-warning" /> Certifications</CardTitle>
                 </CardHeader>
-                <CardContent className="p-4 pt-1">
+                <CardContent className="px-(--panel-gutter) pb-5 pt-1">
                   <div className="flex flex-wrap gap-2">
                     {candidate.skillIntelligence.certifications.map((c: string, idx: number) => (
                       <Badge key={idx} variant="outline" className="text-xs bg-card py-1 px-2.5">{c}</Badge>
@@ -762,10 +762,10 @@ export default function AnalysisReportPage() {
             {/* Project Competency Mapping (Full Width) */}
             {candidate.skillIntelligence.projectMapping.length > 0 && (
               <Card>
-                <CardHeader className="p-4 pb-2">
-                  <CardTitle className="text-base flex items-center gap-2"><FolderGit2 className="h-3.5 w-3.5 text-primary" /> Project Competency Mapping</CardTitle>
+                <CardHeader className="px-(--panel-gutter) pt-5 pb-3">
+                  <CardTitle className="flex items-center gap-2 text-lg [&>svg]:shrink-0"><FolderGit2 className="h-3.5 w-3.5 text-primary" /> Project Competency Mapping</CardTitle>
                 </CardHeader>
-                <CardContent className="p-4 pt-1 space-y-3">
+                <CardContent className="px-(--panel-gutter) pb-5 pt-1 space-y-3">
                   {groupProjectsByCompany(candidate.skillIntelligence.projectMapping).map((g: LooseJson, idx: number) => (
                     <div key={idx} className="p-3.5 rounded-lg bg-secondary/30 border border-border/50 space-y-2">
                       <div className="flex items-center gap-2">
@@ -802,12 +802,12 @@ export default function AnalysisReportPage() {
             {/* Hidden Strengths & Missing Critical side-by-side (Moved to Last) */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <Card>
-                <CardHeader className="p-4 pb-2">
-                  <CardTitle className="text-base flex items-center gap-2">
+                <CardHeader className="px-(--panel-gutter) pt-5 pb-3">
+                  <CardTitle className="flex items-center gap-2 text-lg [&>svg]:shrink-0">
                     <span className="h-1.5 w-1.5 rounded-full bg-success" /> Hidden Strengths
                   </CardTitle>
                 </CardHeader>
-                <CardContent className="p-4 pt-1">
+                <CardContent className="px-(--panel-gutter) pb-5 pt-1">
                   {candidate.skillIntelligence.hiddenStrengths.length === 0 ? (
                     <p className="text-xs text-muted-foreground">No hidden strengths found.</p>
                   ) : (
@@ -823,12 +823,12 @@ export default function AnalysisReportPage() {
               </Card>
 
               <Card>
-                <CardHeader className="p-4 pb-2">
-                  <CardTitle className="text-base flex items-center gap-2">
+                <CardHeader className="px-(--panel-gutter) pt-5 pb-3">
+                  <CardTitle className="flex items-center gap-2 text-lg [&>svg]:shrink-0">
                     <span className="h-1.5 w-1.5 rounded-full bg-destructive" /> Missing Critical
                   </CardTitle>
                 </CardHeader>
-                <CardContent className="p-4 pt-1">
+                <CardContent className="px-(--panel-gutter) pb-5 pt-1">
                   {candidate.skillIntelligence.missingCritical.length === 0 ? (
                     <p className="text-xs text-success font-medium">No critical gaps ✓</p>
                   ) : (
@@ -853,12 +853,12 @@ export default function AnalysisReportPage() {
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
               {/* Hiring Strategy Card */}
               <Card className="h-full flex flex-col">
-                <CardHeader className="p-4 pb-2">
-                  <CardTitle className="text-base flex items-center gap-2">
+                <CardHeader className="px-(--panel-gutter) pt-5 pb-3">
+                  <CardTitle className="flex items-center gap-2 text-lg [&>svg]:shrink-0">
                     <MessageSquare className="h-3.5 w-3.5 text-primary" /> Hiring Strategy
                   </CardTitle>
                 </CardHeader>
-                <CardContent className="p-4 pt-1 flex-1 flex flex-col justify-between">
+                <CardContent className="px-(--panel-gutter) pb-5 pt-1 flex-1 flex flex-col justify-between">
                   {candidate.recruiterInsights.hiringStrategy ? (
                     <div className="bg-secondary/40 rounded-lg p-3.5 border border-border/50 h-full">
                       <ExpandableText text={candidate.recruiterInsights.hiringStrategy} label="full strategy" />
@@ -872,9 +872,9 @@ export default function AnalysisReportPage() {
               {/* Offer Blueprint Card */}
               {candidate.recruiterInsights.offerBlueprint ? (
                 <Card className="border-primary/30 bg-primary/5 h-full">
-                  <CardHeader className="p-4 pb-2">
-                    <div className="flex items-center justify-between">
-                      <CardTitle className="text-base flex items-center gap-2">
+                  <CardHeader className="px-(--panel-gutter) pt-5 pb-3">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <CardTitle className="flex items-center gap-2 text-lg [&>svg]:shrink-0">
                         <DollarSign className="h-3.5 w-3.5 text-primary" /> Offer Blueprint
                       </CardTitle>
                       {candidate.recruiterInsights.offerBlueprint.offer_urgency && (
@@ -884,7 +884,7 @@ export default function AnalysisReportPage() {
                       )}
                     </div>
                   </CardHeader>
-                  <CardContent className="p-4 pt-1 space-y-3">
+                  <CardContent className="px-(--panel-gutter) pb-5 pt-1 space-y-3">
                     {candidate.recruiterInsights.offerBlueprint.value_pitch && (
                       <div>
                         <span className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider">Value Pitch:</span>
@@ -930,12 +930,12 @@ export default function AnalysisReportPage() {
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
               {/* Candidate Selling Points */}
               <Card className="border-success/30 bg-success/5">
-                <CardHeader className="p-4 pb-2">
-                  <CardTitle className="text-base flex items-center gap-2">
+                <CardHeader className="px-(--panel-gutter) pt-5 pb-3">
+                  <CardTitle className="flex items-center gap-2 text-lg [&>svg]:shrink-0">
                     <CheckCircle2 className="h-4 w-4 text-success" /> Selling Points (Strengths to Bet On)
                   </CardTitle>
                 </CardHeader>
-                <CardContent className="p-4 pt-1">
+                <CardContent className="px-(--panel-gutter) pb-5 pt-1">
                   {candidate.recruiterInsights.sellingPoints.length === 0 ? (
                     <p className="text-xs text-muted-foreground">No selling points identified.</p>
                   ) : (
@@ -963,12 +963,12 @@ export default function AnalysisReportPage() {
 
               {/* Candidate Concerns / Red Flags */}
               <Card className="border-destructive/30 bg-destructive/5">
-                <CardHeader className="p-4 pb-2">
-                  <CardTitle className="text-base flex items-center gap-2">
+                <CardHeader className="px-(--panel-gutter) pt-5 pb-3">
+                  <CardTitle className="flex items-center gap-2 text-lg [&>svg]:shrink-0">
                     <AlertTriangle className="h-4 w-4 text-destructive-text" /> Candidate Concerns (Red Flags)
                   </CardTitle>
                 </CardHeader>
-                <CardContent className="p-4 pt-1">
+                <CardContent className="px-(--panel-gutter) pb-5 pt-1">
                   {candidate.recruiterInsights.concerns.length === 0 ? (
                     <p className="text-xs text-muted-foreground">No candidate concerns identified.</p>
                   ) : (
@@ -1004,12 +1004,12 @@ export default function AnalysisReportPage() {
 
             {/* Probe Areas */}
             <Card className="border-info/30">
-              <CardHeader className="p-4 pb-2">
-                <CardTitle className="text-base flex items-center gap-2">
+              <CardHeader className="px-(--panel-gutter) pt-5 pb-3">
+                <CardTitle className="flex items-center gap-2 text-lg [&>svg]:shrink-0">
                   <Target className="h-3.5 w-3.5 text-info" /> Probe Areas
                 </CardTitle>
               </CardHeader>
-              <CardContent className="p-4 pt-1">
+              <CardContent className="px-(--panel-gutter) pb-5 pt-1">
                 {candidate.recruiterInsights.probes.length === 0 ? (
                   <p className="text-xs text-muted-foreground">No probe areas identified.</p>
                 ) : (
@@ -1041,10 +1041,10 @@ export default function AnalysisReportPage() {
 
             {/* Interview Questions Card */}
             <Card>
-              <CardHeader className="p-4 pb-2">
-                <CardTitle className="text-base flex items-center gap-2"><FileText className="h-3.5 w-3.5 text-primary" /> Interview Questions</CardTitle>
+              <CardHeader className="px-(--panel-gutter) pt-5 pb-3">
+                <CardTitle className="flex items-center gap-2 text-lg [&>svg]:shrink-0"><FileText className="h-3.5 w-3.5 text-primary" /> Interview Questions</CardTitle>
               </CardHeader>
-              <CardContent className="p-4 pt-1 space-y-4">
+              <CardContent className="px-(--panel-gutter) pb-5 pt-1 space-y-4">
                 {candidate.recruiterInsights.interviewQuestions.length === 0 ? (
                   <p className="text-xs text-muted-foreground text-center py-4">No interview questions generated.</p>
                 ) : (
@@ -1108,12 +1108,12 @@ export default function AnalysisReportPage() {
         {activeTab === "career" && (
           <div className="space-y-4">
             <Card>
-              <CardHeader className="p-4 pb-2">
-                <CardTitle className="text-base flex items-center gap-2">
+              <CardHeader className="px-(--panel-gutter) pt-5 pb-3">
+                <CardTitle className="flex items-center gap-2 text-lg [&>svg]:shrink-0">
                   <Briefcase className="h-3.5 w-3.5 text-primary" /> Employment History & Overview
                 </CardTitle>
               </CardHeader>
-              <CardContent className="p-4 pt-1 space-y-3">
+              <CardContent className="px-(--panel-gutter) pb-5 pt-1 space-y-3">
                 {candidate.career.historySummary && (
                   <p className="text-xs text-foreground bg-secondary/40 p-3 rounded-lg leading-relaxed">
                     {candidate.career.historySummary}
@@ -1147,12 +1147,12 @@ export default function AnalysisReportPage() {
             {/* Career Timeline with duration_months */}
             {candidate.career.timeline.length > 0 && (
               <Card>
-                <CardHeader className="p-4 pb-2">
-                  <CardTitle className="text-base flex items-center gap-2">
+                <CardHeader className="px-(--panel-gutter) pt-5 pb-3">
+                  <CardTitle className="flex items-center gap-2 text-lg [&>svg]:shrink-0">
                     <History className="h-3.5 w-3.5 text-primary" /> Career Timeline
                   </CardTitle>
                 </CardHeader>
-                <CardContent className="p-4 pt-1">
+                <CardContent className="px-(--panel-gutter) pb-5 pt-1">
                   <div className="space-y-3">
                     {candidate.career.timeline.map((item: LooseJson, idx: number) => (
                       <div key={idx} className="p-3 rounded-xl bg-card border border-border shadow-xs flex items-center justify-between gap-4">
@@ -1184,12 +1184,12 @@ export default function AnalysisReportPage() {
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               {candidate.career.majorAchievements.length > 0 && (
                 <Card>
-                  <CardHeader className="p-4 pb-2">
-                    <CardTitle className="text-base flex items-center gap-2">
+                  <CardHeader className="px-(--panel-gutter) pt-5 pb-3">
+                    <CardTitle className="flex items-center gap-2 text-lg [&>svg]:shrink-0">
                       <Award className="h-3.5 w-3.5 text-warning" /> Major Achievements
                     </CardTitle>
                   </CardHeader>
-                  <CardContent className="p-4 pt-1 space-y-2">
+                  <CardContent className="px-(--panel-gutter) pb-5 pt-1 space-y-2">
                     {candidate.career.majorAchievements.map((ach: LooseJson, idx: number) => (
                       <div key={idx} className="p-2.5 rounded-lg bg-secondary/40 space-y-1">
                         <p className="text-xs font-semibold text-foreground">{ach.achievement}</p>
@@ -1202,12 +1202,12 @@ export default function AnalysisReportPage() {
 
               {candidate.career.domainExposure.length > 0 && (
                 <Card>
-                  <CardHeader className="p-4 pb-2">
-                    <CardTitle className="text-base flex items-center gap-2">
+                  <CardHeader className="px-(--panel-gutter) pt-5 pb-3">
+                    <CardTitle className="flex items-center gap-2 text-lg [&>svg]:shrink-0">
                       <Globe className="h-3.5 w-3.5 text-info" /> Domain & Industry Exposure
                     </CardTitle>
                   </CardHeader>
-                  <CardContent className="p-4 pt-1 space-y-3">
+                  <CardContent className="px-(--panel-gutter) pb-5 pt-1 space-y-3">
                     <div>
                       <p className="text-[11px] font-semibold text-muted-foreground uppercase mb-1.5">Domains</p>
                       <div className="flex flex-wrap gap-1.5">
@@ -1240,16 +1240,16 @@ export default function AnalysisReportPage() {
         {activeTab === "authenticity" && (
           <div className="space-y-4">
             <Card>
-              <CardHeader className="p-4 pb-2">
-                <div className="flex items-center justify-between">
-                  <CardTitle className="text-base flex items-center gap-2"><Shield className="h-3.5 w-3.5 text-primary" /> Authenticity Engine</CardTitle>
+              <CardHeader className="px-(--panel-gutter) pt-5 pb-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <CardTitle className="flex items-center gap-2 text-lg [&>svg]:shrink-0"><Shield className="h-3.5 w-3.5 text-primary" /> Authenticity Engine</CardTitle>
                   <ConfidenceBadge confidence={candidate.authenticity.confidence} />
                 </div>
                 {candidate.authenticity.verdict && (
                   <p className="text-xs text-muted-foreground italic mt-1">"{candidate.authenticity.verdict}"</p>
                 )}
               </CardHeader>
-              <CardContent className="p-4 pt-2">
+              <CardContent className="px-(--panel-gutter) pb-5 pt-2">
                 <div className="flex flex-col md:flex-row items-center gap-6">
                   <div className="shrink-0 flex justify-center w-full md:w-auto">
                     <GaugeChart value={candidate.authenticity.truthfulness} label="Truthfulness" size={120} />
@@ -1269,12 +1269,12 @@ export default function AnalysisReportPage() {
 
             {/* Section 1: Pattern Analysis */}
             <Card>
-              <CardHeader className="p-4 pb-2">
+              <CardHeader className="px-(--panel-gutter) pt-5 pb-3">
                 <CardTitle className="text-sm flex items-center gap-2 text-foreground">
                   <ChevronRight className="h-3.5 w-3.5 text-primary" /> Pattern Analysis
                 </CardTitle>
               </CardHeader>
-              <CardContent className="p-4 pt-1">
+              <CardContent className="px-(--panel-gutter) pb-5 pt-1">
                 {candidate.authenticity.patternAnalysis.length === 0 ? (
                   <p className="text-xs text-muted-foreground">No pattern analysis observations detected.</p>
                 ) : (
@@ -1292,12 +1292,12 @@ export default function AnalysisReportPage() {
 
             {/* Section 2: Verification Required */}
             <Card className="border-info/20">
-              <CardHeader className="p-4 pb-2">
+              <CardHeader className="px-(--panel-gutter) pt-5 pb-3">
                 <CardTitle className="text-sm flex items-center gap-2 text-info">
                   <HelpCircle className="h-3.5 w-3.5 text-info" /> Verification Required
                 </CardTitle>
               </CardHeader>
-              <CardContent className="p-4 pt-1">
+              <CardContent className="px-(--panel-gutter) pb-5 pt-1">
                 {candidate.authenticity.verificationRequired.length === 0 ? (
                   <p className="text-xs text-muted-foreground">No specific verification checks required.</p>
                 ) : (
@@ -1315,12 +1315,12 @@ export default function AnalysisReportPage() {
 
             {/* Section 3: Critical Flags */}
             <Card className="border-destructive/20">
-              <CardHeader className="p-4 pb-2">
+              <CardHeader className="px-(--panel-gutter) pt-5 pb-3">
                 <CardTitle className="text-sm flex items-center gap-2 text-destructive-text">
                   <AlertTriangle className="h-3.5 w-3.5 text-destructive-text" /> Critical Flags
                 </CardTitle>
               </CardHeader>
-              <CardContent className="p-4 pt-1">
+              <CardContent className="px-(--panel-gutter) pb-5 pt-1">
                 {candidate.authenticity.criticalFlags.length === 0 ? (
                   <p className="text-xs text-success font-medium">No critical authenticity flags ✓</p>
                 ) : (
@@ -1352,17 +1352,17 @@ export default function AnalysisReportPage() {
         {activeTab === "risk" && (
           <>
             <Card>
-              <CardHeader className="p-4 pb-2">
-                <div className="flex items-center justify-between">
-                  <CardTitle className="text-base flex items-center gap-2"><AlertTriangle className="h-3.5 w-3.5 text-primary" /> Risk Prediction</CardTitle>
+              <CardHeader className="px-(--panel-gutter) pt-5 pb-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <CardTitle className="flex items-center gap-2 text-lg [&>svg]:shrink-0"><AlertTriangle className="h-3.5 w-3.5 text-primary" /> Risk Prediction</CardTitle>
                   <ConfidenceBadge confidence={candidate.riskPrediction.confidence} />
                 </div>
                 {candidate.riskPrediction.verdict && (
                   <p className="text-xs text-muted-foreground italic mt-1">"{candidate.riskPrediction.verdict}"</p>
                 )}
               </CardHeader>
-              <CardContent className="p-4 pt-2">
-                <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
+              <CardContent className="px-(--panel-gutter) pb-5 pt-2">
+                <div className="grid grid-cols-2 gap-3 md:grid-cols-5 [&>*:last-child]:col-span-2 md:[&>*:last-child]:col-span-1">
                   <RiskMeter label="Joining" value={candidate.riskPrediction.joiningRisk} />
                   <RiskMeter label="Attrition" value={candidate.riskPrediction.earlyAttrition} />
                   <RiskMeter label="Offer Drop" value={candidate.riskPrediction.offerDrop} />
@@ -1372,10 +1372,10 @@ export default function AnalysisReportPage() {
               </CardContent>
             </Card>
             <Card>
-              <CardHeader className="p-4 pb-2">
-                <CardTitle className="text-base flex items-center gap-2"><AlertTriangle className="h-3.5 w-3.5 text-warning" /> Risk Signals</CardTitle>
+              <CardHeader className="px-(--panel-gutter) pt-5 pb-3">
+                <CardTitle className="flex items-center gap-2 text-lg [&>svg]:shrink-0"><AlertTriangle className="h-3.5 w-3.5 text-warning" /> Risk Signals</CardTitle>
               </CardHeader>
-              <CardContent className="p-4 pt-1">
+              <CardContent className="px-(--panel-gutter) pb-5 pt-1">
                 {candidate.riskPrediction.signals.length === 0 ? (
                   <p className="text-xs text-muted-foreground">No risk signals detected.</p>
                 ) : (
@@ -1396,16 +1396,16 @@ export default function AnalysisReportPage() {
         {activeTab === "negotiation" && (
           <>
             <Card>
-              <CardHeader className="p-4 pb-2">
-                <div className="flex items-center justify-between">
-                  <CardTitle className="text-base flex items-center gap-2"><DollarSign className="h-3.5 w-3.5 text-primary" /> Negotiation Intelligence</CardTitle>
+              <CardHeader className="px-(--panel-gutter) pt-5 pb-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <CardTitle className="flex items-center gap-2 text-lg [&>svg]:shrink-0"><DollarSign className="h-3.5 w-3.5 text-primary" /> Negotiation Intelligence</CardTitle>
                   <ConfidenceBadge confidence={candidate.negotiation.confidence} />
                 </div>
                 {candidate.negotiation.verdict && (
                   <p className="text-xs text-muted-foreground italic mt-1">"{candidate.negotiation.verdict}"</p>
                 )}
               </CardHeader>
-              <CardContent className="p-4 pt-2">
+              <CardContent className="px-(--panel-gutter) pb-5 pt-2">
                 <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
                   <GaugeChart value={candidate.negotiation.acceptanceProbability} label="Acceptance" size={100} />
                   <GaugeChart value={candidate.negotiation.counterOfferChance} label="Counter-Offer" size={100} />
@@ -1430,10 +1430,10 @@ export default function AnalysisReportPage() {
               </CardContent>
             </Card>
             <Card>
-              <CardHeader className="p-4 pb-2">
-                <CardTitle className="text-base flex items-center gap-2"><Lightbulb className="h-3.5 w-3.5 text-warning" /> Negotiation Insights</CardTitle>
+              <CardHeader className="px-(--panel-gutter) pt-5 pb-3">
+                <CardTitle className="flex items-center gap-2 text-lg [&>svg]:shrink-0"><Lightbulb className="h-3.5 w-3.5 text-warning" /> Negotiation Insights</CardTitle>
               </CardHeader>
-              <CardContent className="p-4 pt-1">
+              <CardContent className="px-(--panel-gutter) pb-5 pt-1">
                 {candidate.negotiation.insights.length === 0 ? (
                   <p className="text-xs text-muted-foreground">No negotiation insights available.</p>
                 ) : (
@@ -1453,15 +1453,15 @@ export default function AnalysisReportPage() {
         {/* 8. ROLE FIT TAB */}
         {activeTab === "role" && (
           <Card>
-            <CardHeader className="p-4 pb-2">
-              <div className="flex items-center justify-between">
-                <CardTitle className="text-base flex items-center gap-2"><Users className="h-3.5 w-3.5 text-primary" /> Role Compatibility</CardTitle>
+            <CardHeader className="px-(--panel-gutter) pt-5 pb-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <CardTitle className="flex items-center gap-2 text-lg [&>svg]:shrink-0"><Users className="h-3.5 w-3.5 text-primary" /> Role Compatibility</CardTitle>
                 <ConfidenceBadge confidence={rc.confidence} />
               </div>
               {rc.verdict && <p className="text-xs text-muted-foreground italic mt-1">"{rc.verdict}"</p>}
               {rc.profileType && <Badge variant="outline" className="mt-2 text-xs">{rc.profileType}</Badge>}
             </CardHeader>
-            <CardContent className="p-4 pt-2 space-y-4">
+            <CardContent className="px-(--panel-gutter) pb-5 pt-2 space-y-4">
               <div className="space-y-5">
                 {[
                   { label: "Builder vs Maintainer", value: rc.builderVsMaintainer, left: "Maintainer", right: "Builder" },
@@ -1490,7 +1490,7 @@ export default function AnalysisReportPage() {
                   return (
                     <div key={item.label} className="space-y-2">
                       <div className="flex justify-between items-center text-xs">
-                        <span className={`transition-all duration-300 ${isValAvailable && val < 50 ? "font-semibold text-foreground" : "text-muted-foreground text-[11px]"}`}>
+                        <span className={`transition-colors duration-150 ${isValAvailable && val < 50 ? "font-semibold text-foreground" : "text-muted-foreground text-[11px]"}`}>
                           {item.left} {isValAvailable && `(${100 - val}%)`}
                         </span>
                         <span className={`text-[10px] uppercase tracking-wider font-semibold px-2 py-0.5 rounded-full ${
@@ -1502,7 +1502,7 @@ export default function AnalysisReportPage() {
                         }`}>
                           {biasLabel}
                         </span>
-                        <span className={`transition-all duration-300 ${isValAvailable && val > 50 ? "font-semibold text-foreground" : "text-muted-foreground text-[11px]"}`}>
+                        <span className={`transition-colors duration-150 ${isValAvailable && val > 50 ? "font-semibold text-foreground" : "text-muted-foreground text-[11px]"}`}>
                           {isValAvailable && `(${val}%)`} {item.right}
                         </span>
                       </div>
@@ -1520,7 +1520,7 @@ export default function AnalysisReportPage() {
                         )}
                         {isValAvailable && (
                           <div
-                            className="absolute top-1/2 -translate-y-1/2 h-3.5 w-3.5 rounded-full bg-primary border-2 border-background shadow-md transition-all duration-700"
+                            className="absolute top-1/2 -translate-y-1/2 h-3.5 w-3.5 rounded-full bg-primary border-2 border-background shadow-md motion-safe:transition-[width,left] motion-safe:duration-300"
                             style={{ left: `calc(${val}% - 7px)` }}
                           />
                         )}
@@ -1530,7 +1530,7 @@ export default function AnalysisReportPage() {
                 })}
               </div>
               <Separator />
-              <div className="grid grid-cols-3 gap-3">
+              <div className="grid grid-cols-3 gap-2 sm:gap-3">
                 <GaugeChart value={rc.ownershipCapacity} label="Ownership" size={90} />
                 <GaugeChart value={rc.learningAgility} label="Learning" size={90} />
                 <GaugeChart value={rc.transitionSuccess} label="Transition" size={90} />

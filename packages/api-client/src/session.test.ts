@@ -35,6 +35,25 @@ afterEach(() => {
 });
 
 describe("session storage", () => {
+  it("clears legacy Hire data and ignores an old response after sign-out", async () => {
+    localStorage.setItem("plutus_session", "old");
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(json({ data: "old" })));
+    const pending = fetchWithAuth("/old");
+    clearSessionStorage();
+    expect(localStorage.getItem("plutus_session")).toBeNull();
+    await expect(pending).rejects.toMatchObject({ name: "AbortError" });
+  });
+
+  it("never clones successful JSON, empty or binary responses", async () => {
+    for (const response of [json({ ok: true }), new Response(null, { status: 204 }), new Response(new Uint8Array(1024))]) {
+      const clone = vi.spyOn(response, "clone");
+      vi.stubGlobal("fetch", vi.fn().mockResolvedValue(response));
+      expect(await fetchWithAuth("/download")).toBe(response);
+      expect(clone).not.toHaveBeenCalled();
+      expect(response.bodyUsed).toBe(false);
+    }
+  });
+
   it("bearer mode keeps tokens and sends the Authorization header", () => {
     storeTokens("acc", "ref");
     expect(getAccessToken()).toBe("acc");

@@ -6,7 +6,7 @@ import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue, SortableHead, sortRows,
   Table, TableBody, TableCell, TableHead, TableHeader, TableRow, TableSkeleton, type SortState,
 } from "@pie/ui";
-import { Users, MoreVertical, Trash2, UserPlus, BarChart3 } from "lucide-react";
+import { Users, UserCheck, UserX, Coins, MoreVertical, Trash2, UserPlus, BarChart3 } from "lucide-react";
 import { Switch } from "@pie/ui";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@pie/ui";
 import { collectErrors, ConfirmModal, emailError, Field, focusFirstError, minLengthError, PasswordInput, requiredError } from "@pie/ui";
@@ -221,10 +221,10 @@ export default function TeamManagementPage() {
         labelledBy="team-pulse-heading"
       >
         <MetricGrid tone="ink" loading={isLoading} className="mt-6" items={[
-          { label: "Team users", value: statValue(totalUsersCount) },
-          { label: "Active", value: statValue(activeUsers) },
-          { label: "Blocked / inactive", value: statValue(blockedUsers) },
-          { label: "Assigned credits", value: statValue(totalAssignedCredits) },
+          { label: "Team users", icon: Users, value: statValue(totalUsersCount) },
+          { label: "Active", icon: UserCheck, value: statValue(activeUsers) },
+          { label: "Blocked / inactive", icon: UserX, value: statValue(blockedUsers) },
+          { label: "Assigned credits", icon: Coins, value: statValue(totalAssignedCredits) },
         ]} />
       </InkPanel>
 
@@ -302,11 +302,11 @@ export default function TeamManagementPage() {
 
       <SectionCard title="Credit usage" description="Credits each teammate has used, highest first">
         {isLoading ? (
-          <div className="space-y-3 p-6">{[0, 1, 2].map((i) => <div key={i} className="h-8 animate-pulse rounded-md bg-muted" />)}</div>
+          <div className="space-y-3 p-(--panel-gutter)">{[0, 1, 2].map((i) => <div key={i} className="h-8 animate-pulse rounded-md bg-muted" />)}</div>
         ) : isError ? null : creditUsage.length === 0 ? (
           <EmptyState icon={BarChart3} title="No credit usage yet" description="Usage shows here once your team runs analyses." />
         ) : (
-          <ol className="space-y-4 p-6">
+          <ol className="space-y-4 p-(--panel-gutter)">
             {creditUsage.map((u: Usage) => (
               <li key={u.id ?? u.label}>
                 <div className="flex items-baseline justify-between gap-3 text-sm">
@@ -314,7 +314,7 @@ export default function TeamManagementPage() {
                   <span className="font-mono text-xs text-muted-foreground">{u.value}</span>
                 </div>
                 <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-secondary">
-                  <div className="h-full rounded-full bg-ink" style={{ width: `${(u.value / maxUsage) * 100}%` }} />
+                  <div className="h-full rounded-full bg-primary motion-safe:transition-[width] motion-safe:duration-300" style={{ width: `${(u.value / maxUsage) * 100}%` }} />
                 </div>
               </li>
             ))}

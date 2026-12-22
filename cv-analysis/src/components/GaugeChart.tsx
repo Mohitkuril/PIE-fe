@@ -25,8 +25,8 @@ export default function GaugeChart({ value, max = 100, label, size = 120, color,
   };
 
   return (
-    <div className="flex flex-col items-center gap-1">
-      <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`}>
+    <div className="flex min-w-0 flex-col items-center gap-1.5">
+      <svg className="h-auto max-w-full" width={size} height={size} viewBox={`0 0 ${size} ${size}`}>
         <circle
           cx={size / 2}
           cy={size / 2}
@@ -46,21 +46,21 @@ export default function GaugeChart({ value, max = 100, label, size = 120, color,
           strokeDashoffset={strokeDashoffset}
           strokeLinecap="round"
           transform={`rotate(-90 ${size / 2} ${size / 2})`}
-          className="transition-all duration-1000 ease-out"
+          className="motion-safe:transition-[stroke-dashoffset] motion-safe:duration-300 motion-safe:ease-out"
         />
         <text
           x={size / 2}
-          y={size / 2 - 2}
+          y={size / 2}
           textAnchor="middle"
           dominantBaseline="middle"
-          fill={getColor()}
-          fontSize={size * 0.22}
-          fontWeight="bold"
+          fill="hsl(var(--foreground))"
+          className="font-display font-semibold tabular-nums"
+          fontSize={size * 0.2}
         >
           {isAvailable ? `${value}${showPercentage ? "%" : ""}` : "N/A"}
         </text>
       </svg>
-      <span className="text-xs text-muted-foreground text-center leading-tight">{label}</span>
+      <span className="max-w-full text-center text-xs font-medium leading-tight wrap-anywhere text-muted-foreground">{label}</span>
     </div>
   );
 }

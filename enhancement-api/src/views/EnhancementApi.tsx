@@ -1,5 +1,64 @@
-import { AppShell } from '@pie/hire/components/ui-kit';
+import { AppShell } from "@pie/hire/components/ui-kit";
+import { SectionCard } from "@pie/ui";
 
-function Contract() { return <AppShell subtitle="Integration contract" title="Scoped integration contract" back={{ label: "Back to enhancements", to: "/hire/enhancements" }}><div className="space-y-6 max-w-3xl text-sm"><section className="space-y-3"><h2 className="text-lg font-semibold">Read applications and evidence references</h2><code className="block break-all">GET /api/v1/hire/public/enhancements?view=applications&amp;page=0&amp;size=20</code><p>Bearer API key required. Scope: applications:read. Use view=intelligence with intelligence:read for separate existing CV and assessment scores. Responses include identifiers and source references, not names, emails, CV contents or transcripts. Missing scores are null (Pending). Page size: 1–100; exact total returned.</p></section><section className="space-y-3 border-t border-border pt-5"><h2 className="text-lg font-semibold">Human-approved stage action</h2><code className="block">POST /api/v1/hire/public/enhancements</code><pre className="whitespace-pre-wrap break-words border border-border rounded-md p-4">{`{ application: "UUID", stage: "interview | rejected", reason: "Human reason", human_token: "current staff session", approved: true, nonce: "unique UUID", timestamp: "ISO timestamp" }`}</pre><p>Requires stages:write and a current human staff session in the same organisation. Existing application validation and owner permissions apply. Rejection requires a reason. Timestamp must be within five minutes; duplicate nonces are rejected. A scoped API key alone cannot change a stage.</p></section><section className="space-y-3 border-t border-border pt-5"><h2 className="text-lg font-semibold">Webhook interface · Not connected</h2><p>Endpoint requests are stored disabled. No network delivery runs until a named partner endpoint, transport, signing-secret provisioning and human approval are verified. Proposed envelope: event_id, application_id, action, approved_by, approved_at, occurred_at. HMAC-SHA256 signature must cover timestamp + raw JSON; receivers enforce five-minute freshness and event-ID replay protection. No candidate personal data in envelopes.</p><p>Production endpoint allowlisting, DNS/IP validation at delivery time, disabled redirects and durable retry scheduling are required before activation. Merely registering a public hostname is not proof it is safe to contact.</p></section><section className="border-t border-border pt-5"><h2 className="text-lg font-semibold">MCP · Approval required</h2><p className="mt-3">No MCP server is implemented. Explicit approval of this API contract is required first.</p></section></div></AppShell>; }
+function Endpoint({ method, path }: { method: "GET" | "POST"; path: string }) {
+  return (
+    <code className="flex flex-wrap items-baseline gap-3 rounded-lg border border-border bg-background p-4 text-[13px]">
+      <span className={method === "GET" ? "font-bold text-success" : "font-bold text-primary"}>{method}</span>
+      <span className="min-w-0 wrap-anywhere text-foreground">{path}</span>
+    </code>
+  );
+}
 
-export default Contract;
+export default function Contract() {
+  return (
+    <AppShell
+      subtitle="Integration contract"
+      title="Scoped integration contract"
+      description="Review API permissions, request formats and the integrations awaiting approval."
+      back={{ label: "Back to enhancements", to: "/hire/enhancements" }}
+    >
+      <div className="grid items-start gap-6 text-sm leading-relaxed xl:grid-cols-3">
+        <div className="min-w-0 space-y-6 xl:col-span-2">
+          <SectionCard title="Read applications and evidence references">
+            <div className="space-y-4 p-(--panel-gutter) text-muted-foreground">
+              <Endpoint method="GET" path="/api/v1/hire/public/enhancements?view=applications&page=0&size=20" />
+              <p>Use a bearer API key with <code>applications:read</code>. To retrieve separate CV and assessment scores, use <code>view=intelligence</code> with <code>intelligence:read</code>.</p>
+              <p>Responses include identifiers and source references. Names, emails, CV contents and transcripts stay private. Missing scores return null (Pending). Each page contains 1–100 rows and the exact total.</p>
+            </div>
+          </SectionCard>
+          <SectionCard title="Human-approved stage action">
+            <div className="space-y-4 p-(--panel-gutter) text-muted-foreground">
+              <Endpoint method="POST" path="/api/v1/hire/public/enhancements" />
+              <p>Stage changes require <code>stages:write</code> and a current staff session in the same organisation. Application validation and owner permissions still apply.</p>
+              <pre className="overflow-auto rounded-lg border border-border bg-ink p-4 text-xs leading-6 text-ink-foreground">{`{
+  "application": "UUID",
+  "stage": "interview | rejected",
+  "reason": "Human reason",
+  "human_token": "current staff session",
+  "approved": true,
+  "nonce": "unique UUID",
+  "timestamp": "ISO timestamp"
+}`}</pre>
+              <p>Rejection requires a reason. The timestamp must be within five minutes. Duplicate nonces are rejected.</p>
+            </div>
+          </SectionCard>
+        </div>
+        <div className="min-w-0 space-y-6">
+          <SectionCard title="Webhook interface" actions={<span className="label-mono text-warning">Not connected</span>}>
+            <div className="space-y-4 p-(--panel-gutter) text-muted-foreground">
+              <p>Endpoint requests stay disabled until a named partner endpoint, transport, signing secret and human approval are verified.</p>
+              <h3 className="font-semibold text-foreground">Proposed envelope</h3>
+              <code className="block rounded-lg bg-secondary p-3 text-xs leading-6 wrap-anywhere">event_id, application_id, action, approved_by, approved_at, occurred_at</code>
+              <p>Exclude candidate personal data. The HMAC-SHA256 signature must cover the timestamp and raw JSON. Receivers enforce five-minute freshness and event-ID replay protection.</p>
+              <p>Activation requires production endpoint allowlisting, delivery-time DNS/IP validation, disabled redirects and durable retry scheduling.</p>
+            </div>
+          </SectionCard>
+          <SectionCard title="MCP" actions={<span className="label-mono text-warning">Approval required</span>}>
+            <p className="p-(--panel-gutter) text-muted-foreground">No MCP server is implemented. This API contract needs explicit approval first.</p>
+          </SectionCard>
+        </div>
+      </div>
+    </AppShell>
+  );
+}

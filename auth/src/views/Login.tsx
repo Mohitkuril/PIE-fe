@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { ArrowRight } from "lucide-react";
 import { toast } from "sonner";
 import { Button, collectErrors, emailError, Field, focusFirstError, FormError, Input, PasswordInput, requiredError } from "@pie/ui";
 import { api } from "@pie/api-client";
@@ -27,7 +28,6 @@ export default function Login() {
     setLoading(true);
     try {
       await api.auth.login({ email, password });
-      toast.info("OTP sent to your email");
       navigate("/verify-otp", { state: { email } });
     } catch (error: unknown) {
       const message = (error as Error).message || "Invalid credentials";
@@ -41,11 +41,11 @@ export default function Login() {
   return (
     <AuthCard
       title="Login"
-      subtitle="Sign in to your account"
+      subtitle="Sign in to your PieHire workspace."
       back={{ label: "Home", to: "/" }}
-      footer={<AuthLink onClick={() => navigate("/register")}>Don&apos;t have an admin account? Register</AuthLink>}
+      footer={<AuthLink onClick={() => navigate("/register")}>Don&apos;t have an admin account? <span className="font-semibold text-primary">Register</span></AuthLink>}
     >
-      <form onSubmit={handleLogin} noValidate className="space-y-4">
+      <form onSubmit={handleLogin} noValidate className="space-y-5">
         <FormError>{formError}</FormError>
         <Field id="login-email" label="Email" error={errors.email} required>
           <Input type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="name@company.com" />
@@ -58,14 +58,14 @@ export default function Login() {
             <button
               type="button"
               onClick={() => navigate("/forgot-password")}
-              className="cursor-pointer rounded-sm text-xs font-medium text-muted-foreground transition-colors hover:text-primary"
+              className="min-h-9 cursor-pointer rounded-sm text-sm font-medium text-muted-foreground transition-colors hover:text-primary focus-visible:outline-primary"
             >
               Forgot password?
             </button>
           </div>
         </div>
-        <Button type="submit" loading={loading} className="w-full">
-          {loading ? "Verifying..." : "Continue"}
+        <Button type="submit" size="lg" loading={loading} className="group w-full">
+          {loading ? "Verifying…" : <>Continue <ArrowRight aria-hidden="true" className="motion-safe:transition-transform motion-safe:group-hover:translate-x-1" /></>}
         </Button>
       </form>
     </AuthCard>

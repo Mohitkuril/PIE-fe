@@ -26,6 +26,12 @@ function aliasAtFromImporter(): Plugin {
 export default defineConfig({
   plugins: [react(), aliasAtFromImporter()],
   test: {
+    // Mirror production expose paths for shell tests without starting 28 Vite servers.
+    alias: {
+      ...Object.fromEntries(APPS.filter(name => name !== "root").map(name => [
+        name + "/pages", path.resolve(name, "src/views/index.ts"),
+      ])),
+    },
     environment: "jsdom",
     globals: true,
     setupFiles: ["./packages/config/vitest.setup.ts"],

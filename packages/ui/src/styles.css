@@ -1,8 +1,7 @@
 /*
   Shared PIE stylesheet (Tailwind CSS 4, CSS-first). Each micro frontend's src/App.css does:
     @import url(<fonts>);  @import "tailwindcss";  @import "@pie/ui/styles.css";  @source <its sources>;
-  Theme tokens below reproduce the former tailwind.config preset exactly (v3 colour palette included,
-  so visuals match the Tailwind 3 build).
+  App surfaces, controls and data displays share the PieHire website palette.
 */
 @source "./";
 @source "../../auth/src";
@@ -262,12 +261,12 @@
   --font-mono: "JetBrains Mono", ui-monospace, "Cascadia Mono", monospace;
 
   /* One depth strategy: hairline borders plus one soft, ink-tinted shadow for raised cards. */
-  --shadow-card: 0 1px 2px rgb(14 26 43 / 0.04), 0 18px 40px -28px rgb(14 26 43 / 0.28);
-  --shadow-pop: 0 24px 60px -28px rgb(14 26 43 / 0.35);
+  --shadow-card: 0 1px 2px rgb(25 23 26 / 0.035), 0 12px 32px -24px rgb(25 23 26 / 0.20);
+  --shadow-pop: 0 16px 48px -16px rgb(10 10 14 / 0.32);
 
-  --animate-fade-in: fadeIn 0.4s ease-out;
-  --animate-slide-up: slideUp 0.5s ease-out;
-  --animate-scale-in: scaleIn 0.25s ease-out;
+  --animate-fade-in: fadeIn 280ms cubic-bezier(.22, 1, .36, 1);
+  --animate-slide-up: slideUp 300ms cubic-bezier(.22, 1, .36, 1);
+  --animate-scale-in: scaleIn 180ms ease-out;
   --animate-accordion-down: accordion-down 0.2s ease-out;
   --animate-accordion-up: accordion-up 0.2s ease-out;
 
@@ -319,10 +318,11 @@
   --color-ink: hsl(var(--ink));
   --color-ink-foreground: hsl(var(--ink-foreground));
   --color-ink-muted: hsl(var(--ink-muted));
+  --color-coral: hsl(var(--coral));
 
-  /* Cards use the 22px brand radius (rounded-card); controls step down so small things stay crisp. */
+  /* Cards use the 20px brand radius (rounded-card); controls step down so small things stay crisp. */
   --radius-card: var(--radius);
-  --radius-lg: 14px;
+  --radius-lg: 12px;
   --radius-md: 10px;
   --radius-sm: 6px;
 }
@@ -369,110 +369,117 @@
 
 @layer base {
   :root {
-    /* PIE HIRE "ink & signal": navy ink (#0e1a2b) on paper, one red signal (#e02a2a) for actions and state. */
-    --background: 220 16% 97%;
-    --foreground: 215 51% 11%;
+    /* Shared with /new2. Keep HSL channels for charts and translucent fills. */
+    --pie-dark-canvas: 240 16.67% 4.71%;
+    --pie-dark-panel: 240 6.38% 9.22%;
+    --pie-dark-ink: 30 16.67% 97.65%;
+    --pie-dark-muted: 240 7.91% 72.75%;
+    --pie-dark-accent: 4.91 100% 66.47%;
+    --pie-dark-success: 150.28 61.58% 65.29%;
+    --pie-light-canvas: 36 33.33% 97.06%;
+    --pie-light-panel: 0 0% 100%;
+    --pie-light-ink: 280 6.12% 9.61%;
+    --pie-light-muted: 257.14 3.87% 35.49%;
+    --pie-light-accent: 5.17 66.52% 44.51%;
+    --pie-light-success: 159.29 68.85% 23.92%;
+    --pie-action: linear-gradient(105deg, #eb3827, #d52129);
+    --pie-logo: linear-gradient(145deg, #ff6540, #d31629);
 
-    --card: 0 0% 100%;
-    --card-foreground: 215 51% 11%;
+    --background: var(--pie-light-canvas);
+    --foreground: var(--pie-light-ink);
+    --coral: var(--pie-dark-accent);
+    --brand-fill: linear-gradient(#4900001a, #4900001a), var(--pie-action);
+
+    --card: var(--pie-light-panel);
+    --card-foreground: var(--foreground);
 
     --popover: 0 0% 100%;
-    --popover-foreground: 215 51% 11%;
+    --popover-foreground: var(--foreground);
 
-    --primary: 0 75% 52%;
+    --primary: var(--pie-light-accent);
     --primary-foreground: 0 0% 100%;
 
-    --secondary: 216 24% 94%;
-    --secondary-foreground: 215 51% 11%;
+    --secondary: 36 16% 94%;
+    --secondary-foreground: var(--foreground);
 
-    --muted: 216 20% 93%;
-    --muted-foreground: 215 16% 38%;
+    --muted: 30 10% 92%;
+    --muted-foreground: var(--pie-light-muted);
 
     /* Hover / highlight surface (menus, ghost and outline buttons): a quiet ink tint, never the brand red. */
-    --accent: 216 28% 93%;
-    --accent-foreground: 215 51% 11%;
+    --accent: 30 13% 92%;
+    --accent-foreground: var(--foreground);
 
     --destructive: 0 72% 44%;
     --destructive-text: 0 72% 42%; /* error text: 4.5:1+ on the light background */
     --destructive-foreground: 0 0% 100%;
 
-    --border: 216 18% 89%;
-    --input: 216 16% 84%;
-    --ring: 0 75% 52%;
+    --border: 24 9% 87%;
+    --input: 24 6% 79%;
+    --ring: var(--primary);
 
-    --radius: 22px;
+    --radius: 20px;
+    --panel-gutter: 1rem;
 
     /* Brand ink panel (hero bands, the run panel on CV Analysis). */
-    --ink: 215 51% 11%;
-    --ink-foreground: 0 0% 100%;
-    --ink-muted: 216 20% 72%;
+    --ink: var(--pie-dark-panel);
+    --ink-foreground: var(--pie-dark-ink);
+    --ink-muted: var(--pie-dark-muted);
 
-    --sidebar-background: 0 0% 100%;
-    --sidebar-foreground: 215 51% 11%;
-    --sidebar-primary: 0 75% 52%;
-    --sidebar-primary-foreground: 0 0% 100%;
-    --sidebar-accent: 216 28% 93%;
-    --sidebar-accent-foreground: 215 51% 11%;
-    --sidebar-border: 216 18% 89%;
-    --sidebar-ring: 0 75% 52%;
+    --sidebar-background: var(--card);
+    --sidebar-foreground: var(--foreground);
+    --sidebar-primary: var(--primary);
+    --sidebar-primary-foreground: var(--primary-foreground);
+    --sidebar-accent: var(--accent);
+    --sidebar-accent-foreground: var(--foreground);
+    --sidebar-border: var(--border);
+    --sidebar-ring: var(--ring);
 
     /* Semantic status colors (text-safe on white) */
-    --success: 152 62% 32%;
+    --success: var(--pie-light-success);
     --success-foreground: 0 0% 100%;
-    --warning: 32 95% 40%;
+    --warning: 30 94% 33%;
     --warning-foreground: 0 0% 100%;
-    --info: 214 78% 46%;
+    --info: 214 78% 42%;
     --info-foreground: 0 0% 100%;
   }
 
+  @media (min-width: 40rem) {
+    :root { --panel-gutter: 1.5rem; }
+  }
+
   .dark {
-    --background: 30 6% 7%;
-    --foreground: 60 17% 97%;
+    --background: var(--pie-dark-canvas);
+    --foreground: var(--pie-dark-ink);
 
-    --card: 30 4% 10%;
-    --card-foreground: 60 17% 97%;
+    --card: var(--pie-dark-panel);
 
-    --popover: 30 4% 11%;
-    --popover-foreground: 60 17% 97%;
+    --popover: 240 6% 12%;
 
-    --primary: 4 80% 50%;
-    --primary-foreground: 0 0% 100%;
+    --primary: var(--pie-dark-accent);
+    --primary-foreground: 240 17% 5%;
 
-    --secondary: 30 4% 15%;
-    --secondary-foreground: 60 17% 97%;
+    --secondary: 240 6% 13%;
 
-    --muted: 30 4% 15%;
-    --muted-foreground: 90 3% 64%;
+    --muted: 240 5% 16%;
+    --muted-foreground: var(--pie-dark-muted);
 
-    --accent: 30 4% 17%;
-    --accent-foreground: 60 17% 97%;
+    --accent: 240 5% 17%;
 
     --destructive: 0 70% 45%;
-    --destructive-text: 4 90% 70%; /* error text: 4.5:1+ on the dark background */
+    --destructive-text: 356 95% 76%;
     --destructive-foreground: 0 0% 100%;
 
-    --border: 30 4% 18%;
-    --input: 30 4% 22%;
-    --ring: 4 80% 56%;
+    --border: 240 5% 21%;
+    --input: 240 4% 30%;
+    --sidebar-background: 240 9% 7%;
+    --shadow-card: 0 1px 0 rgb(255 255 255 / .025) inset, 0 8px 24px -16px rgb(0 0 0 / .35);
+    --shadow-pop: 0 16px 48px -12px rgb(0 0 0 / .55);
 
-    --ink: 217 45% 16%;
-    --ink-foreground: 0 0% 100%;
-    --ink-muted: 216 18% 70%;
-
-    --sidebar-background: 30 5% 8%;
-    --sidebar-foreground: 60 17% 97%;
-    --sidebar-primary: 4 80% 50%;
-    --sidebar-primary-foreground: 0 0% 100%;
-    --sidebar-accent: 30 4% 15%;
-    --sidebar-accent-foreground: 60 17% 97%;
-    --sidebar-border: 30 4% 18%;
-    --sidebar-ring: 4 80% 56%;
-
-    --success: 152 55% 48%;
-    --success-foreground: 0 0% 100%;
+    --success: var(--pie-dark-success);
+    --success-foreground: 154 48% 10%;
     --warning: 36 92% 56%;
     --warning-foreground: 0 0% 0%;
-    --info: 214 85% 66%;
+    --info: 204 90% 72%;
     --info-foreground: 0 0% 0%;
   }
 }
@@ -560,7 +567,7 @@
   /* Shared data-table look: mono uppercase labels over a strong rule, hairline rows, quiet hover. */
   .data-table { width: 100%; font-variant-numeric: tabular-nums; }
   .data-table thead th {
-    padding: 0.75rem 1.25rem;
+    padding: 0.75rem var(--panel-gutter);
     text-align: left;
     font-family: var(--font-mono);
     font-size: 0.6875rem;
@@ -572,7 +579,7 @@
     background: hsl(var(--secondary) / 0.55);
     border-bottom: 1px solid hsl(var(--border));
   }
-  .data-table tbody td { padding: 0.875rem 1.25rem; vertical-align: middle; border-bottom: 1px solid hsl(var(--border) / 0.7); }
+  .data-table tbody td { padding: 0.875rem var(--panel-gutter); vertical-align: middle; border-bottom: 1px solid hsl(var(--border) / 0.7); }
   .data-table tbody tr:last-child td { border-bottom: 0; }
   .data-table tbody tr { transition: background-color 150ms ease; }
   .data-table tbody tr:hover { background: hsl(var(--secondary) / 0.6); }
@@ -600,4 +607,154 @@
 @keyframes scaleIn {
   from { opacity: 0; transform: scale(0.97); }
   to { opacity: 1; transform: scale(1); }
+}
+
+@layer components {
+  .pie-brand-mark {
+    border-radius: 31%;
+    background: var(--pie-logo);
+    box-shadow: inset 0 1px 0 #ffffff40, 0 3px 10px #ce231718;
+  }
+  .pie-primary-action {
+    background-color: #c8202a;
+    background-image: var(--brand-fill);
+    color: white;
+    box-shadow: inset 0 1px 0 #fff3, 0 4px 14px #db33221a;
+  }
+  .pie-primary-action:hover:enabled, a.pie-primary-action:hover {
+    box-shadow: inset 0 0 0 100px #6308081a, 0 5px 18px #e430282e;
+  }
+  .pie-eyebrow.label-mono {
+    font-size: .75rem;
+    letter-spacing: .12em;
+    font-weight: 600;
+  }
+  .pie-eyebrow {
+    display: flex;
+    align-items: center;
+    gap: .625rem;
+  }
+  .pie-eyebrow::before {
+    content: "";
+    width: 7px;
+    height: 7px;
+    margin-inline: 4px 1px;
+    border-radius: 50%;
+    background: currentColor;
+    box-shadow: 0 0 0 4px hsl(var(--primary) / .12);
+  }
+  .pie-actions {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    min-width: 0;
+    max-width: 100%;
+    gap: .5rem;
+  }
+  .pie-actions > :where(button, a) { max-width: 100%; height: auto; min-height: 2.5rem; white-space: normal; }
+  .pie-page {
+    position: relative;
+    isolation: isolate;
+    background: radial-gradient(ellipse 42rem 20rem at 85% 0, hsl(var(--coral) / .065), transparent);
+  }
+  .pie-page::before {
+    content: "";
+    position: absolute;
+    inset: 0 0 auto;
+    height: min(100%, 21rem);
+    z-index: -1;
+    pointer-events: none;
+    background-image: linear-gradient(hsl(var(--foreground) / .04) 1px, transparent 1px),
+      linear-gradient(90deg, hsl(var(--foreground) / .04) 1px, transparent 1px);
+    background-size: 48px 48px;
+    mask-image: radial-gradient(ellipse 70% 100% at 80% 0, black, transparent);
+  }
+  .pie-page :where(input, select, textarea) {
+    min-width: 0;
+    max-width: 100%;
+    accent-color: hsl(var(--primary));
+  }
+  .pie-empty-icon {
+    position: relative;
+    box-shadow: 0 0 26px hsl(var(--primary) / .1);
+  }
+  .pie-empty-icon::before {
+    content: "";
+    position: absolute;
+    inset: -7px;
+    border-radius: inherit;
+    border: 1px dashed hsl(var(--primary) / .3);
+  }
+  .pie-ink-heading { container-type: inline-size; }
+  .pie-hiring-mark { display: none; }
+  @container (min-width: 42rem) {
+    .pie-ink-heading > :has(+ .pie-hiring-mark) { flex: 1 1 0%; }
+    .pie-hiring-mark {
+      display: block;
+      width: clamp(10rem, 21cqi, 14rem);
+      filter: drop-shadow(0 0 9px hsl(var(--coral) / .32));
+    }
+  }
+  .pie-ink {
+    border: 1px solid hsl(var(--ink-foreground) / .12);
+    background-image:
+      radial-gradient(ellipse at 94% 0%, hsl(var(--coral) / .17), transparent 54%),
+      linear-gradient(115deg, transparent 58%, hsl(var(--coral) / .04));
+  }
+  /* Size the metrics to their panel, including half-width dashboard cards. */
+  .pie-metrics { container-type: inline-size; }
+  .pie-metric-row {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
+    gap: 1px;
+  }
+  /* Share label, value and hint baselines even when one label wraps. */
+  .pie-metric-row > * {
+    display: grid;
+    grid-row: span 3;
+    grid-template-rows: subgrid;
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: 0;
+  }
+  .pie-metric-row > button { position: relative; }
+  .pie-metric-row > button::after {
+    content: "";
+    position: absolute;
+    inset: auto 0 0;
+    height: 2px;
+    background-color: hsl(var(--coral));
+    opacity: 0;
+  }
+  .pie-metric-row > button:is(:hover, :focus-visible)::after { opacity: 1; }
+  @container (max-width: 41rem) {
+    .pie-metric-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .pie-metric-row > :last-child:nth-child(odd) { grid-column: 1 / -1; }
+  }
+  @container (min-width: 31rem) and (max-width: 61rem) {
+    .pie-metric-row:has(> :is(:nth-child(3), :nth-child(6)):last-child) {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+    .pie-metric-row > :nth-child(3):last-child { grid-column: auto; }
+  }
+  @container (min-width: 31rem) and (max-width: 51rem) {
+    .pie-metric-row:has(> :nth-child(5):last-child) {
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+      & > * { grid-column: span 2; }
+      & > :nth-child(n+4) { grid-column: span 3; }
+    }
+  }
+  @container (max-width: 17rem) {
+    .pie-metric-row { grid-template-columns: minmax(0, 1fr); }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .pie-hiring-mark path { animation: pie-trace 680ms ease-out; }
+    @keyframes pie-trace {
+      from { stroke-dasharray: 0 140; }
+      to { stroke-dasharray: 140 140; }
+    }
+    .pie-primary-action:active { scale: .985; }
+    .pie-metric-row > button::after { transition: opacity 160ms; }
+    .pie-page .pie-ink { animation: pie-panel-in 340ms ease-out; }
+    @keyframes pie-panel-in { from { opacity: .55; transform: translateY(5px); } }
+  }
 }

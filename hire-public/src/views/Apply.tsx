@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { CheckCircle2, MapPin, Upload } from "lucide-react";
-import { Logo } from "@pie/hire/components/ui-kit";
+import { BriefcaseBusiness, CheckCircle2, MapPin, Upload } from "lucide-react";
+import { PublicHeader } from "@/components/public-header";
 import { fnApplyToRole, fnPublicRole } from "@pie/api-client";
 import { extractJdText } from "@pie/hire/utils/jd-file";
 import { parseResume } from "@pie/hire/utils/resume-parse";
@@ -42,49 +42,57 @@ function ApplyPage() {
   const r = role.data;
 
   return (
-    <div className="min-h-screen bg-background">
-      <header className="border-b border-border px-5 py-4"><div className="mx-auto max-w-5xl"><Logo /></div></header>
-      <main className="mx-auto grid max-w-5xl gap-6 px-5 py-8 lg:grid-cols-5">
+    <div className="min-h-svh bg-background text-foreground">
+      <PublicHeader />
+      <main className="mx-auto grid max-w-5xl grid-cols-1 items-start gap-6 px-4 py-6 sm:px-6 sm:py-8 lg:grid-cols-5">
         {role.isLoading ? <BlockSkeleton count={2} className="lg:col-span-5 sm:grid-cols-1 lg:grid-cols-[3fr_2fr]" />
           : role.isError ? <ErrorState className="panel lg:col-span-5" title="Couldn't load this job" error={role.error} onRetry={() => void role.refetch()} />
           : !r ? (
           <p className="text-sm text-muted-foreground lg:col-span-5">This job link is not valid.</p>
         ) : (
           <>
-            <section className="panel p-6 lg:col-span-3">
-              <p className="text-xs font-semibold uppercase tracking-[0.18em] text-primary">{r.company || "Open role"}</p>
-              <h1 className="mt-1 font-display text-2xl font-bold text-foreground">{r.title}</h1>
-              <p className="mt-2 flex flex-wrap gap-3 text-xs text-muted-foreground">
-                {r.location && <span className="inline-flex items-center gap-1"><MapPin className="size-3.5" />{r.location}</span>}
-                <span>{r.exp_min}–{r.exp_max} yrs</span>
-              </p>
-              {r.skills && <div className="mt-3 flex flex-wrap gap-1">{r.skills.split(",").map((s) => s.trim()).filter(Boolean).map((s) => <span key={s} className="rounded-full bg-secondary px-2 py-0.5 text-[11px] text-foreground">{s}</span>)}</div>}
-              <pre className="mt-5 whitespace-pre-wrap font-sans text-sm leading-relaxed text-muted-foreground">{r.jd_text || "Job description will be shared by the recruiter."}</pre>
+            <section className="panel min-w-0 overflow-hidden [overflow-wrap:anywhere] motion-safe:animate-fade-in lg:col-span-3">
+              <div className="pie-ink bg-ink p-5 text-ink-foreground sm:p-8">
+                <p className="label-mono text-coral">{r.company || "Open role"}</p>
+                <h1 className="mt-3 font-display text-3xl font-semibold leading-tight tracking-tight">{r.title}</h1>
+                <p className="mt-4 flex flex-wrap gap-x-5 gap-y-2 text-sm text-ink-muted">
+                  {r.location && <span className="inline-flex items-center gap-2"><MapPin className="size-4 shrink-0" aria-hidden="true" />{r.location}</span>}
+                  <span className="inline-flex items-center gap-2"><BriefcaseBusiness className="size-4 shrink-0" aria-hidden="true" />{r.exp_min}–{r.exp_max} yrs</span>
+                </p>
+              </div>
+              <div className="space-y-5 p-5 sm:p-8">
+                {r.skills && <div className="flex flex-wrap gap-2">{r.skills.split(",").map((s) => s.trim()).filter(Boolean).map((s) => <span key={s} className="rounded-full bg-secondary px-3 py-1 text-xs font-medium">{s}</span>)}</div>}
+                <p className="whitespace-pre-wrap text-[15px] leading-relaxed text-muted-foreground">{r.jd_text || "Job description will be shared by the recruiter."}</p>
+              </div>
             </section>
-            <section className="panel h-fit p-6 lg:col-span-2">
+            <section className="panel min-w-0 p-5 motion-safe:animate-fade-in sm:p-6 lg:col-span-2">
               {apply.data ? (
-                <div className="py-8 text-center">
+                <div role="status" className="py-8 text-center motion-safe:animate-scale-in">
                   <CheckCircle2 className="mx-auto size-10 text-success" aria-hidden="true" />
                   <h2 className="mt-3 font-display text-lg font-semibold text-foreground">{apply.data.already ? "You've already applied" : "Application sent"}</h2>
                   <p className="mt-1 text-sm text-muted-foreground">The recruiter will contact you if your profile matches.</p>
                 </div>
               ) : !r.open ? <p className="text-sm text-muted-foreground">This role is not accepting applications right now.</p> : (
                 <form className="space-y-4" noValidate onSubmit={submit}>
-                  <h2 className="font-display text-lg font-semibold text-foreground">Apply now</h2>
-                  <label className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-lg border border-dashed border-border bg-secondary/40 px-4 py-5 text-sm font-medium text-foreground transition-colors hover:border-foreground/30">
-                    <Upload className="size-4" aria-hidden="true" /> {reading ? "Reading résumé…" : f.resume_name || "Upload résumé to auto-fill"}
-                    <input type="file" hidden accept=".pdf,.doc,.docx,.txt" onChange={(e) => e.target.files?.[0] && onFile(e.target.files[0])} />
+                  <h2 className="font-display text-xl font-semibold tracking-tight">Apply now</h2>
+                  <label className="flex w-full cursor-pointer items-center gap-3 rounded-lg border border-dashed border-input bg-secondary/40 p-4 text-sm font-medium transition-colors hover:border-primary focus-within:ring-2 focus-within:ring-ring">
+                    <Upload className="size-5 shrink-0 text-primary" aria-hidden="true" />
+                    <span className="min-w-0 [overflow-wrap:anywhere]" aria-live="polite">
+                      {reading ? "Reading résumé…" : f.resume_name || "Upload résumé to auto-fill"}
+                      <span className="mt-1 block text-xs font-normal text-muted-foreground">PDF, DOC, DOCX or TXT</span>
+                    </span>
+                    <input type="file" className="sr-only" aria-label="Upload résumé to auto-fill" accept=".pdf,.doc,.docx,.txt" onChange={(e) => e.target.files?.[0] && onFile(e.target.files[0])} />
                   </label>
                   <FormError>{err}</FormError>
                   <Field id="apply-full_name" label="Full name" error={errors.full_name} required><Input autoComplete="name" value={f.full_name} onChange={set("full_name")} /></Field>
                   <Field id="apply-email" label="Email" error={errors.email} required><Input type="email" autoComplete="email" value={f.email} onChange={set("email")} /></Field>
-                  <div className="grid grid-cols-2 gap-3">
+                  <div className="grid grid-cols-1 items-start gap-4 sm:grid-cols-2">
                     <Field id="apply-phone" label="Phone"><Input type="tel" autoComplete="tel" value={f.phone} onChange={set("phone")} /></Field>
                     <Field id="apply-experience" label="Experience (yrs)"><Input type="number" min={0} value={f.experience_years} onChange={(e) => setF({ ...f, experience_years: Number(e.target.value) })} /></Field>
                   </div>
                   <Field id="apply-company" label="Current company"><Input autoComplete="organization" value={f.current_company} onChange={set("current_company")} /></Field>
                   <Field id="apply-skills" label="Key skills"><Input value={f.skills} onChange={set("skills")} /></Field>
-                  <Button type="submit" className="w-full" loading={apply.isPending} disabled={reading}>
+                  <Button type="submit" size="lg" className="w-full" loading={apply.isPending} disabled={reading}>
                     {apply.isPending ? "Sending…" : "Submit application"}
                   </Button>
                 </form>

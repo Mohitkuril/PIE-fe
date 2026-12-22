@@ -1,8 +1,6 @@
 import { AlertTriangle, Bug, CheckCircle2, CircleSlash, Info } from "lucide-react";
 import type { PhraseAnalysis } from "@/utils/jd-phrase";
-
-const inputCls =
-  "w-full rounded-lg border border-border bg-secondary/40 px-3 py-2.5 text-sm text-foreground outline-none transition focus:border-primary/60 focus:ring-2 focus:ring-primary/25";
+import { inputCls } from "@pie/hire/components/ats-ui";
 
 const KIND_STYLE: Record<string, string> = {
   exact: "border-primary/60 text-primary",

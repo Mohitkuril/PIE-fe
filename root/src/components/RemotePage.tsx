@@ -14,7 +14,7 @@ function Fallback({ onRetry }: { onRetry: () => void }) {
       role="alert"
       className="w-full min-h-[50vh] flex flex-col items-center justify-center gap-4 p-6 text-center bg-background"
     >
-      <h2 className="text-lg font-semibold text-foreground">This section could not be loaded</h2>
+      <h2 className="font-display text-2xl font-semibold tracking-tight text-foreground">This section could not be loaded</h2>
       <p className="text-sm text-muted-foreground max-w-md">
         This part of the app is temporarily unavailable. The rest of the site is still working. You
         can try again, or go back to the home page.
@@ -22,7 +22,7 @@ function Fallback({ onRetry }: { onRetry: () => void }) {
       <div className="flex flex-wrap items-center justify-center gap-3">
         <button
           type="button"
-          className="inline-flex items-center rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90"
+          className="pie-primary-action inline-flex min-h-10 cursor-pointer items-center rounded-full px-5 py-2 text-sm font-semibold"
           onClick={onRetry}
         >
           Retry

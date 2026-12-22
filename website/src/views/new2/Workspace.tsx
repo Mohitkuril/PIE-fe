@@ -3,8 +3,8 @@ import {
   ArrowRight, BriefcaseBusiness, Building2, CalendarClock, ChevronRight, ClipboardList,
   FileCheck2, LayoutDashboard, PanelsTopLeft, RotateCcw, Search, Users, Workflow,
 } from "lucide-react";
-import { ScrollTrigger } from "gsap/ScrollTrigger";
-import { Views } from "./Explore";
+import { motion } from "./useStoryMotion";
+import { Views } from "./previewContext";
 import { ClientPortal, Pipeline, Profile, TalentPool, TeamAccess } from "./WorkspaceViews";
 import { applicants, sampleSubmission, stages, workspaceViews, type Applicant, type Stage } from "./workspaceData";
 import "./workspace.css";
@@ -103,7 +103,7 @@ export function Workspace() {
   // Keep the scroll positions of Plans and Contact correct as the preview changes height.
   useEffect(() => {
     if (!frame.current || !window.ResizeObserver || !window.matchMedia?.("(prefers-reduced-motion: no-preference)").matches) return;
-    const observer = new ResizeObserver(() => ScrollTrigger.refresh(true));
+    const observer = new ResizeObserver(() => motion?.ScrollTrigger.refresh(true));
     observer.observe(frame.current);
     return () => observer.disconnect();
   }, []);

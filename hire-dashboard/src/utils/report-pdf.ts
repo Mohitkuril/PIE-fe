@@ -1,4 +1,4 @@
-import { jsPDF } from "jspdf";
+import { toast } from "sonner";
 import { SIGNAL_BY_KEY, authenticityBreakdown, type ForensicsEvent, type LookupCorrelation } from "@pie/hire/utils/forensics";
 
 type ReportLike = {
@@ -26,8 +26,10 @@ export type TranscriptTurn = {
   evaluation: unknown;
 };
 
-export function downloadReportPdf(report: ReportLike, turns: TranscriptTurn[] = []) {
-  const doc = new jsPDF({ unit: "pt", format: "a4" });
+export async function downloadReportPdf(report: ReportLike, turns: TranscriptTurn[] = []) {
+  const library = await import("jspdf").catch(() => null);
+  if (!library) return void toast.error("Could not load the PDF exporter. Check your connection and retry.");
+  const doc = new library.jsPDF({ unit: "pt", format: "a4" });
   const W = doc.internal.pageSize.getWidth();
   let y = 0;
 

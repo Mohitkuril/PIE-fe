@@ -37,8 +37,7 @@ const asha: PoolCandidate = {
   hire: [{ hire_candidate_id: "h1", role_id: "r1", role_title: "Data Engineer", stage: "sourced", review_status: "accepted", via: "pipeline" }],
 };
 
-function mount() {
-  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+function mount(client = new QueryClient({ defaultOptions: { queries: { retry: false } } })) {
   return render(
     <QueryClientProvider client={client}>
       <MemoryRouter initialEntries={["/admin/candidates"]}><CandidatePool /></MemoryRouter>
@@ -81,13 +80,18 @@ describe("unified candidate pool", () => {
 
   it("adds a candidate to the common pool", async () => {
     mocks.create.mockResolvedValue({ ...asha, id: 8, full_name: "Ravi Kumar", created: true });
-    const ui = mount();
+    const client = new QueryClient();
+    const invalidate = vi.spyOn(client, "invalidateQueries");
+    const ui = mount(client);
     await ui.findByText("Asha Rao");
     fireEvent.click(ui.getByTestId("add-candidate"));
     fireEvent.change(await ui.findByLabelText("Full name *"), { target: { value: "Ravi Kumar" } });
     fireEvent.change(ui.getByLabelText("Email"), { target: { value: "ravi@example.com" } });
     fireEvent.submit(ui.getByTestId("add-candidate-form"));
     await waitFor(() => expect(mocks.create).toHaveBeenCalledWith({ full_name: "Ravi Kumar", email: "ravi@example.com" }));
+    await waitFor(() => expect(invalidate).toHaveBeenCalledTimes(2));
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: ["candidate-pool"] });
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: ["dashboard-unified"] });
   });
 
   it("opens the Send to ATS role picker", async () => {

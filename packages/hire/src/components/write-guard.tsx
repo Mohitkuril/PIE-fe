@@ -63,7 +63,7 @@ export function HireWriteAccess({ children }: { children: ReactNode }) {
         <div
           role="status"
           data-testid="hire-view-only-banner"
-          className="mb-4 rounded-lg border border-border bg-muted/60 px-4 py-3 text-sm text-muted-foreground"
+          className="mx-4 mt-4 rounded-lg border border-border bg-card px-4 py-3 text-sm text-muted-foreground sm:mx-6 sm:mt-6 lg:mx-8 lg:mt-8 xl:mx-10"
         >
           Your account is view-only. You can browse PIE Hire, but adding, editing, or deleting records is turned off.
         </div>

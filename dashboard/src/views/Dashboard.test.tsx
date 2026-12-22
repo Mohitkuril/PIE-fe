@@ -3,9 +3,12 @@ import { cleanup, render, screen } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter } from "react-router-dom";
 
-const mocks = vi.hoisted(() => ({ dashboard: vi.fn(), team: vi.fn() }));
+const mocks = vi.hoisted(() => ({ dashboard: vi.fn(), team: vi.fn(), codes: ["PIE"] }));
 
-vi.mock("@pie/auth", () => ({ useAuth: () => ({ user: { role: "user", originalRole: "ANALYZER" } }) }));
+vi.mock("@pie/auth", async (importOriginal) => ({
+  ...await importOriginal<typeof import("@pie/auth")>(),
+  useAuth: () => ({ user: { role: "user", originalRole: "ANALYZER", features: mocks.codes.map(code => ({ code })) } }),
+}));
 vi.mock("./UnifiedOverview", () => ({ UnifiedOverview: () => null }));
 vi.mock("@pie/api-client", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@pie/api-client")>();
@@ -27,6 +30,15 @@ describe("AdminDashboard (real API data)", () => {
   beforeEach(() => {
     cleanup();
     mocks.dashboard.mockReset();
+    mocks.codes = ["PIE"];
+  });
+
+  it("hides both analysis actions for a Hire-only user", async () => {
+    mocks.codes = ["HIRE"];
+    mocks.dashboard.mockResolvedValue({ data: { recent_analyses: [] } });
+    mount();
+    await screen.findByText("No analyses yet");
+    expect(screen.queryAllByRole("button", { name: "New CV analysis" })).toHaveLength(0);
   });
 
   it("renders analyses and the average score from the API", async () => {

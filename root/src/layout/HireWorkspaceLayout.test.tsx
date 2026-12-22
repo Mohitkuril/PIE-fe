@@ -72,6 +72,19 @@ describe("HireWorkspaceLayout", () => {
     expect(within(nav).getByText("Credits")).toBeInTheDocument();
   });
 
+  it("keeps the current screen and accessible link names when the sidebar collapses", () => {
+    mockRole = "admin";
+    renderAt("/hire/ats");
+    fireEvent.click(screen.getByRole("button", { name: "Collapse sidebar" }));
+    const nav = screen.getByRole("navigation", { name: "Main navigation" });
+    expect(within(nav).getByRole("button", { name: "ATS" })).toHaveAttribute("aria-current", "page");
+    expect(within(nav).getByRole("button", { name: "Settings" })).toBeInTheDocument();
+    const expand = screen.getByRole("button", { name: "Expand sidebar" });
+    expect(expand).toHaveAttribute("aria-expanded", "false");
+    fireEvent.click(expand);
+    expect(screen.getByRole("button", { name: "Collapse sidebar" })).toHaveAttribute("aria-expanded", "true");
+  });
+
   it("opens the same navigation in a drawer from the mobile menu button", () => {
     mockRole = "admin";
     renderAt("/hire/ats");

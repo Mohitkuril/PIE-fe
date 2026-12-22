@@ -42,7 +42,7 @@ function Panel({
 }) {
   return (
     <section className={`panel p-5 sm:p-6 ${className}`}>
-      <div className="flex items-baseline justify-between gap-3">
+      <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
         <h3 className="font-display text-lg font-semibold text-foreground">{title}</h3>
         {hint && <span className="label-mono text-muted-foreground">{hint}</span>}
       </div>
@@ -124,6 +124,7 @@ export function OverviewPanel({
     ];
   }, [interviews, reports]);
 
+  const motion = window.matchMedia?.("(prefers-reduced-motion: no-preference)").matches ?? false;
   const funnelMax = Math.max(1, ...funnel.map((f) => f.value));
   const recent = reports.slice(0, 6);
   const topInterviews = [...interviews]
@@ -131,9 +132,9 @@ export function OverviewPanel({
     .slice(0, 5);
 
   return (
-    <div className="mt-6 space-y-5">
-      <div className="grid gap-5 lg:grid-cols-3">
-        <Panel title="Assessment activity" hint="Last 14 days" className="lg:col-span-2">
+    <div className="mt-6 space-y-6">
+      <div className="grid gap-6 xl:grid-cols-3">
+        <Panel title="Assessment activity" hint="Last 14 days" className="xl:col-span-2">
           {reports.length === 0 ? (
             <Empty text="No assessments yet. Send an interview link to a candidate and activity shows up here." />
           ) : (
@@ -161,6 +162,8 @@ export function OverviewPanel({
                 />
                 <Tooltip contentStyle={tooltipStyle} cursor={{ stroke: "hsl(var(--border))" }} />
                 <Area
+                  animationDuration={300}
+                  isAnimationActive={motion}
                   type="monotone"
                   dataKey="assessments"
                   stroke="hsl(var(--primary))"
@@ -169,6 +172,8 @@ export function OverviewPanel({
                   name="Assessments"
                 />
                 <Area
+                  animationDuration={300}
+                  isAnimationActive={motion}
                   type="monotone"
                   dataKey="flagged"
                   stroke="var(--chart-2)"
@@ -189,6 +194,8 @@ export function OverviewPanel({
                 <ResponsiveContainer width="100%" height="100%">
                   <PieChart>
                     <Pie
+                      animationDuration={300}
+                      isAnimationActive={motion}
                       data={recSplit}
                       dataKey="value"
                       nameKey="label"
@@ -224,7 +231,7 @@ export function OverviewPanel({
         </Panel>
       </div>
 
-      <div className="grid gap-5 lg:grid-cols-3">
+      <div className="grid gap-6 xl:grid-cols-3">
         <Panel title="Average AI scores" hint="Across all reports">
           {reports.length === 0 ? (
             <Empty text="Average scores appear after the first completed assessment." />
@@ -245,7 +252,7 @@ export function OverviewPanel({
                   axisLine={false}
                 />
                 <Tooltip contentStyle={tooltipStyle} cursor={{ fill: "hsl(var(--secondary))" }} />
-                <Bar dataKey="value" radius={[6, 6, 0, 0]} fill="hsl(var(--primary))" name="Score" />
+                <Bar animationDuration={300} isAnimationActive={motion} dataKey="value" radius={[6, 6, 0, 0]} fill="hsl(var(--primary))" name="Score" />
               </BarChart>
             </ResponsiveContainer>
           </div>
@@ -262,8 +269,8 @@ export function OverviewPanel({
                 </div>
                 <div className="h-2 overflow-hidden rounded-full bg-secondary">
                   <div
-                    className="h-full rounded-full bg-primary transition-all duration-700"
-                    style={{ width: `${Math.max(3, (f.value / funnelMax) * 100)}%` }}
+                    className="h-full origin-left rounded-full bg-primary motion-safe:transition-transform motion-safe:duration-300"
+                    style={{ transform: `scaleX(${f.value / funnelMax})` }}
                   />
                 </div>
               </div>

@@ -5,7 +5,7 @@ interface PieLogoIconProps {
 
 export function PieLogoIcon({ className = "h-8 w-8", iconClassName = "h-5 w-5" }: PieLogoIconProps) {
   return (
-    <div className={`${className} rounded-lg bg-[#0b0f19] flex items-center justify-center shrink-0 shadow-xs`}>
+    <div className={`${className} pie-brand-mark flex items-center justify-center shrink-0`} aria-hidden="true">
       <svg
         viewBox="0 0 24 24"
         className={`${iconClassName} text-white`}

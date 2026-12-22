@@ -1,4 +1,5 @@
 import { useEffect, type ReactNode } from "react";
+import { Button } from "@pie/ui";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "@pie/auth";
 import { mapPieRoleToHire, type HireRole } from "@pie/api-client";
@@ -47,9 +48,9 @@ export function HireWorkspace({ children }: { children: ReactNode }) {
   if (!isAuthenticated) {
     return (
       <div className="min-h-screen flex items-center justify-center p-8">
-        <button className="rounded-lg bg-primary px-4 py-2 text-primary-foreground" onClick={() => navigate("/")}>
+        <Button onClick={() => navigate("/")}>
           Sign in to PIE to open Hire
-        </button>
+        </Button>
       </div>
     );
   }

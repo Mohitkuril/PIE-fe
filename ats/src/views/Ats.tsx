@@ -59,14 +59,14 @@ function AtsPage() {
   return (
     <AppShell
       subtitle="ATS"
+      description={<>{organization.data?.name} · {model === "direct_company" ? "Direct Company ATS" : "Recruitment Consultancy ATS"}</>}
       tabs={<div className={SEGMENT_LIST} role="tablist" aria-label="ATS sections">{tabs.map(([id, label]) => <button key={id} type="button" role="tab" aria-selected={tab === id} className={segmentClass(tab === id)} onClick={() => setTab(id)}>{label}</button>)}</div>}
     >
       <div className="mb-6 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-        <div className="min-w-0 flex-1 space-y-2">
-          <p className="label-mono text-muted-foreground">{organization.data?.name} · {model === "direct_company" ? "Direct Company ATS" : "Recruitment Consultancy ATS"}</p>
+        <div className="min-w-0 flex-1">
           <AtsSearch candidates={ca.data ?? []} roles={ro.data ?? []} clients={capabilities.clients ? cl.data ?? [] : []} onTab={(t) => setTab(t as Tab)} />
         </div>
-        {tab === "dashboard" && <div className="flex flex-wrap gap-3"><Button compact variant="outline" onClick={() => setTab("interviews", "add")}><CalendarClock />Schedule interview</Button><Button compact onClick={() => setTab("candidates", "add")}><Plus />Add candidate</Button></div>}
+        {tab === "dashboard" && <div className="flex flex-wrap gap-2"><Button variant="outline" onClick={() => setTab("interviews", "add")}><CalendarClock />Schedule interview</Button><Button onClick={() => setTab("candidates", "add")}><Plus />Add candidate</Button></div>}
       </div>
       {tab === "dashboard" && <AtsDashboard token={token} model={model} onTab={(t, a) => setTab(t as Tab, a)} candidates={ca.data ?? []} roles={ro.data ?? []} scheduledCount={sc.data?.length ?? 0} candidatesLoading={ca.isPending} candidatesError={ca.isError} />}
       {tab === "folder" && <TalentPanel token={token} />}

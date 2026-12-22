@@ -1,13 +1,13 @@
 import { useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Link } from "react-router-dom";
+import { FilePlus2, LockKeyhole, Workflow } from "lucide-react";
 import { toast } from "sonner";
-import { Badge, Button, EmptyState, ErrorState, Field, Input, SectionCard, TableSkeleton, Textarea } from "@pie/ui";
+import { Badge, Button, EmptyState, ErrorState, Field, Input, PageHeader, SectionCard, TableSkeleton, Textarea, cn } from "@pie/ui";
 import { fnClientLogin, fnClientSubmit, fnClientWorkspace } from "@pie/api-client";
-import { Logo } from "@pie/hire/components/ui-kit";
+import { PublicHeader } from "@/components/public-header";
 
 const SESSION_KEY = "pie_client_session";
-const SELECT = "h-10 w-full rounded-md border border-input bg-background px-3 text-sm text-foreground";
+const SELECT = "h-10 min-w-0 w-full rounded-lg border border-input bg-card px-3 text-foreground focus-visible:outline-2 focus-visible:outline-ring md:text-sm";
 
 type Application = { id: string; role_id: string; stage: string; ats_candidates?: { full_name?: string }; ats_resume_bank?: { score?: number | null }; reports?: { technical_score?: number | null } };
 type Role = { id: string; title: string; status: string };
@@ -54,27 +54,32 @@ function ClientAccess() {
   const d = q.data;
 
   return (
-    <div className="min-h-screen bg-background text-foreground">
-      <header className="border-b border-border bg-card px-5 py-4">
-        <div className="mx-auto flex max-w-5xl items-center justify-between gap-3">
-          <Link to="/hire/site" aria-label="PIE Hire home"><Logo /></Link>
-          {token && <Button compact variant="ghost" onClick={signOut}>Sign out</Button>}
-        </div>
-      </header>
-      <main className="mx-auto max-w-5xl space-y-6 px-5 py-10">
-        <div>
-          <p className="label-mono text-muted-foreground">PIE Hire · Client access</p>
-          <h1 className="mt-2 font-display text-[28px] font-semibold leading-tight">Client workspace</h1>
-        </div>
-
+    <div className="flex min-h-svh flex-col bg-background text-foreground">
+      <PublicHeader homeLink>
+        {token && <Button compact variant="ghost" onClick={signOut}>Sign out</Button>}
+      </PublicHeader>
+      <main className={cn("mx-auto w-full max-w-5xl space-y-6 px-4 py-6 sm:px-6 sm:py-8", !token && "my-auto")}>
+        {token && <PageHeader eyebrow="PieHire · Client access" title="Client workspace" />}
         {!token ? (
-          <SectionCard title="Sign in" description="Use the email and private access code your recruiter shared." className="max-w-md">
-            <form className="space-y-4 p-6" onSubmit={signIn}>
+          <section className="panel grid grid-cols-1 overflow-hidden motion-safe:animate-fade-in md:grid-cols-2">
+            <div className="pie-ink flex flex-col justify-center bg-ink p-5 text-ink-foreground sm:p-10">
+              <p className="label-mono flex items-center gap-2 text-coral"><LockKeyhole className="size-4" aria-hidden="true" /> Private access</p>
+              <h1 className="mt-3 font-display text-3xl font-semibold leading-tight tracking-tight sm:text-4xl">Client workspace</h1>
+              <ul className="mt-8 hidden space-y-4 border-t border-ink-foreground/15 pt-6 text-sm text-ink-muted md:block">
+                <li className="flex items-center gap-3"><FilePlus2 className="size-5 shrink-0" aria-hidden="true" />Submit candidates for open roles.</li>
+                <li className="flex items-center gap-3"><Workflow className="size-5 shrink-0" aria-hidden="true" />Follow each candidate through the pipeline.</li>
+              </ul>
+            </div>
+            <form className="min-w-0 space-y-5 p-5 sm:p-10" onSubmit={signIn}>
+              <div>
+                <h2 className="font-display text-2xl font-semibold tracking-tight">Sign in</h2>
+                <p className="mt-2 text-sm leading-relaxed text-muted-foreground">Use the email and private access code your recruiter shared.</p>
+              </div>
               <Field id="client-email" label="Client email" required><Input type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} /></Field>
               <Field id="client-code" label="Private access code" required><Input type="password" autoComplete="one-time-code" required value={code} onChange={(e) => setCode(e.target.value)} /></Field>
-              <Button type="submit" className="w-full" loading={busy}>Sign in to client workspace</Button>
+              <Button type="submit" size="lg" className="h-auto min-h-11 w-full whitespace-normal px-4" loading={busy}>Sign in to client workspace</Button>
             </form>
-          </SectionCard>
+          </section>
         ) : q.isError ? (
           <ErrorState className="panel" title="Client access unavailable" error="Sign out and sign in again." />
         ) : !d ? (
@@ -83,7 +88,7 @@ function ClientAccess() {
           <>
             <SectionCard title="Your pipeline" description="Read-only. Your recruiter moves candidates between stages.">
               {d.applications.length === 0 ? <EmptyState title="No candidates in your pipeline yet." className="py-10" /> : (
-                <div className="overflow-x-auto">
+                <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="Candidate pipeline">
                   <table className="data-table">
                     <thead><tr><th>Candidate</th><th>Job</th><th>Stage</th><th className="text-right">CV–JD</th><th className="text-right">Assessment</th></tr></thead>
                     <tbody>
@@ -102,10 +107,10 @@ function ClientAccess() {
               )}
             </SectionCard>
 
-            <div className="grid gap-6 lg:grid-cols-5">
+            <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-5">
               <SectionCard title="Submit a candidate" className="lg:col-span-3">
-                <form className="grid gap-4 p-6 sm:grid-cols-2" onSubmit={submitCandidate}>
-                  <Field id="client-job" label="Job" required>
+                <form className="grid grid-cols-1 items-start gap-4 p-4 sm:grid-cols-2 sm:p-6" onSubmit={submitCandidate}>
+                  <Field id="client-job" label="Job" required className="min-w-0">
                     <select required className={SELECT} value={job} onChange={(e) => setJob(e.target.value)}>
                       <option value="">Select job</option>
                       {d.roles.filter((r) => r.status === "open").map((r) => <option key={r.id} value={r.id}>{r.title}</option>)}
@@ -114,15 +119,15 @@ function ClientAccess() {
                   <Field id="client-candidate-name" label="Candidate name" required><Input required value={name} onChange={(e) => setName(e.target.value)} /></Field>
                   <Field id="client-candidate-email" label="Candidate email" required className="sm:col-span-2"><Input type="email" required value={candidateEmail} onChange={(e) => setCandidateEmail(e.target.value)} /></Field>
                   <Field id="client-resume" label="Résumé text" hint="At least 30 characters" required className="sm:col-span-2"><Textarea required minLength={30} rows={6} value={resume} onChange={(e) => setResume(e.target.value)} /></Field>
-                  <div className="sm:col-span-2"><Button type="submit" loading={busy}>Submit candidate</Button></div>
+                  <div className="flex justify-end sm:col-span-2"><Button type="submit" loading={busy}>Submit candidate</Button></div>
                 </form>
               </SectionCard>
               <SectionCard title="Submissions" className="lg:col-span-2">
                 {d.submissions.length === 0 ? <EmptyState title="Nothing submitted yet." className="py-10" /> : (
                   <ul className="divide-y divide-border">
                     {d.submissions.map((s) => (
-                      <li key={s.id} className="flex items-center justify-between gap-3 px-6 py-3 text-sm">
-                        <span className="font-medium">{s.full_name}</span>
+                      <li key={s.id} className="flex flex-wrap items-center justify-between gap-2 px-4 py-4 text-sm sm:px-6">
+                        <span className="font-medium [overflow-wrap:anywhere]">{s.full_name}</span>
                         <Badge variant={s.application_id ? "success" : "warning"}>{s.application_id ? "In pipeline" : "Pending review"}</Badge>
                       </li>
                     ))}

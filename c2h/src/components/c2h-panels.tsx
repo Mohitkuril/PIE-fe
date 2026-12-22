@@ -1,13 +1,12 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import * as XLSX from "xlsx";
 import * as F from "@pie/api-client";
 import { fnListClients } from "@pie/api-client";
 import { C2H_ROLES, C2H_ROLE_LABEL, CHECK_STATUS, type Perms } from "@/utils/c2h-shared";
 import { downloadCsv, inr, invoicePdf, payslipPdf } from "@/utils/c2h-pdf";
 import { Empty, Field, LoadingPanel, Modal, btnGhost, btnPrimary, inputCls } from "@pie/hire/components/ats-ui";
-import { ConfirmModal, PromptModal } from "@pie/ui";
+import { ConfirmModal, InkPanel, MetricGrid, PromptModal, SearchInput, SectionCard } from "@pie/ui";
 
 // Server fns with nested schemas confuse inference; call them through this narrow cast.
 const call = <R = { ok: boolean }>(f: unknown, data: unknown) => (f as (a: { data: unknown }) => Promise<R>)({ data });
@@ -19,15 +18,12 @@ type Bank = { account_name?: string; account_no?: string; ifsc?: string; bank?: 
 const label = (s: string) => s.replace(/_/g, " ").replace(/\b\w/g, (m) => m.toUpperCase());
 
 export function Pill({ s }: { s: string }) {
-  const tone = ["paid", "finalised", "verified", "active", "approved", "locked"].includes(s) ? "border-primary bg-primary/10 text-primary"
+  const tone = ["paid", "finalised", "verified", "active", "approved", "locked"].includes(s) ? "border-success/20 bg-success/10 text-success"
     : ["overdue", "rejected", "disputed", "exited"].includes(s) ? "border-destructive/60 text-destructive-text" : "border-border text-muted-foreground";
-  return <span className={`inline-flex rounded-full border px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider ${tone}`}>{label(s)}</span>;
-}
-function Stat({ k, v, hint }: { k: string; v: ReactNode; hint?: string }) {
-  return <div className="panel p-4"><p className="text-[11px] uppercase tracking-[0.14em] text-muted-foreground">{k}</p><p className="mt-1 font-display text-2xl font-semibold text-foreground">{v}</p>{hint && <p className="text-[11px] text-muted-foreground">{hint}</p>}</div>;
+  return <span className={`inline-flex whitespace-nowrap rounded-full border px-2.5 py-1 text-xs font-semibold ${tone}`}>{label(s)}</span>;
 }
 export function PeriodPicker({ value, onChange }: { value: string; onChange: (v: string) => void }) {
-  return <input type="month" className={`${inputCls} w-40`} value={value} onChange={(e) => onChange(e.target.value)} />;
+  return <input type="month" aria-label="Payroll month" className={`${inputCls} sm:max-w-48`} value={value} onChange={(e) => onChange(e.target.value)} />;
 }
 
 // ---------------- Dashboard ----------------
@@ -44,23 +40,27 @@ export function C2hDashboard({ token, period, onOpen }: { token: string; period:
   const m = d.money;
   return (
     <div className="space-y-6">
-      <div className="grid gap-3 sm:grid-cols-3 lg:grid-cols-6">
-        <Stat k="Active contractors" v={d.counts.active} />
-        <Stat k="Upcoming joiners" v={d.counts.upcoming} />
-        <Stat k="Missing onboarding" v={d.counts.missing_onboarding} />
-        <Stat k="Attendance pending" v={d.counts.attendance_pending} hint={`${d.counts.attendance_missing} not entered`} />
-        <Stat k="Contracts ending ≤30d" v={d.counts.contracts_ending} />
-        <Stat k="Payroll" v={<span className="text-base">{label(String(m?.payroll_status ?? "—"))}</span>} />
-      </div>
+      <InkPanel>
+        <MetricGrid tone="ink" items={[
+          { label: "Active contractors", value: d.counts.active },
+          { label: "Upcoming joiners", value: d.counts.upcoming },
+          { label: "Missing onboarding", value: d.counts.missing_onboarding },
+          { label: "Attendance pending", value: d.counts.attendance_pending, hint: `${d.counts.attendance_missing} not entered` },
+          { label: "Contracts ending ≤30d", value: d.counts.contracts_ending },
+          { label: "Payroll", value: <span className="text-lg tracking-normal">{label(String(m?.payroll_status ?? "—"))}</span> },
+        ]} />
+      </InkPanel>
       {m && (
-        <div className="grid gap-3 sm:grid-cols-3 lg:grid-cols-6">
-          <Stat k="Payroll cost" v={inr(m.payroll_cost)} hint="Gross + employer cost" />
-          <Stat k={m.revenue_is_expected ? "Expected billing" : "Billed revenue"} v={inr(m.billed_revenue)} hint={m.revenue_is_expected ? "From agreed rates — no invoice yet" : "Ex-tax, this month"} />
-          <Stat k="Gross margin" v={inr(m.gross_margin)} />
-          <Stat k="Cash collected" v={inr(m.cash_collected)} hint="All time" />
-          <Stat k="Outstanding" v={inr(m.outstanding)} hint={`${m.invoices_due} invoices due`} />
-          <Stat k="Overdue invoices" v={m.overdue} />
-        </div>
+        <SectionCard>
+          <MetricGrid items={[
+            { label: "Payroll cost", value: inr(m.payroll_cost), hint: "Gross + employer cost" },
+            { label: m.revenue_is_expected ? "Expected billing" : "Billed revenue", value: inr(m.billed_revenue), hint: m.revenue_is_expected ? "From agreed rates — no invoice yet" : "Ex-tax, this month" },
+            { label: "Gross margin", value: inr(m.gross_margin) },
+            { label: "Cash collected", value: inr(m.cash_collected), hint: "All time" },
+            { label: "Outstanding", value: inr(m.outstanding), hint: `${m.invoices_due} invoices due` },
+            { label: "Overdue invoices", value: m.overdue },
+          ]} />
+        </SectionCard>
       )}
       <WorkerTable rows={d.workers} onOpen={onOpen} />
     </div>
@@ -74,26 +74,27 @@ function WorkerTable({ rows, onOpen }: { rows: WRow[]; onOpen: ((id: string) => 
   if (!rows.length) return <Empty>No C2H workers yet. Open a candidate in Offered or Hired stage and click <b>Convert to C2H</b>.</Empty>;
   return (
     <div className="panel overflow-hidden">
-      <div className="flex flex-wrap gap-2 border-b border-border p-3">
-        <input className={`${inputCls} max-w-xs`} placeholder="Search worker, client, ID" value={q} onChange={(e) => setQ(e.target.value)} />
-        <select className={`${inputCls} w-40`} value={st} onChange={(e) => setSt(e.target.value)}>
+      <div className="flex flex-wrap items-center gap-3 border-b border-border p-4 sm:px-6">
+        <SearchInput label="Search worker, client, ID" value={q} onChange={setQ} />
+        <select aria-label="Worker status" className={`${inputCls} sm:max-w-48`} value={st} onChange={(e) => setSt(e.target.value)}>
           <option value="">All statuses</option>{["onboarding", "active", "notice", "exited"].map((s) => <option key={s} value={s}>{label(s)}</option>)}
         </select>
       </div>
       <div className="overflow-x-auto">
-      <table className="w-full text-sm">
-        <thead className="text-left text-[11px] uppercase tracking-wider text-muted-foreground"><tr><th className="p-3">Worker</th><th>Client</th><th>Joining</th><th>Onboarding</th><th>Status</th></tr></thead>
+      <table className="data-table min-w-[42rem] text-sm">
+        <thead><tr><th>Worker</th><th>Client</th><th>Joining</th><th>Onboarding</th><th>Status</th></tr></thead>
         <tbody>{list.map((r) => (
           <tr key={r.id} onClick={() => onOpen?.(r.id)}
             onKeyDown={onOpen ? (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onOpen(r.id); } } : undefined}
             tabIndex={onOpen ? 0 : undefined} aria-label={onOpen ? `Open ${r.full_name}` : undefined}
             className={`border-t border-border ${onOpen ? "cursor-pointer hover:bg-secondary/40" : ""}`}>
-            <td className="p-3"><p className="font-medium text-foreground">{r.full_name}</p><p className="text-[11px] text-muted-foreground">{r.worker_code} · {r.designation}</p></td>
+            <td><p className="font-medium text-foreground">{r.full_name}</p><p className="text-[11px] text-muted-foreground">{r.worker_code} · {r.designation}</p></td>
             <td>{r.client_name || "—"}</td><td>{r.joining_date ?? "—"}</td>
             <td>{r.onboarding.done}/{r.onboarding.total}</td><td><Pill s={r.status} /></td>
           </tr>))}</tbody>
       </table>
       </div>
+      {!list.length && <p className="p-6 text-center text-sm text-muted-foreground" role="status">No contractors match these filters.</p>}
     </div>
   );
 }
@@ -252,6 +253,7 @@ export function AttendancePanel({ token, period, perms }: { token: string; perio
   const saveAll = (source = "manual", ids = Object.keys(edit)) => call<{ saved: number; skipped: number }>(F.fnC2hSaveAttendance, { token, period, rows: ids.map((wid) => ({ worker_id: wid, source, ...Object.fromEntries(Object.entries(edit[wid] ?? {}).map(([k, v]) => [k, Number(v) || 0])) })) })
     .then((r) => { toast.success(`Saved ${r.saved}${r.skipped ? `, ${r.skipped} locked/approved skipped` : ""}`); refresh(); }).catch(err);
   const importFile = async (file: File) => {
+    const XLSX = await import("xlsx");
     const wb = XLSX.read(await file.arrayBuffer());
     const data = XLSX.utils.sheet_to_json<Record<string, unknown>>(wb.Sheets[wb.SheetNames[0]!]!);
     const next = { ...edit }; const ids: string[] = []; let miss = 0;
@@ -272,7 +274,7 @@ export function AttendancePanel({ token, period, perms }: { token: string; perio
     <div className="space-y-3">
       <div className="flex flex-wrap items-center gap-2">
         {perms.ops && <button className={btnPrimary} onClick={() => saveAll()}>Save & submit</button>}
-        {perms.ops && <label className={btnGhost}>Import Excel/CSV<input type="file" accept=".xlsx,.xls,.csv" hidden onChange={(e) => e.target.files?.[0] && importFile(e.target.files[0])} /></label>}
+        {perms.ops && <label className={btnGhost}>Import Excel/CSV<input type="file" accept=".xlsx,.xls,.csv" hidden onChange={(e) => e.target.files?.[0] && importFile(e.target.files[0]).catch(err)} /></label>}
         <button className={btnGhost} onClick={() => downloadCsv(`attendance-template-${period}.csv`, ["Worker ID", "Name", "Working days", "Unpaid leave", "Paid leave", "Billable units", "OT hours"], rows.map(({ worker }) => [worker.worker_code, worker.full_name, 22, 0, 0, 0, 0]))}>Template</button>
         {perms.approve && <>
           <button className={btnGhost} disabled={!sel.length} onClick={() => F.fnC2hAttendanceStatus({ data: { token, period, worker_ids: sel, status: "approved" } }).then(refresh).catch(err)}>Approve selected</button>

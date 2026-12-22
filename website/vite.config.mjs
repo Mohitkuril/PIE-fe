@@ -21,7 +21,6 @@ export default defineConfig({
       filename: "remoteEntry.js",
       exposes: {
         "./pages": "./src/views/index.ts",
-        "./old": "./src/old-website/index.ts",
       },
       shared: [
         "react",

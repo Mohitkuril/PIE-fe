@@ -1,7 +1,8 @@
-import { Views, defaults, ProductMenu } from "./new2/Explore";
-import { useEffect, useRef, useState } from "react";
+import { ProductMenu } from "./new2/Explore";
+import { Views, defaults } from "./new2/previewContext";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { ArrowUp, ArrowUpRight, Menu, Moon, Sun, X } from "lucide-react";
-import { PieLogoIcon } from "@pie/ui";
+import { PieLogoIcon, useTheme } from "@pie/ui";
 import "./new2/page.css";
 import { NewHero } from "./sections/NewHero";
 import { Screening, Interview, Report, Handoff } from "./new2/Walkthrough";
@@ -66,10 +67,14 @@ function Header({ light, toggle }: { light: boolean; toggle: () => void }) {
   );
 }
 
+const subscribe = () => () => {};
+
 export default function New2() {
   const [selected, setSelected] = useState(defaults);
   const root = useRef<HTMLDivElement>(null);
-  const [light, setLight] = useState(false);
+  const { resolvedTheme: savedTheme, setTheme } = useTheme();
+  // Match the build-time markup during hydration, then use the saved theme.
+  const resolvedTheme = useSyncExternalStore(subscribe, () => savedTheme, () => "dark");
   useStoryMotion(root);
   useEffect(() => {
     const target = window.location.hash.slice(1);
@@ -77,9 +82,9 @@ export default function New2() {
   }, []);
   return (
     <Views.Provider value={{selected, select: (group,index) => setSelected(prev => ({...prev,[group]:index}))}}>
-    <div ref={root} id="top" className="ph-page" data-mode={light ? "light" : "dark"}>
+    <div ref={root} id="top" className="ph-page piehire-site" data-mode={resolvedTheme}>
       <a href="#site-main" className="ph-skip">Skip to content</a>
-      <Header light={light} toggle={() => setLight(!light)} />
+      <Header light={resolvedTheme === "light"} toggle={() => setTheme(resolvedTheme === "light" ? "dark" : "light")} />
       <main id="site-main">
         <NewHero />
         <div id="about">

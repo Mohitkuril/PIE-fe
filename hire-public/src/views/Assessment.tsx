@@ -4,8 +4,8 @@ import { useMutation, useQuery } from "@tanstack/react-query";
 import { lazy, Suspense, useCallback, useEffect, useId, useRef, useState } from "react";
 import { toast } from "sonner";
 import { AlertTriangle, Camera, Check, Loader2, Mic, MicOff, MonitorUp, ShieldCheck, Timer, Volume2 } from "lucide-react";
-import { AiProcessing, Logo } from "@pie/hire/components/ui-kit";
-import { ThemeToggle } from "@/components/theme-toggle";
+import { AiProcessing } from "@pie/hire/components/ui-kit";
+import { PublicHeader } from "@/components/public-header";
 import { JD_ACCEPT, extractTextWithReport } from "@pie/hire/utils/jd-file";
 import { parseResume, resumeParseIssues, type ResumeFields } from "@pie/hire/utils/resume-parse";
 import { DOMAIN_LABEL, normaliseDomain } from "@/utils/domains";
@@ -27,10 +27,11 @@ import { readTranscript } from "@pie/hire/utils/transcript-stream";
 import { postHireAssessmentTranscribe, rememberHireAttemptKey } from "@pie/api-client/hire";
 import { engineSettings } from "@pie/hire/utils/assessment-engine";
 import { starterForLanguage } from "@pie/hire/utils/language-library";
+import { ObservationBuffer } from "@/utils/observation-buffer";
 import { fnIngestObservations } from "@pie/api-client";
 import type { Observation } from "@/utils/proctor-risk";
 import { useParams } from "react-router-dom";
-import { Button } from "@pie/ui";
+import { Button, Field, Input as TextInput } from "@pie/ui";
 const CodingEditor = lazy(() => import("@/components/coding-editor"));
 
 
@@ -162,7 +163,10 @@ function CandidateAssessment() {
   const [monitoringConsent,setMonitoringConsent]=useState(false);
   const [evidenceConsent,setEvidenceConsent]=useState(false);
   const evidenceConsentRef=useRef(false);evidenceConsentRef.current=evidenceConsent;
-  const observationQueue=useRef<Observation[]>([]);
+  const observationQueue = useRef(new ObservationBuffer<Observation>());
+  const drainObservations = () => observationQueue.current.drain(events =>
+    fnIngestObservations({ data: { attemptId, events } })
+  );
   const [visionStatus,setVisionStatus]=useState("Vision checks not started; permission and consent required.");
   const [testOut, setTestOut] = useState({ passed: 0, total: 0, details: "" });
   const startedAt = useRef(Date.now());
@@ -524,8 +528,9 @@ function CandidateAssessment() {
 
   useEffect(()=>{
     if(phase!=="live"||!attemptId)return;
-    let flushing=false;
-    const flush=async()=>{if(flushing||!observationQueue.current.length)return;flushing=true;const batch=observationQueue.current.slice(0,25);try{await fnIngestObservations({data:{attemptId,events:batch}});observationQueue.current.splice(0,batch.length);}catch{/* Keep unsaved observations for retry while session is active. */}finally{flushing=false;}};
+    const flush = () => observationQueue.current.drain(events =>
+      fnIngestObservations({ data: { attemptId, events } })
+    ).catch(() => { /* Retain events for the next tick or reconnect. */ });
     const interval=setInterval(()=>void flush(),5000);
     const onOffline=()=>bump("networkOffline",1,"Network disconnected; observations will retry when connectivity returns.");
     const onOnline=()=>{bump("networkOnline",1,"Network connection restored.");void flush();};
@@ -754,8 +759,8 @@ function CandidateAssessment() {
 
   const finalize = useMutation({
     mutationFn: async () => {
-      while(observationQueue.current.length){const batch=observationQueue.current.slice(0,25);await fnIngestObservations({data:{attemptId,events:batch}});observationQueue.current.splice(0,batch.length);}
       setPhase("processing");
+      await drainObservations();
       return fnFinalizeAttempt({
         data: {
           attemptId,
@@ -784,9 +789,10 @@ function CandidateAssessment() {
 
   const terminate = useMutation({
     retry: 2,
-    mutationFn: (reason: string) => {
+    mutationFn: async (reason: string) => {
       setTermReason(reason);
       setPhase("processing");
+      await drainObservations();
       return fnTerminateAttempt({
         data: {
           attemptId,
@@ -1163,14 +1169,11 @@ function CandidateAssessment() {
   const job = brief.job;
   const skillList = brief.skill_list;
   const meta = (turn?.meta ?? {}) as { tests?: Array<{args:unknown[];expected:unknown}> };
+  const pageWidth = phase === "live" ? "max-w-7xl" : "max-w-3xl";
 
   return (
-    <div className="relative min-h-screen bg-background">
-      <div className="pointer-events-none fixed inset-0 grid-bg opacity-50" aria-hidden />
-      <header className="relative z-10 border-b border-border/70 px-6 py-4">
-        <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-3">
-          <Logo />
-          <div className="flex items-center gap-4">
+    <div className="relative min-h-svh bg-background">
+      <PublicHeader live={phase === "live"} className={pageWidth}>
           {phase === "live" && (
             <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
               <span className="font-mono tabular-nums">
@@ -1200,34 +1203,33 @@ function CandidateAssessment() {
               </span>
             </div>
           )}
-          {phase !== "live" && <ThemeToggle />}
-          </div>
-        </div>
-      </header>
+      </PublicHeader>
 
-      <main className={`relative z-10 mx-auto px-4 py-6 sm:px-6 sm:py-10 ${phase === "live" ? "max-w-7xl" : "max-w-3xl"}`}>
-        {phase === "intake" && <div className="mx-auto mb-4 flex max-w-3xl flex-wrap items-center gap-3">
+      <main className={`mx-auto px-4 py-6 sm:px-6 sm:py-8 ${pageWidth}`}>
+        {phase === "intake" && <div className="mb-4 flex flex-wrap items-center gap-3">
         {resumeId && <Button compact onClick={() => void resumeSaved()}>Resume saved assessment</Button>}
         <Button compact variant="outline" onClick={() => void checkEnvironment()}>Check display environment</Button>
         <p className="text-xs text-muted-foreground" role="status">{environment}</p>
       </div>}
       {phase === "intake" && intakeStep !== 4 && (
-          <div className="panel p-8">
-            <p className="text-xs font-medium uppercase tracking-wide text-primary">AI first-round assessment</p>
-            <h1 className="mt-2 text-2xl font-semibold tracking-tight text-foreground">{iv.title}</h1>
-            <p className="mt-2 text-sm text-muted-foreground">
-              {iv.question_count} adaptive AI questions ·{" "}
-              {DOMAIN_LABEL[normaliseDomain((iv as { domain?: string | null }).domain)]} track ·{" "}
-              {normaliseDomain((iv as { domain?: string | null }).domain) === "technology"
-                ? "technical + behavioural"
-                : "spoken interview with live cross-questions"}{" "}
-              · continuous authenticity analysis.
-            </p>
+          <div className="panel overflow-hidden p-4 motion-safe:animate-fade-in sm:p-8">
+            <div className="pie-ink -mx-4 -mt-4 bg-ink p-4 text-ink-foreground sm:-mx-8 sm:-mt-8 sm:p-8">
+              <p className="label-mono text-coral">AI first-round assessment</p>
+              <h1 className="mt-2 font-display text-2xl font-semibold leading-tight tracking-tight [overflow-wrap:anywhere] sm:text-3xl">{iv.title}</h1>
+              <p className="mt-2 text-sm leading-relaxed text-ink-muted">
+                {iv.question_count} adaptive AI questions ·{" "}
+                {DOMAIN_LABEL[normaliseDomain((iv as { domain?: string | null }).domain)]} track ·{" "}
+                {normaliseDomain((iv as { domain?: string | null }).domain) === "technology"
+                  ? "technical + behavioural"
+                  : "spoken interview with live cross-questions"}{" "}
+                · continuous authenticity analysis.
+              </p>
+            </div>
 
             <p className="mt-6 text-sm font-medium text-foreground" aria-live="polite">
               Step {intakeStep + 1} of 4: {["Your details", "Screening", "CV upload", "Camera and screen"][intakeStep]}
             </p>
-            <ol className="mt-3 grid grid-cols-4 gap-2" aria-label="Steps">
+            <ol className="mt-3 grid grid-cols-4 items-start gap-2" aria-label="Steps">
               {["Your details", "Screening", "CV upload", "Camera & screen"].map((label, i) => (
                 <li key={label}>
                   <button
@@ -1236,11 +1238,11 @@ function CandidateAssessment() {
                     onClick={() => setIntakeStep(i)}
                     aria-current={i === intakeStep ? "step" : undefined}
                     aria-label={`Step ${i + 1}: ${label}${i < intakeStep ? " (done)" : ""}`}
-                    className="w-full text-left disabled:cursor-not-allowed"
+                    className="group min-h-11 w-full cursor-pointer rounded-sm text-left focus-visible:outline-primary disabled:cursor-not-allowed"
                   >
-                    <span className={`block h-1.5 rounded-full transition ${i <= intakeStep ? "bg-primary" : "bg-secondary"}`} />
-                    <span className={`mt-2 flex items-center gap-1.5 text-xs font-semibold ${i === intakeStep ? "text-foreground" : "text-muted-foreground"}`}>
-                      <span className={`flex size-5 items-center justify-center rounded-full text-xs ${i < intakeStep ? "bg-primary text-primary-foreground" : i === intakeStep ? "border border-primary text-primary" : "border border-border"}`}>
+                    <span className={`block h-1 rounded-full transition-colors ${i <= intakeStep ? "bg-primary" : "bg-secondary"}`} />
+                    <span className={`mt-2 flex items-center justify-center gap-1.5 text-xs font-semibold sm:justify-start ${i === intakeStep ? "text-foreground" : "text-muted-foreground group-enabled:group-hover:text-foreground"}`}>
+                      <span className={`flex size-6 shrink-0 items-center justify-center rounded-full text-xs ${i < intakeStep ? "bg-primary text-primary-foreground" : i === intakeStep ? "border border-primary text-primary" : "border border-border"}`}>
                         {i < intakeStep ? <Check className="size-3" aria-hidden="true" /> : i + 1}
                       </span>
                       <span className="hidden sm:inline">{label}</span>
@@ -1251,7 +1253,7 @@ function CandidateAssessment() {
             </ol>
 
             {intakeStep === 0 && (<>
-            <div className="mt-6 grid gap-4 md:grid-cols-2">
+            <div className="mt-6 grid grid-cols-1 items-start gap-4 motion-safe:animate-fade-in md:grid-cols-2">
               <Input label="Full name" required autoComplete="name" value={form.name} onChange={(v) => setForm({ ...form, name: v })} error={form.name.trim() && form.name.trim().length < 2 ? "Enter your full name." : ""} />
               <Input label="Email" required type="email" autoComplete="email" value={form.email} onChange={(v) => setForm({ ...form, email: v })} error={form.email.trim() && !/^\S+@\S+\.\S+$/.test(form.email) ? "Enter a valid email, like name@example.com." : ""} />
               <Input label="Phone" required type="tel" autoComplete="tel" value={form.phone} onChange={(v) => setForm({ ...form, phone: v })} error={form.phone.trim() && form.phone.trim().length < 6 ? "Enter at least 6 digits." : ""} />
@@ -1300,7 +1302,7 @@ function CandidateAssessment() {
             <p className="mt-8 text-xs font-medium uppercase tracking-wide text-primary">
               Screening details: asked once, before the AI interview
             </p>
-            <div className="mt-3 grid gap-4 md:grid-cols-2">
+            <div className="mt-3 grid grid-cols-1 items-start gap-4 motion-safe:animate-fade-in md:grid-cols-2">
               <Input
                 label="Total experience (years)"
                 inputMode="decimal"
@@ -1368,7 +1370,7 @@ function CandidateAssessment() {
             <p className="mt-8 text-xs font-medium uppercase tracking-wide text-primary">
               Upload your CV. The AI tailors questions to your real experience.
             </p>
-            <div className="mt-3 rounded-xl border border-border bg-secondary/20 p-4">
+            <div className="mt-3 rounded-lg border border-border bg-secondary/20 p-4 [overflow-wrap:anywhere] motion-safe:animate-fade-in">
               <input
                 type="file"
                 aria-label="Upload your CV (PDF, DOCX or TXT)"
@@ -1519,7 +1521,7 @@ function CandidateAssessment() {
             </>)}
             {intakeStep === 3 && (<>
 
-            <div className="mt-6 rounded-xl border border-primary/40 bg-primary/10 p-4">
+            <div className="mt-6 rounded-lg border border-primary/30 bg-primary/5 p-4 motion-safe:animate-fade-in">
               <p className="text-xs font-medium uppercase tracking-wide text-primary">Interview mode</p>
               <p className="mt-2 text-sm font-semibold text-foreground">
                 Video, audio and text are required
@@ -1671,8 +1673,8 @@ function CandidateAssessment() {
           {start.isError && <p role="alert" className="text-sm text-destructive-text">Couldn't start the interview. Submit your introduction again.</p>}
         </>}
         {phase === "live" && turn && (
-          <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
-            <aside className="space-y-4 lg:sticky lg:top-6">
+          <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)]">
+            <aside className="min-w-0 space-y-4 lg:sticky lg:top-6">
             <div className="relative overflow-hidden rounded-lg border border-border bg-secondary">
             <video
               ref={videoRef}
@@ -1683,20 +1685,19 @@ function CandidateAssessment() {
             />
             <span className="absolute bottom-3 left-3 inline-flex items-center gap-2 rounded-md bg-background/90 px-3 py-1.5 text-xs text-foreground"><Camera className="size-3.5 text-primary" aria-hidden="true" /> Your live camera</span>
             </div>
-            <div className="panel flex flex-wrap items-center gap-3 p-4 text-xs text-foreground">
-              <Camera className="size-4 text-primary" /> Video behaviour analysis active
-              <Mic className="size-4 animate-pulse text-primary" /> Voice tone, rhythm and hesitation sampling
-              active
+            <div className="panel grid gap-3 p-4 text-xs text-foreground">
+              <span className="flex items-center gap-2"><Camera className="size-4 shrink-0 text-primary" aria-hidden="true" /> Video behaviour analysis active</span>
+              <span className="flex items-center gap-2"><Mic className="size-4 shrink-0 text-primary" aria-hidden="true" /> Voice tone, rhythm and hesitation sampling active</span>
             </div>
 
             <div className="panel p-4">
-              <div className="flex items-center gap-2">
-                <ShieldCheck className="size-4 text-primary" />
-                <p className="text-xs font-semibold uppercase tracking-wide text-primary">
+              <div className="flex flex-wrap items-center gap-2">
+                <ShieldCheck className="size-4 shrink-0 text-primary" aria-hidden="true" />
+                <p className="label-mono text-primary">
                   Live anti-cheat monitor
                 </p>
-                <span className="ml-auto inline-flex items-center gap-1.5 text-xs text-foreground">
-                  <span className="ai-pulse size-2 rounded-full bg-primary" aria-hidden="true" />
+                <span className="inline-flex items-center gap-2 text-xs text-foreground">
+                  <span className="size-2 shrink-0 rounded-full bg-primary" aria-hidden="true" />
                   {flags ? `${flags} violations` : "clean"} · {evidenceCount} evidence photo
                   {evidenceCount === 1 ? "" : "s"} · {strikes} observation
                   {strikes === 1 ? "" : "s"} recorded
@@ -1708,7 +1709,7 @@ function CandidateAssessment() {
                   style={{ width: `${(strikes / STRIKE_LIMIT) * 100}%` }}
                 />
               </div>
-              <div className="mt-3 grid grid-cols-2 gap-2 md:grid-cols-4">
+              <div className="mt-3 grid grid-cols-2 gap-2 min-[420px]:grid-cols-3 sm:grid-cols-4 lg:grid-cols-3 xl:grid-cols-4">
                 {[
                   ["Tab switches", signals.tabSwitches],
                   ["Fullscreen exits", signals.fullscreenExits],
@@ -1725,12 +1726,12 @@ function CandidateAssessment() {
                 ].map(([label, count]) => (
                   <div
                     key={label as string}
-                    className={`rounded-lg border px-3 py-2 ${
+                    className={`rounded-lg border p-2 ${
                       (count as number) > 0 ? "border-primary/60 bg-primary/10" : "border-border"
                     }`}
                   >
                     <p className="font-mono text-lg font-bold text-foreground">{count as number}</p>
-                    <p className="text-xs font-medium uppercase tracking-wide text-primary">{label as string}</p>
+                    <p className="text-xs font-medium text-muted-foreground">{label as string}</p>
                   </div>
                 ))}
               </div>
@@ -1738,7 +1739,7 @@ function CandidateAssessment() {
 
             </aside>
             <div className="min-w-0 space-y-5">
-            <div className="panel p-6">
+            <div className="panel p-4 [overflow-wrap:anywhere] sm:p-6">
               <p className="text-xs font-semibold uppercase tracking-wide text-primary">
                 Adaptive question {turn.idx}
               </p>
@@ -1902,7 +1903,7 @@ function CandidateAssessment() {
 
             <Button
               size="lg"
-              className="w-full"
+              className="h-auto min-h-11 w-full whitespace-normal"
               loading={submit.isPending}
               disabled={recording || transcribing || (turn.kind === "coding" ? !code.trim() : answer.trim().length < 5)}
               onClick={() => submit.mutate()}
@@ -1974,7 +1975,7 @@ function CandidateAssessment() {
         )}
 
         {phase === "done" && (
-          <div role="status" className="panel p-10 text-center">
+          <div role="status" className="panel p-6 text-center motion-safe:animate-scale-in sm:p-10">
             <Check className="mx-auto size-10 text-success" aria-hidden="true" />
             <h2 className="mt-4 text-2xl font-semibold tracking-tight text-foreground">Assessment complete</h2>
             <p className="mt-2 text-sm text-muted-foreground">
@@ -1993,7 +1994,7 @@ function CandidateAssessment() {
             <p id="lock-desc" className="mt-2 text-sm text-foreground/80">
               You left the assessment window or exited fullscreen. This observation is recorded for recruiter review; it does not automatically disqualify you.
             </p>
-            <Button size="lg" autoFocus className="mt-6 w-full" onClick={() => void resumeLockdown()}>
+            <Button size="lg" autoFocus className="mt-6 h-auto min-h-11 w-full whitespace-normal" onClick={() => void resumeLockdown()}>
               Resume assessment in fullscreen
             </Button>
           </div>
@@ -2004,7 +2005,12 @@ function CandidateAssessment() {
 }
 
 function Center({ children }: { children: React.ReactNode }) {
-  return <div className="relative flex min-h-screen items-center justify-center px-6">{children}</div>;
+  return (
+    <div className="flex min-h-svh flex-col bg-background">
+      <PublicHeader className="max-w-3xl" />
+      <main className="flex flex-1 items-center justify-center px-4 py-6 sm:px-6">{children}</main>
+    </div>
+  );
 }
 
 function Input({
@@ -2029,27 +2035,17 @@ function Input({
   inputMode?: "decimal" | "numeric" | "text" | "tel" | "email";
 }) {
   const id = useId();
-  const note = error || hint;
   return (
-    <div className="block">
-      <label htmlFor={id} className="text-xs font-medium text-foreground">
-        {label}
-        {required && <span className="text-destructive-text" aria-hidden="true"> *</span>}
-      </label>
-      <input
-        id={id}
+    <Field id={id} label={label} required={required} error={error} hint={error ? undefined : hint}>
+      <TextInput
         type={type}
         value={value}
         onChange={(e) => onChange(e.target.value)}
         autoComplete={autoComplete}
         inputMode={inputMode}
-        aria-required={required || undefined}
-        aria-invalid={error ? true : undefined}
-        aria-describedby={note ? `${id}-note` : undefined}
-        className="mt-1.5 h-11 w-full rounded-lg border border-border bg-secondary/40 px-3 text-sm text-foreground outline-none transition focus:border-primary/60 focus:ring-2 focus:ring-primary/25 aria-[invalid=true]:border-destructive"
+        className="h-11"
       />
-      {note && <p id={`${id}-note`} className={`mt-1 text-xs ${error ? "font-medium text-destructive-text" : "text-muted-foreground"}`}>{note}</p>}
-    </div>
+    </Field>
   );
 }
 

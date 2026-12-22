@@ -1,4 +1,14 @@
-import { jsPDF } from "jspdf";
+import type { jsPDF } from "jspdf";
+import { toast } from "sonner";
+
+async function pdfDocument() {
+  const library = await import("jspdf").catch(() => null);
+  if (!library) {
+    toast.error("Could not load the PDF exporter. Check your connection and retry.");
+    return null;
+  }
+  return new library.jsPDF({ unit: "pt", format: "a4" });
+}
 
 const RED: [number, number, number] = [176, 18, 38];
 export const inr = (n: number | string | null | undefined) => `₹${Number(n || 0).toLocaleString("en-IN", { maximumFractionDigits: 2 })}`;
@@ -18,8 +28,9 @@ function rows(doc: jsPDF, y: number, data: [string, string][]) {
   return y;
 }
 
-export function payslipPdf(l: { gross: number; deductions: number; adjustment: number; adjustment_reason: string; net: number; employer_cost: number; breakdown: Record<string, number | string>; worker: { code: string; name: string; designation: string } }, period: string) {
-  const doc = new jsPDF({ unit: "pt", format: "a4" });
+export async function payslipPdf(l: { gross: number; deductions: number; adjustment: number; adjustment_reason: string; net: number; employer_cost: number; breakdown: Record<string, number | string>; worker: { code: string; name: string; designation: string } }, period: string) {
+  const doc = await pdfDocument();
+  if (!doc) return;
   head(doc, "Payslip", `${period} · ${l.worker.name} (${l.worker.code}) · ${l.worker.designation}`);
   const b = l.breakdown as { monthly_salary: number; working_days: number; unpaid_leave: number; payable_days: number; deduction_pct: number };
   let y = rows(doc, 145, [["Monthly salary", rs(b.monthly_salary as number)], ["Working days", String(b.working_days)], ["Unpaid leave", String(b.unpaid_leave)], ["Payable days", String(b.payable_days)]]);
@@ -30,8 +41,9 @@ export function payslipPdf(l: { gross: number; deductions: number; adjustment: n
   doc.save(`PIE-HIRE-payslip-${l.worker.code}-${period}.pdf`);
 }
 
-export function invoicePdf(i: { invoice_no: string; client_name: string; period: string; issue_date: string | null; due_date: string | null; po_ref: string; lines: { worker: string; designation?: string; units?: number; unit?: string; rate?: number; amount: number; reason?: string }[]; subtotal: number; tax_pct: number; tax: number; total: number }) {
-  const doc = new jsPDF({ unit: "pt", format: "a4" });
+export async function invoicePdf(i: { invoice_no: string; client_name: string; period: string; issue_date: string | null; due_date: string | null; po_ref: string; lines: { worker: string; designation?: string; units?: number; unit?: string; rate?: number; amount: number; reason?: string }[]; subtotal: number; tax_pct: number; tax: number; total: number }) {
+  const doc = await pdfDocument();
+  if (!doc) return;
   head(doc, `Invoice ${i.invoice_no}`, `${i.client_name} · Period ${i.period} · Issued ${i.issue_date ?? "—"} · Due ${i.due_date ?? "—"}${i.po_ref ? ` · PO ${i.po_ref}` : ""}`);
   let y = 145; doc.setFontSize(9); doc.setTextColor(90, 90, 90);
   doc.text("Contractor", 40, y); doc.text("Units", 330, y); doc.text("Rate", 420, y); doc.text("Amount", 555, y, { align: "right" }); y += 16;

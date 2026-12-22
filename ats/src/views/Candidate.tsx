@@ -239,13 +239,13 @@ function ScheduleModal({ token, c, onClose }: { token: string; c: { id: string; 
   const set = (k: keyof typeof f) => (e: { target: { value: string } }) => setF({ ...f, [k]: e.target.value });
   return (
     <Modal title={`Schedule interview · ${c.full_name}`} onClose={onClose}>
-      <div className="grid grid-cols-2 gap-3">
-        <Field label="Date & time" className="col-span-2"><input type="datetime-local" className={inputCls} value={f.scheduled_at} onChange={set("scheduled_at")} /></Field>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Field label="Date & time" className="sm:col-span-2"><input type="datetime-local" className={inputCls} value={f.scheduled_at} onChange={set("scheduled_at")} /></Field>
         <Field label="Interviewer"><input className={inputCls} value={f.interviewer_name} onChange={set("interviewer_name")} /></Field>
         <Field label="Interviewer email"><input className={inputCls} value={f.interviewer_email} onChange={set("interviewer_email")} /></Field>
-        <Field label="Meeting link (Teams / Meet / Zoom)" className="col-span-2"><input className={inputCls} value={f.meeting_link} onChange={set("meeting_link")} /></Field>
-        <Field label="Notes" className="col-span-2"><textarea rows={3} className={inputCls} value={f.notes} onChange={set("notes")} /></Field>
-        <button className={`${btnPrimary} col-span-2`} disabled={!f.scheduled_at || m.isPending} onClick={() => m.mutate()}>Schedule & send invite</button>
+        <Field label="Meeting link (Teams / Meet / Zoom)" className="sm:col-span-2"><input className={inputCls} value={f.meeting_link} onChange={set("meeting_link")} /></Field>
+        <Field label="Notes" className="sm:col-span-2"><textarea rows={3} className={inputCls} value={f.notes} onChange={set("notes")} /></Field>
+        <button className={`${btnPrimary} justify-self-end sm:col-span-2`} disabled={!f.scheduled_at || m.isPending} onClick={() => m.mutate()}>Schedule & send invite</button>
       </div>
     </Modal>
   );
@@ -291,14 +291,14 @@ function OfferModal({ token, id, initial, onClose }: { token: string; id: string
   const set = (k: keyof typeof f) => (e: { target: { value: string } }) => setF({ ...f, [k]: k === "offered_ctc" ? Number(e.target.value.replace(/[^\d.]/g, "")) || 0 : e.target.value });
   return (
     <Modal title="Offer details" onClose={onClose}>
-      <div className="grid grid-cols-2 gap-3">
-        <Field label="Designation" className="col-span-2"><input className={inputCls} value={f.designation} onChange={set("designation")} /></Field>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Field label="Designation" className="sm:col-span-2"><input className={inputCls} value={f.designation} onChange={set("designation")} /></Field>
         <Field label="Annual CTC (₹)"><input className={inputCls} inputMode="numeric" value={f.offered_ctc || ""} onChange={set("offered_ctc")} /></Field>
         <Field label="Date of birth"><input type="date" className={inputCls} value={f.dob} onChange={set("dob")} /></Field>
         <Field label="Joining date"><input type="date" className={inputCls} value={f.joining_date} onChange={set("joining_date")} /></Field>
         <Field label="Location"><input className={inputCls} value={f.location} onChange={set("location")} /></Field>
-        <Field label="Reporting to" className="col-span-2"><input className={inputCls} value={f.reporting_to} onChange={set("reporting_to")} /></Field>
-        <Field label="Notes / other terms" className="col-span-2"><textarea rows={3} className={inputCls} value={f.notes} onChange={set("notes")} /></Field>
+        <Field label="Reporting to" className="sm:col-span-2"><input className={inputCls} value={f.reporting_to} onChange={set("reporting_to")} /></Field>
+        <Field label="Notes / other terms" className="sm:col-span-2"><textarea rows={3} className={inputCls} value={f.notes} onChange={set("notes")} /></Field>
       </div>
       <div className="mt-4 flex justify-end gap-2">
         <button className={btnGhost} onClick={onClose}>Cancel</button>

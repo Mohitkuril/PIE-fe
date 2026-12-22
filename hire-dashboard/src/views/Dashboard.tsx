@@ -1,7 +1,7 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
-import { ArrowRight, Plus, RefreshCw, Sparkles } from "lucide-react";
+import { BadgeCheck, ClipboardList, FileChartColumn, Plus, RefreshCw, Sparkles, Video } from "lucide-react";
 import { JobBoardPanel } from "@/components/job-board-panel";
 import { OverviewPanel } from "@/components/overview-panel";
 import { ShareLink } from "@/components/share-link";
@@ -24,7 +24,8 @@ import {
   fnUpdateInterviewPlan,
 } from "@pie/api-client";
 import { useNavigate } from "react-router-dom";
-import { Badge, BlockSkeleton, Button, EmptyState, ErrorState, Field, SEGMENT_LIST, segmentClass } from "@pie/ui";
+import { Badge, BlockSkeleton, Button, EmptyState, ErrorState, Field, InkPanel, MetricGrid, SEGMENT_LIST, segmentClass, type Metric } from "@pie/ui";
+import { inputCls } from "@pie/hire/components/ats-ui";
 
 type Tab = "overview" | "jobs" | "interviews" | "reports" | "proctoring";
 const TABS: Array<{ id: Tab; label: string }> = [
@@ -59,22 +60,40 @@ function RecruiterDashboard() {
   }, [navigate]);
 
   const interviews = useQuery({
-    queryKey: ["interviews", token],
-    refetchInterval: 15000,
+    queryKey: ["interviews"],
+    refetchOnWindowFocus: "always",
+    refetchInterval: query => {
+      if (tab === "jobs" || tab === "proctoring") return false;
+      const rows = query.state.data as { attempts_total: number; attempts_completed: number; is_open: boolean }[] | undefined;
+      if (rows?.some(row => row.attempts_total > row.attempts_completed)) return 15000;
+      return rows?.some(row => row.is_open) ? 60000 : false;
+    },
     enabled: !!token,
     queryFn: () => fnListInterviews({ data: { token } }),
   });
   const reports = useQuery({
-    queryKey: ["reports", token],
-    refetchInterval: 15000,
+    queryKey: ["reports"],
+    refetchOnWindowFocus: "always",
     enabled: !!token,
-    queryFn: () => fnListReports({ data: { token } }),
+    queryFn: () => fnListReports({ data: { dashboardSummary: true } }),
   });
   const jobs = useQuery({
-    queryKey: ["jobs", token],
+    queryKey: ["jobs"],
     enabled: !!token,
     queryFn: () => fnListJobs({ data: { token } }),
   });
+
+  const previousCompleted = useRef<string | undefined>(undefined);
+  useEffect(() => {
+    if (!interviews.data) return;
+    const completed = interviews.data.map((row: { id: string; attempts_completed: number }) =>
+      [row.id, row.attempts_completed].join(":")
+    ).join(",");
+    if (previousCompleted.current !== undefined && completed !== previousCompleted.current) {
+      void qc.invalidateQueries({ queryKey: ["reports"] });
+    }
+    previousCompleted.current = completed;
+  }, [interviews.data, qc]);
 
   const queryError = interviews.error ?? reports.error ?? jobs.error;
   useEffect(() => {
@@ -191,11 +210,11 @@ function RecruiterDashboard() {
     setReportFilter(filter);
     setTab("reports");
   };
-  const pulse: Array<{ label: string; value: number; hint: string; onClick: () => void }> = [
-    { label: "AI interviews", value: interviewList.length, hint: `${openLinks} with an open link`, onClick: () => setTab("interviews") },
-    { label: "Candidate reports", value: rows.length, hint: `${completionRate}% of started finished`, onClick: () => openReports("all") },
-    { label: "Strong hires", value: strongHires, hint: `Avg technical ${avg("technical_score")}`, onClick: () => openReports("strong") },
-    { label: "Needs review", value: needsReview, hint: `Avg authenticity ${avg("authenticity_score")}`, onClick: () => openReports("flagged") },
+  const pulse: Metric[] = [
+    { icon: Video, label: "AI interviews", value: interviewList.length, hint: `${openLinks} with an open link`, onClick: () => setTab("interviews") },
+    { icon: FileChartColumn, label: "Candidate reports", value: rows.length, hint: `${completionRate}% of started finished`, onClick: () => openReports("all") },
+    { icon: BadgeCheck, label: "Strong hires", value: strongHires, hint: `Avg technical ${avg("technical_score")}`, onClick: () => openReports("strong") },
+    { icon: ClipboardList, label: "Needs review", value: needsReview, hint: `Avg authenticity ${avg("authenticity_score")}`, onClick: () => openReports("flagged") },
   ];
 
   return (
@@ -226,34 +245,18 @@ function RecruiterDashboard() {
       {tab === "overview" && !loadError && loading && <BlockSkeleton />}
 
       {tab === "overview" && !loadError && !loading && (
-        <section aria-labelledby="pulse-heading" className="overflow-hidden rounded-card bg-ink text-ink-foreground shadow-card">
-          <div className="flex flex-wrap items-end justify-between gap-4 px-6 pt-6 sm:px-8">
-            <div className="min-w-0">
-              <p className="label-mono text-ink-muted">Hiring pulse · live</p>
-              <h2 id="pulse-heading" className="mt-2 font-display text-2xl font-semibold leading-tight sm:text-[28px]">{headline}</h2>
-            </div>
+        <InkPanel
+          labelledBy="pulse-heading"
+          eyebrow="Hiring pulse · live"
+          title={headline}
+          actions={
             <Button write onClick={() => { setTab("interviews"); setCreating(true); }}>
               <Plus aria-hidden="true" /> New AI interview
             </Button>
-          </div>
-          <div className="mt-6 grid grid-cols-2 border-t border-white/10 lg:grid-cols-4">
-            {pulse.map((m, index) => (
-              <button
-                key={m.label}
-                type="button"
-                onClick={m.onClick}
-                className={`group cursor-pointer border-white/10 px-6 py-5 text-left transition-colors duration-150 hover:bg-white/5 focus-visible:bg-white/5 sm:px-8 ${index % 2 ? "border-l" : ""} ${index > 1 ? "border-t lg:border-t-0" : ""} ${index === 2 ? "lg:border-l" : ""}`}
-              >
-                <span className="label-mono flex items-center justify-between gap-2 text-ink-muted">
-                  {m.label}
-                  <ArrowRight className="size-3.5 opacity-0 transition-opacity group-hover:opacity-100" aria-hidden="true" />
-                </span>
-                <span className="mt-2 block font-display text-4xl font-semibold leading-none tabular-nums">{m.value}</span>
-                <span className="mt-2 block font-mono text-xs text-ink-muted">{m.hint}</span>
-              </button>
-            ))}
-          </div>
-        </section>
+          }
+        >
+          <MetricGrid tone="ink" items={pulse} className="mt-6" />
+        </InkPanel>
       )}
 
       {tab === "overview" && !loadError && !loading && (
@@ -296,7 +299,7 @@ function RecruiterDashboard() {
             <form
               id="new-interview-form"
               aria-label="New AI interview"
-              className="panel grid gap-4 p-6 md:grid-cols-2"
+              className="panel grid gap-4 p-4 sm:p-6 md:grid-cols-2"
               onSubmit={(e) => {
                 e.preventDefault();
                 if (canCreate) create.mutate();
@@ -538,8 +541,5 @@ function RecruiterDashboard() {
     </AppShell>
   );
 }
-
-const inputCls =
-  "w-full rounded-lg border border-input bg-card px-3.5 py-2.5 text-sm text-foreground outline-none transition focus:border-ring focus:ring-[3px] focus:ring-ring/15";
 
 export default RecruiterDashboard;

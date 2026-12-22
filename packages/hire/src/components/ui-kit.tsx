@@ -1,23 +1,15 @@
-import { PieChart, type LucideIcon } from "lucide-react";
+import type { LucideIcon } from "lucide-react";
+import { PieLogoIcon } from "@pie/ui";
 import type { ReactNode } from "react";
 import { PlatformShell } from "./platform-shell";
 
 export function Logo({ compact = false }: { compact?: boolean }) {
   return (
-    <div className="flex items-center gap-3">
-      <div className="flex size-10 items-center justify-center rounded-lg bg-primary text-primary-foreground">
-        <PieChart className="size-6" strokeWidth={1.75} />
-      </div>
-      {!compact && (
-        <div className="leading-tight">
-          <p className="font-display text-2xl font-bold text-foreground">
-            Pie <span className="text-primary">Hire</span>
-          </p>
-          <p className="text-[13px] text-muted-foreground">
-            Intelligence Engine
-          </p>
-        </div>
-      )}
+    <div className="inline-flex shrink-0 items-center gap-2.5">
+      <PieLogoIcon className="size-9 sm:size-10" iconClassName="size-6" />
+      <span className={compact ? "sr-only" : "font-display text-2xl font-bold leading-none tracking-[-0.05em] text-foreground"}>
+        PieHire
+      </span>
     </div>
   );
 }
@@ -29,11 +21,11 @@ const ROLE_META: Record<string, { label: string; className: string }> = {
   },
   admin: {
     label: "Admin",
-    className: "border-amber-500/60 bg-amber-500/15 text-amber-500",
+    className: "border-warning/30 bg-warning/10 text-foreground",
   },
   recruiter: {
     label: "Recruiter",
-    className: "border-sky-500/60 bg-sky-500/15 text-sky-500",
+    className: "border-info/30 bg-info/10 text-foreground",
   },
 };
 
@@ -91,9 +83,9 @@ export function StatCard({
 }) {
   const body = (
     <>
-      <span className="flex items-start justify-between gap-2">
+      <span className="flex items-center justify-between gap-2">
         <span className="label-mono text-muted-foreground">{label}</span>
-        <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-secondary text-foreground">
+        <span className="flex size-8 shrink-0 items-center justify-center rounded-md bg-primary/10 text-primary">
           <Icon className="size-4" aria-hidden="true" />
         </span>
       </span>
@@ -111,13 +103,13 @@ export function StatCard({
         type="button"
         onClick={onClick}
         aria-pressed={active}
-        className={`panel block w-full cursor-pointer p-5 text-left hover:border-foreground/25 ${active ? "border-primary ring-1 ring-primary/40" : ""}`}
+        className={`panel block w-full cursor-pointer p-4 text-left hover:border-foreground/25 sm:p-5 ${active ? "border-primary ring-1 ring-primary/40" : ""}`}
       >
         {body}
       </button>
     );
   }
-  return <div className="panel p-5">{body}</div>;
+  return <div className="panel p-4 sm:p-5">{body}</div>;
 }
 
 export function ScoreBar({ label, value }: { label: string; value: number }) {
@@ -129,8 +121,8 @@ export function ScoreBar({ label, value }: { label: string; value: number }) {
       </div>
       <div role="meter" aria-label={label} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.max(0, Math.min(100, value))} className="h-2 overflow-hidden rounded-full bg-secondary">
         <div
-          className="h-full rounded-full bg-primary transition-all duration-700"
-          style={{ width: `${Math.max(2, Math.min(100, value))}%` }}
+          className="h-full origin-left rounded-full bg-primary motion-safe:transition-transform motion-safe:duration-300"
+          style={{ transform: `scaleX(${Math.max(0, Math.min(100, value)) / 100})` }}
         />
       </div>
     </div>

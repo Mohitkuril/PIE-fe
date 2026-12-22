@@ -1,4 +1,4 @@
-/* PIE Hire look — scoped to .hire-app so the screening product theme is unchanged. */
+/* Hire-specific helpers build on the shared PieHire theme. */
 @utility text-gradient {
   background: linear-gradient(120deg, var(--color-foreground) 20%, var(--primary-glow) 60%, var(--color-primary));
   -webkit-background-clip: text;
@@ -7,11 +7,8 @@
 }
 
 @utility panel {
-  background: hsl(var(--card));
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius);
-  box-shadow: var(--summary-shadow);
-  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+  @apply rounded-card border border-border bg-card shadow-card;
+  transition: border-color 150ms ease, background-color 150ms ease;
 }
 
 @utility grid-bg {
@@ -79,10 +76,9 @@
 /* PIE Hire uses PIE's own design tokens (packages/ui/styles.css: HSL triples on :root / .dark), so
    Hire screens match the PIE Admin UI in light and dark mode. Only Hire-specific helpers are added. */
 .hire-app {
-  --summary-zero: hsl(var(--muted-foreground) / 0.75);
+  min-width: 0;
+  --summary-zero: hsl(var(--muted-foreground));
   --summary-track: hsl(var(--secondary));
-  --summary-highlight: hsl(var(--primary));
-  --summary-shadow: 0 1px 2px rgb(14 26 43 / 0.04), 0 18px 40px -28px rgb(14 26 43 / 0.28);
   --primary-glow: hsl(var(--primary) / 0.7);
   --chart-1: hsl(var(--primary));
   --chart-2: hsl(var(--warning));
@@ -98,56 +94,68 @@
   color: hsl(var(--foreground));
   font-family: var(--font-body);
 }
-.platform-shell :focus-visible { outline: 2px solid var(--summary-highlight); outline-offset: 3px; }
 .platform-shell h1 { overflow-wrap: anywhere; }
-.platform-main { max-width: 100%; }
-.platform-tabs { max-width: 100%; overflow-x: auto; }
+.platform-main, .platform-tabs { min-width: 0; max-width: 100%; }
+.platform-tabs { display: flex; }
 .platform-main > *, .platform-main .grid > *, .platform-main .panel { min-width: 0; }
 .platform-main .panel { overflow-wrap: anywhere; }
-.platform-main .overflow-x-auto { max-width: 100%; }
-.summary-card { padding: 20px; border: 1px solid hsl(var(--border)); border-radius: 16px; background: hsl(var(--card)); }
-.summary-today { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); gap: 16px; }
-.summary-today:not(:has(.summary-setup)) { grid-template-columns: 1fr; }
+.platform-main :where(input, select, textarea):focus-visible {
+  border-color: hsl(var(--ring));
+  box-shadow: 0 0 0 3px hsl(var(--ring) / .15);
+}
+.platform-main :where(select, input[type="date"]) { color-scheme: inherit; }
+.platform-main :where(label > select, label > input:not([type="checkbox"], [type="radio"])) { display: block; }
+.platform-main :where(summary) { cursor: pointer; }
+.platform-main :where(summary):hover { color: hsl(var(--primary)); }
+.platform-main .overflow-x-auto { min-width: 0; overscroll-behavior-inline: contain; }
+.summary-card { @apply rounded-card border border-border bg-card p-4 shadow-card sm:p-6; min-width: 0; }
+.summary-card h2 { @apply font-display text-lg font-semibold tracking-tight text-foreground; }
+.summary-today { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; }
+.summary-setup { container-type: inline-size; }
 .summary-step { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: hsl(var(--secondary)); color: hsl(var(--secondary-foreground)); flex-shrink: 0; font-size: 13px; font-weight: 600; }
-.summary-step.is-done { background: hsl(var(--accent)); color: hsl(var(--primary)); }
-.summary-progress { appearance: none; width: 100%; min-width: 0; height: 12px; border: 0; border-radius: 999px; overflow: hidden; background: var(--summary-track); }
+.summary-step.is-done { background: hsl(var(--success) / .12); color: hsl(var(--success)); }
+.summary-progress { appearance: none; width: 100%; min-width: 0; height: 8px; border: 0; border-radius: 999px; overflow: hidden; background: var(--summary-track); }
 .summary-progress::-webkit-progress-bar { background: var(--summary-track); border-radius: 999px; }
 .summary-progress::-webkit-progress-value { background: hsl(var(--primary)); border-radius: 999px; }
 .summary-progress::-moz-progress-bar { background: hsl(var(--primary)); border-radius: 999px; }
 .summary-progress.is-rejected::-webkit-progress-value { background: var(--summary-zero); }
 .summary-progress.is-rejected::-moz-progress-bar { background: var(--summary-zero); }
-.summary-icon-chip { width: 40px; height: 40px; border-radius: 10px; background: hsl(var(--secondary)); color: hsl(var(--secondary-foreground)); display: grid; place-items: center; }
-.summary-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr)); gap: 16px; }
-.summary-kpi:hover { box-shadow: var(--summary-shadow); background: hsl(var(--card)); }
-.summary-number { font-family: var(--font-display); font-size: 44px; font-weight: 700; line-height: 1.1; }
-.summary-segment { display: flex; padding: 4px; border-radius: 12px; background: var(--summary-track); }
-.summary-segment button { height: 32px; padding-inline: 16px; color: hsl(var(--muted-foreground)); }
-.summary-segment button.is-selected { background: hsl(var(--card)); color: hsl(var(--foreground)); box-shadow: var(--summary-shadow); }
-.summary-funnel-row { display: grid; grid-template-columns: minmax(80px, 1fr) minmax(80px, 2fr) minmax(72px, 1fr); align-items: center; gap: 16px; }
-.summary-board { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(170px, 100%), 1fr)); gap: 16px; }
+.summary-icon-chip { @apply grid size-9 shrink-0 place-items-center rounded-md bg-primary/10 text-primary; }
+.summary-funnel-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr) minmax(0, 1fr); align-items: center; gap: 16px; }
+.summary-board { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(180px, 100%), 1fr)); gap: 16px; }
 .summary-pill { background: hsl(var(--secondary)); color: hsl(var(--secondary-foreground)); border-radius: 999px; padding: 2px 8px; font-size: 12px; }
-.summary-avatar { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 10px; background: hsl(var(--secondary)); color: hsl(var(--secondary-foreground)); font-size: 12px; font-weight: 600; }
-.summary-candidate { display: flex; gap: 8px; padding: 12px; border: 1px solid hsl(var(--border)); border-radius: 8px; background: hsl(var(--background)); }
-.summary-candidate .summary-avatar { flex-shrink: 0; }
-.summary-candidate:hover { border-color: hsl(var(--primary)); }
-.summary-board-empty { border: 1px dashed hsl(var(--border)); padding: 24px 8px; text-align: center; border-radius: 8px; color: hsl(var(--muted-foreground)); font-size: 13px; }
-.summary-details { color: hsl(var(--muted-foreground)); font-size: 14px; }
-.summary-details summary { cursor: pointer; }
-@media (max-width: 1100px) { .summary-today { grid-template-columns: 1fr; } }
-@media (max-width: 799px) {
-  .summary-funnel-row { gap: 8px; grid-template-columns: 80px minmax(60px, 1fr) 80px; }
-  .summary-setup li > button { margin-left: 40px; }
+.summary-avatar { @apply grid size-8 shrink-0 place-items-center rounded-full bg-primary/10 text-xs font-semibold text-primary; }
+.summary-candidate { @apply flex gap-2 rounded-lg border border-border bg-background p-3 transition-colors hover:border-primary/60; }
+.summary-board-empty { @apply rounded-lg border border-dashed border-border px-2 py-6 text-center text-sm text-muted-foreground; }
+.summary-details summary { @apply cursor-pointer font-display text-lg font-semibold text-foreground; }
+.ats-summary { container-type: inline-size; }
+@container (min-width: 840px) {
+  .summary-today:has(.summary-setup) { grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); }
+}
+@container (max-width: 480px) {
+  .summary-funnel-row { gap: 8px; grid-template-columns: 1fr 1fr .95fr; overflow-wrap: anywhere; }
+  .summary-setup li { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: start; }
+  .summary-setup li > button { grid-column: 2; justify-self: start; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .platform-main [role="tabpanel"], .summary-details[open] > div {
+    animation: hire-reveal 180ms ease-out;
+  }
+  @keyframes hire-reveal {
+    from { opacity: 0; transform: translateY(4px); }
+  }
 }
 
 /* Hire data tables: one label style for headers, steady cell padding, aligned numbers and row hover.
    In the components layer so any utility class already on a cell (p-3, text-right, ...) still wins. */
 @layer components {
-  .platform-main table { font-variant-numeric: tabular-nums; }
+  .platform-main table { font-variant-numeric: tabular-nums; overflow-wrap: normal; }
   .platform-main table:not(.data-table) thead th {
     padding: 0.625rem 0.75rem;
-    font-size: 0.75rem;
-    font-weight: 500;
-    letter-spacing: 0.025em;
+    font-family: var(--font-mono);
+    font-size: 0.6875rem;
+    font-weight: 600;
+    letter-spacing: .07em;
     text-transform: uppercase;
     white-space: nowrap;
     color: hsl(var(--muted-foreground));

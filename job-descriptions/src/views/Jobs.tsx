@@ -35,6 +35,11 @@ export default function JobsPage() {
   const navigate = useNavigate();
   const base = useLocation().pathname.startsWith("/user") ? "/user" : "/admin";
   const queryClient = useQueryClient();
+  const refreshJobs = () => {
+    for (const key of ["dashboard-unified", "dashboard", "admin-jds"]) {
+      void queryClient.invalidateQueries({ queryKey: [key] });
+    }
+  };
   const [page, setPage] = useState(1);
   const [pageSize] = useState(20);
   const [search, setSearch] = useState("");
@@ -80,7 +85,7 @@ export default function JobsPage() {
   const createMutation = useMutation({
     mutationFn: (data: Parameters<typeof adminApi.createJD>[0]) => adminApi.createJD(data),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["admin-jds"] });
+      refreshJobs();
       queryClient.invalidateQueries({ queryKey: ["admin-jds-dropdown"] });
       queryClient.invalidateQueries({ queryKey: ["comparison-jds"] });
     },
@@ -90,7 +95,7 @@ export default function JobsPage() {
   const updateMutation = useMutation({
     mutationFn: ({ id, data }: { id: number; data: Parameters<typeof adminApi.updateJD>[1] }) => adminApi.updateJD(id, data),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["admin-jds"] });
+      refreshJobs();
       queryClient.invalidateQueries({ queryKey: ["admin-jds-dropdown"] });
       queryClient.invalidateQueries({ queryKey: ["comparison-jds"] });
     },
@@ -101,7 +106,7 @@ export default function JobsPage() {
     mutationFn: (id: number) => adminApi.enableHiring(id),
     onSuccess: (res) => {
       toast.success(res?.data?.created === false ? "Hiring was already active for this JD" : "Hiring enabled. This JD is now live in PIE Hire ATS.");
-      queryClient.invalidateQueries({ queryKey: ["admin-jds"] });
+      refreshJobs();
     },
     onError: (err: Error) => toast.error(err.message || "Failed to enable hiring"),
   });
@@ -109,7 +114,7 @@ export default function JobsPage() {
   const deleteMutation = useMutation({
     mutationFn: (id: number) => adminApi.deleteJD(id),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["admin-jds"] });
+      refreshJobs();
       queryClient.invalidateQueries({ queryKey: ["admin-jds-dropdown"] });
       queryClient.invalidateQueries({ queryKey: ["comparison-jds"] });
       toast.success("Job Description deleted successfully");
@@ -172,7 +177,7 @@ export default function JobsPage() {
         toast.success("User assignment revoked successfully!");
         setAssignedUserId("none");
         setInitialAssignedUserId("none");
-        queryClient.invalidateQueries({ queryKey: ["admin-jds"] });
+        refreshJobs();
       } catch (err: unknown) {
         toast.error((err as Error).message || "Failed to revoke user assignment");
       } finally {
@@ -245,7 +250,7 @@ export default function JobsPage() {
         }
       }
 
-      queryClient.invalidateQueries({ queryKey: ["admin-jds"] });
+      refreshJobs();
       setShowAdd(false);
       setEditingId(null);
       setNewJob(emptyForm);
@@ -315,8 +320,8 @@ export default function JobsPage() {
         )}
       />
 
-      <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
-        <div className={SEGMENT_LIST} role="group" aria-label="Filter by status">
+      <div className="flex flex-wrap items-center gap-3">
+        <div className={`${SEGMENT_LIST} shrink-0`} role="group" aria-label="Filter by status">
           {[["ALL", "All"], ["OPEN", "Open"], ["CLOSED", "Closed"]].map(([value, label]) => (
             <button
               key={value}
@@ -330,15 +335,15 @@ export default function JobsPage() {
           ))}
         </div>
         <SearchInput
-          className="lg:max-w-none lg:flex-1"
+          className="min-w-0 flex-[1_1_16rem] sm:max-w-none"
           label="Search job descriptions"
           placeholder="Search roles or departments…"
           value={search}
           onChange={(v) => { setSearch(v); setPage(1); }}
         />
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
           <Select value={experienceFilter} onValueChange={(v) => { setExperienceFilter(v); setPage(1); }}>
-            <SelectTrigger aria-label="Filter by level" className="h-10 w-full sm:w-[190px]">
+            <SelectTrigger aria-label="Filter by level" className="h-10 min-w-0 flex-1 sm:w-48 sm:flex-none">
               <SelectValue placeholder="All levels" />
             </SelectTrigger>
             <SelectContent>
@@ -350,9 +355,9 @@ export default function JobsPage() {
         </div>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 gap-4">
+      <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,20rem),1fr))] gap-4">
         {isLoading ? (
-          <BlockSkeleton count={6} className="col-span-full md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 [&>*]:h-44" />
+          <BlockSkeleton count={6} className="col-span-full sm:grid-cols-[repeat(auto-fill,minmax(min(100%,20rem),1fr))] lg:grid-cols-[repeat(auto-fill,minmax(min(100%,20rem),1fr))] [&>*]:h-64" />
         ) : isError ? (
           <ErrorState title="Couldn't load job descriptions" error={error} onRetry={() => refetch()} className="col-span-full rounded-card border border-border bg-card" />
         ) : filtered.length === 0 && hasFilters ? (
@@ -381,8 +386,8 @@ export default function JobsPage() {
           const enabling = enableHiringMutation.isPending && enableHiringMutation.variables === id;
           const showActions = (isOpen && !isViewer) || (canHire && (j.hiring_enabled || !isViewer));
           return (
-            <article key={id} className="flex flex-col rounded-card border border-border bg-card shadow-card">
-              <div className="flex items-start justify-between gap-3 px-6 pt-5">
+            <article key={id} className="flex min-w-0 flex-col rounded-card border border-border bg-card shadow-card">
+              <div className="flex min-h-12 items-center justify-between gap-3 px-5 pt-4">
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="label-mono inline-flex items-center gap-1.5 text-muted-foreground">
                     <span className={`size-2 rounded-full ${isOpen ? "bg-success" : "bg-muted-foreground/40"}`} aria-hidden="true" />
@@ -415,7 +420,7 @@ export default function JobsPage() {
                             try {
                               await adminApi.revokeUserFromJD(jId, uId);
                               toast.success("User access revoked from job description!");
-                              queryClient.invalidateQueries({ queryKey: ["admin-jds"] });
+                              refreshJobs();
                             } catch (e: unknown) {
                               toast.error((e as Error).message || "Failed to revoke access");
                             }
@@ -434,24 +439,24 @@ export default function JobsPage() {
                 )}
               </div>
 
-              <div className="px-6 pt-3">
-                <h3 className="line-clamp-2 font-display text-xl font-semibold leading-tight text-foreground">{j.title}</h3>
+              <div className="px-5 pt-3">
+                <h3 title={j.title} className="line-clamp-2 font-display text-xl font-semibold leading-tight tracking-tight text-foreground [overflow-wrap:anywhere]">{j.title}</h3>
                 <p className="mt-1 truncate text-sm text-muted-foreground">{[j.department, j.experience_level].filter(Boolean).join(" · ")}</p>
               </div>
 
-              <div className="mt-auto flex items-end justify-between gap-4 px-6 pb-5 pt-6">
-                <div>
+              <div className="mt-auto flex items-end justify-between gap-4 px-5 pb-5 pt-6">
+                <div className="shrink-0">
                   <p className="font-display text-[32px] font-semibold leading-none tabular-nums text-foreground">{j.cvs_analyzed ?? j.candidates_analyzed ?? j.candidates ?? 0}</p>
                   <p className="label-mono mt-1.5 text-muted-foreground">CVs analysed</p>
                 </div>
                 <div className="min-w-0 text-right">
                   <p className="label-mono text-muted-foreground">Assigned to</p>
-                  <p className={`mt-1 truncate text-sm ${assignee ? "font-semibold text-foreground" : "text-muted-foreground"}`}>{assignee || "No one yet"}</p>
+                  <p title={assignee} className={`mt-1 truncate text-sm ${assignee ? "font-semibold text-foreground" : "text-muted-foreground"}`}>{assignee || "No one yet"}</p>
                 </div>
               </div>
 
               {showActions && (
-                <div className="flex flex-wrap items-center justify-end gap-2 border-t border-border px-6 py-3">
+                <div className="flex flex-wrap items-center justify-end gap-2 border-t border-border px-4 py-3 [&>button]:px-3">
                   {canHire && j.hiring_enabled && (
                     <Button variant="ghost" size="sm" className="gap-1.5" onClick={() => navigate("/hire/ats?view=roles")}>
                       <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" /> Open in ATS

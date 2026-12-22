@@ -1,23 +1,35 @@
 import { Toaster, Sonner, TooltipProvider, ThemeProvider } from "@pie/ui";
 import { QueryClientProvider } from "@tanstack/react-query";
-import { AuthProvider } from "@pie/auth";
+import { useEffect, useState } from "react";
+import { AuthProvider, useAuth } from "@pie/auth";
+import { Analytics } from "@vercel/analytics/react";
 
 import Router from "./Router";
-import { queryClient } from "./store/queryClient";
+import { accessScope, createQueryClient } from "./store/queryClient";
 import { DEFAULT_THEME } from "./theme";
 
+function SessionRoutes() {
+  const [client] = useState(createQueryClient);
+  useEffect(() => () => client.clear(), [client]);
+  return <QueryClientProvider client={client}><Router /></QueryClientProvider>;
+}
+
+function ScopedRoutes() {
+  const { user } = useAuth();
+  return <SessionRoutes key={accessScope(user)} />;
+}
+
 const App = () => (
-  <QueryClientProvider client={queryClient}>
-    <ThemeProvider defaultTheme={DEFAULT_THEME}>
-      <TooltipProvider>
-        <Toaster />
-        <Sonner />
-        <AuthProvider>
-          <Router />
-        </AuthProvider>
-      </TooltipProvider>
-    </ThemeProvider>
-  </QueryClientProvider>
+  <ThemeProvider defaultTheme={DEFAULT_THEME}>
+    <TooltipProvider>
+      <Toaster />
+      <Sonner />
+      <AuthProvider>
+        <ScopedRoutes />
+      </AuthProvider>
+      <Analytics />
+    </TooltipProvider>
+  </ThemeProvider>
 );
 
 export default App;

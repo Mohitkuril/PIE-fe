@@ -92,25 +92,29 @@ export default function Register() {
       subtitle="Create an admin account to manage your organization"
       back={{ label: "Home", to: "/" }}
       wide
-      footer={<AuthLink onClick={() => navigate("/login")}>Already have an account? Sign in</AuthLink>}
+      footer={<AuthLink onClick={() => navigate("/login")}>Already have an account? <span className="font-semibold text-primary">Sign in</span></AuthLink>}
     >
-      <form onSubmit={handleRegister} noValidate className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-        <FormError className="sm:col-span-2">{formError}</FormError>
-        {field("admin_name", "Admin Name", text("admin_name", { autoComplete: "name" }))}
-        {field("email", "Email", text("email", { type: "email", autoComplete: "email" }))}
-        {field("password", "Password", <PasswordInput name="password" autoComplete="new-password" value={formData.password} onChange={handleChange} />)}
-        {field("phone_number", "Phone Number", text("phone_number", { type: "tel", autoComplete: "tel" }))}
-        {field("company_name", "Company Name", text("company_name", { autoComplete: "organization" }))}
-        {field("industry", "Industry", text("industry"))}
-        {field("company_size", "Company Size", text("company_size"))}
-        {field("website", "Website", text("website", { type: "url", placeholder: "https://", autoComplete: "url" }))}
-        {field("city", "City", text("city", { autoComplete: "address-level2" }))}
-        {field("country", "Country", text("country", { autoComplete: "country-name" }))}
-        <div className="mt-2 sm:col-span-2">
-          <Button type="submit" loading={loading} className="w-full">
-            {loading ? "Registering..." : "Register"}
-          </Button>
-        </div>
+      <form onSubmit={handleRegister} noValidate className="space-y-6">
+        <FormError>{formError}</FormError>
+        <fieldset className="grid min-w-0 grid-cols-1 items-start gap-4 sm:grid-cols-2">
+          <legend className="label-mono mb-3 text-muted-foreground">Account details</legend>
+          {field("admin_name", "Admin Name", text("admin_name", { autoComplete: "name" }))}
+          {field("email", "Email", text("email", { type: "email", autoComplete: "email" }))}
+          {field("password", "Password", <PasswordInput name="password" autoComplete="new-password" placeholder="At least 8 characters" value={formData.password} onChange={handleChange} />)}
+          {field("phone_number", "Phone Number", text("phone_number", { type: "tel", autoComplete: "tel" }))}
+        </fieldset>
+        <fieldset className="grid min-w-0 grid-cols-1 items-start gap-4 sm:grid-cols-2">
+          <legend className="label-mono mb-3 text-muted-foreground">Company details</legend>
+          {field("company_name", "Company Name", text("company_name", { autoComplete: "organization" }))}
+          {field("industry", "Industry", text("industry"))}
+          {field("company_size", "Company Size", text("company_size"))}
+          {field("website", "Website", text("website", { type: "url", placeholder: "https://", autoComplete: "url" }))}
+          {field("city", "City", text("city", { autoComplete: "address-level2" }))}
+          {field("country", "Country", text("country", { autoComplete: "country-name" }))}
+        </fieldset>
+        <Button type="submit" size="lg" loading={loading} className="w-full">
+          {loading ? "Registering…" : "Register"}
+        </Button>
       </form>
     </AuthCard>
   );

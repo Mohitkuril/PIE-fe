@@ -1,9 +1,9 @@
-import { Bell, Check, ChevronRight, CircleCheck, Inbox, type LucideIcon } from "lucide-react";
+import { Bell, Check, ChevronRight, CircleCheck, Inbox } from "lucide-react";
 import { initials, setupProgress, stageConversion } from "@/utils/ats-summary";
 import { hiringPipeline, stageLabel, type HiringModel } from "@pie/hire/utils/ats-workspace";
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { Button } from "@pie/ui";
+import { Button, SEGMENT_LIST, segmentClass } from "@pie/ui";
 
 export type SummaryCandidate = { id: string; full_name: string; stage: string; role_id: string | null };
 export type SummaryRole = { id: string; title: string };
@@ -31,15 +31,15 @@ export function SetupCard({ clients, submissions, interviews, model, onTab }: { 
 
 export function AttentionCard({ followUps, review, onTab }: { followUps: number; review: number; onTab: (tab: string) => void }) {
   return <section className="summary-card"><h2>Needs attention</h2><div className="mt-5 space-y-3">
-    {[{ label: "Follow-ups due", count: followUps, icon: Bell, tab: "candidates" }, { label: "Job-board review", count: review, icon: Inbox, tab: "review" }].map(row => <Button compact key={row.label} variant="ghost" onClick={() => onTab(row.tab)} className="h-14 w-full justify-start px-0 hover:bg-transparent"><span className="summary-icon-chip"><row.icon className="size-5" /></span><span className="flex-1 text-left font-medium">{row.label}</span><span className={`text-2xl font-bold ${row.count ? "text-primary" : "text-summary-zero"}`}>{row.count}</span><ChevronRight className="text-muted-foreground" /></Button>)}
+    {[{ label: "Follow-ups due", count: followUps, icon: Bell, tab: "candidates" }, { label: "Job-board review", count: review, icon: Inbox, tab: "review" }].map(row => (
+      <Button compact key={row.label} variant="ghost" onClick={() => onTab(row.tab)} className="h-auto min-h-14 w-full justify-start whitespace-normal rounded-lg px-1 py-2">
+        <span className="summary-icon-chip"><row.icon className="size-5" /></span>
+        <span className="min-w-0 flex-1 text-left font-medium">{row.label}</span>
+        <span className={`font-display text-2xl font-semibold tabular-nums ${row.count ? "text-primary" : "text-summary-zero"}`}>{row.count}</span>
+        <ChevronRight className="text-muted-foreground" />
+      </Button>
+    ))}
   </div>{followUps === 0 && review === 0 && <p className="mt-5 text-sm text-muted-foreground">Nothing due right now.</p>}</section>;
-}
-
-export function KpiTile({ label, value, caption, active, icon: Icon, onClick }: { label: string; value: string | number; caption: string; active: boolean; icon: LucideIcon; onClick: () => void }) {
-  return <Button compact variant="ghost" onClick={onClick} className="summary-card summary-kpi h-auto flex-col items-stretch whitespace-normal text-left">
-    <span className="flex items-center gap-2 text-sm font-medium text-muted-foreground"><Icon className="size-[18px]" />{label}</span>
-    <span className="mt-4 flex flex-wrap items-baseline gap-x-3 gap-y-1"><span className={`summary-number ${active ? "text-primary" : "text-summary-zero"}`}>{value}</span><span className="text-[13px] font-normal text-muted-foreground">{caption}</span></span>
-  </Button>;
 }
 
 export function PipelineCard({ model, counts, candidates, roles, loading, error }: { model: HiringModel; counts: Record<string, number>; candidates: SummaryCandidate[]; roles: SummaryRole[]; loading?: boolean; error?: boolean }) {
@@ -49,7 +49,18 @@ export function PipelineCard({ model, counts, candidates, roles, loading, error 
   if ((counts["offered"] ?? 0) > 0) stages.splice(stages.indexOf("hired"), 0, "offered");
   const max = Math.max(1, ...Object.values(counts));
   const inProgress = Object.entries(counts).filter(([stage]) => !["hired", "rejected"].includes(stage)).reduce((sum, [, count]) => sum + count, 0);
-  return <section className="summary-card"><div className="flex flex-wrap items-center justify-between gap-4"><div><h2>Pipeline</h2><p className="mt-1 text-sm text-muted-foreground">{inProgress} candidates in progress</p></div><div className="summary-segment" role="tablist" aria-label="Pipeline view">{(["funnel", "board"] as const).map(mode => <Button compact key={mode} role="tab" aria-selected={view === mode} aria-controls={`pipeline-${mode}`} id={`tab-${mode}`} variant="ghost" onClick={() => setView(mode)} className={view === mode ? "is-selected" : ""}>{mode === "funnel" ? "Funnel" : "Board"}</Button>)}</div></div>
+  return <section className="summary-card">
+    <div className="flex flex-wrap items-center justify-between gap-4">
+      <div><h2>Pipeline</h2><p className="mt-1 text-sm text-muted-foreground">{inProgress} candidates in progress</p></div>
+      <div className={SEGMENT_LIST} role="tablist" aria-label="Pipeline view">
+        {(["funnel", "board"] as const).map(mode => (
+          <button key={mode} type="button" role="tab" aria-selected={view === mode} aria-controls={`pipeline-${mode}`}
+            id={`tab-${mode}`} onClick={() => setView(mode)} className={segmentClass(view === mode)}>
+            {mode === "funnel" ? "Funnel" : "Board"}
+          </button>
+        ))}
+      </div>
+    </div>
     {view === "funnel" ? <div id="pipeline-funnel" role="tabpanel" aria-labelledby="tab-funnel" className="mt-6">
       <div className="summary-funnel-row border-b border-border pb-3 text-[13px] text-muted-foreground"><span>Stage</span><span>Candidates</span><span className="text-right">From previous</span></div>
       {stages.map((stage, i) => { const count = counts[stage]; const previousStage = stages[i - 1]; const previous = previousStage ? counts[previousStage] : undefined;

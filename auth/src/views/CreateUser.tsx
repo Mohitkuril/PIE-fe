@@ -63,7 +63,7 @@ export default function CreateUser() {
         <Field id="invite-password" label="Password" error={errors.password} hint="At least 8 characters" required>
           <PasswordInput autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)} />
         </Field>
-        <Button type="submit" loading={loading} className="w-full">
+        <Button type="submit" size="lg" loading={loading} className="w-full">
           {loading ? "Registering..." : "Activate Account"}
         </Button>
       </form>

@@ -2,9 +2,9 @@ import { Navigate, Route, Routes } from "react-router-dom";
 
 /** Where each old Hire site page now lives on the home page. */
 const HIRE_SITE_REDIRECTS: Record<string, string> = {
-  platform: "/#hire-platform",
-  integrity: "/#hire-integrity",
-  "access-layers": "/#hire-access",
+  platform: "/#hire",
+  integrity: "/#hire",
+  "access-layers": "/#hire",
   contact: "/#contact",
 };
 

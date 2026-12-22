@@ -128,7 +128,7 @@ export default function ForgotPassword() {
           <Field id="forgot-email" label="Email" error={errors.email} required>
             <Input type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="Your registered email" />
           </Field>
-          <Button type="submit" loading={loading} className="w-full">
+          <Button type="submit" size="lg" loading={loading} className="w-full">
             {loading ? "Sending..." : "Send Verification Code"}
           </Button>
         </form>
@@ -165,7 +165,7 @@ export default function ForgotPassword() {
           <Field id="forgot-confirm_password" label="Confirm Password" error={errors.confirm_password} required>
             <PasswordInput autoComplete="new-password" value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} />
           </Field>
-          <Button type="submit" loading={loading} className="w-full">
+          <Button type="submit" size="lg" loading={loading} className="w-full">
             {loading ? "Resetting..." : "Reset Password"}
           </Button>
         </form>

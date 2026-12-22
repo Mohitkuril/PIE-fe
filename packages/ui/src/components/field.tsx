@@ -33,8 +33,8 @@ export function Field({ id, label, error, hint, required = false, className, chi
     "aria-required": required || undefined,
   });
   return (
-    <div className={cn("space-y-1.5", className)}>
-      <Label htmlFor={id} className="text-xs font-medium">
+    <div className={cn("min-w-0 space-y-1.5", className)}>
+      <Label htmlFor={id} className="block text-sm font-medium leading-5">
         {label}
         {required && <span className="text-destructive-text" aria-hidden="true"> *</span>}
       </Label>

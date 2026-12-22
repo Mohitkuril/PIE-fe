@@ -1,5 +1,6 @@
 import { useContext } from "react";
-import { Views, Switcher, Round, CandidateTour, Job } from "./Explore";
+import { Switcher, Round, CandidateTour, Job } from "./Explore";
+import { Views } from "./previewContext";
 import { useState } from "react";
 import {
   ArrowLeft, ArrowRight, AudioLines, BadgeCheck, BrainCircuit, Braces, ChartNoAxesColumn,

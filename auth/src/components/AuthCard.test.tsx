@@ -7,7 +7,7 @@ import { useCountdown } from "./useCountdown";
 afterEach(() => { cleanup(); vi.useRealTimers(); });
 
 describe("AuthCard", () => {
-  it("uses the split layout: navy brand panel beside one titled form", () => {
+  it("uses the split layout: PieHire brand panel beside one titled form", () => {
     render(<MemoryRouter><AuthCard title="Login" subtitle="Sign in to your account"><form aria-label="login" /></AuthCard></MemoryRouter>);
     expect(screen.getByTestId("auth-brand").className).toContain("bg-ink");
     expect(screen.getAllByRole("heading", { level: 1 }).map((h) => h.textContent)).toEqual(["Login"]);

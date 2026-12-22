@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Loader2, Plus, Save, ToggleRight, Undo2, Users } from "lucide-react";
+import { Layers, Loader2, Plus, Save, ToggleRight, Undo2, Users } from "lucide-react";
 import { toast } from "sonner";
 import { superAdminApi } from "@pie/api-client";
 import type { AdminFeatureAssignment, ProductFeature } from "@pie/api-client";
@@ -125,10 +125,10 @@ export default function FeaturesPage() {
         labelledBy="features-heading"
       >
         <MetricGrid tone="ink" loading={loading} className="mt-6" items={[
-          { label: "Features", value: features.length },
-          { label: "Active", value: activeCount },
-          { label: "Admins", value: admins.length },
-          { label: "Unsaved changes", value: dirtyAdmins.length, tone: dirtyAdmins.length ? "warn" : undefined },
+          { label: "Features", icon: Layers, value: features.length },
+          { label: "Active", icon: ToggleRight, value: activeCount },
+          { label: "Admins", icon: Users, value: admins.length },
+          { label: "Unsaved changes", icon: Save, value: dirtyAdmins.length, tone: dirtyAdmins.length ? "warn" : undefined },
         ]} />
       </InkPanel>
 

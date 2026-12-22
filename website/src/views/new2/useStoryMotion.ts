@@ -1,31 +1,51 @@
-import { useLayoutEffect, type RefObject } from "react";
-import gsap from "gsap";
-import { ScrollTrigger } from "gsap/ScrollTrigger";
+import { useEffect, type RefObject } from "react";
+
+type Engine = typeof import("./motionEngine");
+export let motion: Engine | undefined;
 
 /** Keep triggers local to this route, including on colour-mode and viewport changes. */
 export function useStoryMotion(root: RefObject<HTMLDivElement | null>) {
-  useLayoutEffect(() => {
+  useEffect(() => {
     const page = root.current;
     if (!page || !window.matchMedia) return;
-    gsap.registerPlugin(ScrollTrigger);
+    let dispose: (() => void) | undefined;
+    let active = true;
+    const preference = window.matchMedia("(prefers-reduced-motion: no-preference)");
+    function load() {
+      if (!preference.matches) {
+        dispose?.();
+        dispose = undefined;
+        motion = undefined;
+        return;
+      }
+      if (dispose) return;
+      void import("./motionEngine").then(engine => {
+        if (!active || dispose || !page || !preference.matches) return;
+        motion = engine;
+        dispose = animate(page, engine);
+      }).catch(() => {
+        // The page remains usable if the optional animation chunk is unavailable.
+      });
+    }
+    load();
+    preference.addEventListener("change", load);
+    return () => {
+      active = false;
+      preference.removeEventListener("change", load);
+      dispose?.();
+      motion = undefined;
+    };
+  }, [root]);
+}
+
+function animate(page: HTMLDivElement, { gsap, ScrollTrigger }: Engine) {
     const media = gsap.matchMedia(page);
     const all = (selector: string, scope: Element = page) => Array.from(scope.querySelectorAll<HTMLElement>(selector));
 
     media.add("(prefers-reduced-motion: no-preference)", () => {
-      const html = document.documentElement;
-      const previous = html.style.scrollBehavior;
-      html.style.scrollBehavior = "smooth";
-
       gsap.fromTo(".ph-progress", { scaleX: 0 }, {
         scaleX: 1, ease: "none", scrollTrigger: { start: 0, end: "max", refreshPriority: -1, scrub: true },
       });
-
-      gsap.timeline({ defaults: { ease: "power3.out", duration: .85 } })
-        .from(".ph-mask span", { yPercent: 110, stagger: .11 }, 0)
-        .from(".ph-intro > :not(h1)", { opacity: 0, y: 20, stagger: .1 }, .12)
-        .from(".ph-core", { opacity: 0, scale: .77, rotation: -6, duration: 1.15 }, 0)
-        .from(".ph-float", { opacity: 0, scale: .88, y: 14, stagger: .1 }, .32)
-        .from(".ph-journey a", { opacity: 0, y: 12, stagger: .08 }, .55);
 
       const drift = gsap.to(".ph-float", {
         y: -7, duration: 2.4, ease: "sine.inOut", repeat: -1, yoyo: true,
@@ -87,7 +107,6 @@ export function useStoryMotion(root: RefObject<HTMLDivElement | null>) {
         scaleX: 0, duration: .9, stagger: .13, ease: "power2.out",
         scrollTrigger: { trigger: ".ph-score", start: "top 85%", once: true },
       });
-      return () => { html.style.scrollBehavior = previous; };
     });
 
     // Only hold the report when all three rows fit below the navigation.
@@ -129,5 +148,4 @@ export function useStoryMotion(root: RefObject<HTMLDivElement | null>) {
       };
     });
     return () => media.revert();
-  }, [root]);
 }

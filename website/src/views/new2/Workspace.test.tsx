@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, expect, it } from "vitest";
-import { defaults, Views } from "./Explore";
+import { defaults, Views } from "./previewContext";
 import { Workspace } from "./Workspace";
 
 function WorkspacePreview() {

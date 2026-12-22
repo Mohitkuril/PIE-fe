@@ -1,5 +1,4 @@
 @layer theme, base, components, utilities;
-@import url("https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;600;700&family=Figtree:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap");
 @import "tailwindcss" source(".");
 @import "@pie/ui/styles.css";
 

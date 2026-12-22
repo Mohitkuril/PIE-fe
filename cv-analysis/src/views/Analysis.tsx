@@ -243,7 +243,7 @@ export default function AnalysisPage() {
     return (
       <Page>
         <PageHeader eyebrow="PIE Screening" title="CV Analysis" description="Run deep hiring intelligence on a candidate's CV." />
-        <Card className="max-w-xl">
+        <Card className="mx-auto w-full max-w-xl">
           <CardHeader className="pt-8 text-center">
             <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full border border-warning/20 bg-warning/10">
               <AlertTriangle className="h-6 w-6 text-warning" aria-hidden="true" />
@@ -301,7 +301,7 @@ export default function AnalysisPage() {
                 <Button
                   type="submit"
                   loading={upgradeMutation.isPending}
-                  className="mt-2 w-full"
+                  className="mt-2 ml-auto flex w-fit"
                 >
                   {upgradeMutation.isPending ? "Sending request…" : "Request access"}
                 </Button>
@@ -315,27 +315,27 @@ export default function AnalysisPage() {
 
   return (
     <Page>
-      <PageHeader eyebrow="PIE Screening" title="CV Analysis" description="Pick a job description, upload a CV, and get deep hiring intelligence." />
+      <PageHeader eyebrow="PIE Screening" title="CV Analysis" description="Choose a job and upload a CV to see how the candidate matches the role." />
 
-      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_360px]">
-      <div className="space-y-4">
+      <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(18rem,34%)]">
+      <div className="min-w-0 space-y-6">
         {/* JD Selection */}
-        <Card className={step === 1 ? "border-primary/60" : ""}>
-          <CardHeader className="px-6 pb-3 pt-6">
+        <Card className={step === 1 ? "border-primary/35" : ""}>
+          <CardHeader className="px-(--panel-gutter) pb-4 pt-5">
             <CardTitle className="flex items-center gap-3 text-lg">
               <StepNumber n={1} done={step > 1} /> Job description
             </CardTitle>
           </CardHeader>
-          <CardContent className="px-6 pb-6 pt-0">
+          <CardContent className="px-(--panel-gutter) pb-6 pt-0">
             {selectedJDData ? (
               <div className="flex items-center gap-2 px-3 py-2 rounded-md bg-success/10 border border-success/20">
-                <CheckCircle className="h-3.5 w-3.5 text-success" />
-                <span className="text-sm text-foreground flex-1">{selectedJDData.title} — {selectedJDData.department}</span>
+                <CheckCircle className="size-4 shrink-0 text-success" aria-hidden="true" />
+                <span className="min-w-0 flex-1 wrap-anywhere text-sm text-foreground">{[selectedJDData.title, selectedJDData.department].filter(Boolean).join(" · ")}</span>
                 <Button type="button" variant="ghost" size="sm" onClick={() => { setSelectedJD(""); setStep(1); setFile(null); setResumeId(null); }}>Change</Button>
               </div>
             ) : (
-              <div className="space-y-1.5">
-                <Label htmlFor="analysis-jd" className="block text-sm font-medium text-foreground">Job description</Label>
+              <div>
+                <Label htmlFor="analysis-jd" className="sr-only">Job description</Label>
                 <Popover open={open} onOpenChange={setOpen}>
                   <PopoverTrigger asChild>
                     <Button
@@ -343,12 +343,12 @@ export default function AnalysisPage() {
                       variant="outline"
                       role="combobox"
                       aria-expanded={open}
-                      className="h-11 w-full justify-between rounded-lg bg-card font-normal text-muted-foreground hover:bg-card"
+                      className="h-11 w-full justify-between rounded-lg bg-card px-3.5 font-normal text-muted-foreground hover:bg-card"
                       disabled={isLoadingJDs}
                     >
-                      {selectedJD
+                      <span className="truncate">{selectedJD
                         ? jds.find((jd: JobDescription) => (jd.id || jd.jd_id) === selectedJD)?.title || "Selected JD..."
-                        : isLoadingJDs ? "Loading jobs…" : "Choose a job description"}
+                        : isLoadingJDs ? "Loading jobs…" : "Choose a job description"}</span>
                       <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
                     </Button>
                   </PopoverTrigger>
@@ -401,7 +401,7 @@ export default function AnalysisPage() {
                                   isSelected ? "bg-accent text-accent-foreground font-medium" : ""
                                 }`}
                               >
-                                <div className="flex-1">
+                                <div className="min-w-0 flex-1 wrap-anywhere">
                                   <div className="font-medium text-foreground">{jd.title}</div>
                                   <div className="text-xs text-muted-foreground">{jd.department}</div>
                                 </div>
@@ -422,13 +422,13 @@ export default function AnalysisPage() {
         </Card>
 
         {/* CV Upload */}
-        <Card className={`transition-colors ${step === 2 ? "border-primary/60" : ""} ${step < 2 ? "opacity-50" : ""}`} inert={step < 2} aria-disabled={step < 2}>
-          <CardHeader className="px-6 pb-3 pt-6">
+        <Card className={`transition-colors ${step === 2 ? "border-primary/35" : ""} ${step < 2 ? "opacity-65" : ""}`} inert={step < 2} aria-disabled={step < 2}>
+          <CardHeader className="px-(--panel-gutter) pb-4 pt-5">
             <CardTitle className="flex items-center gap-3 text-lg">
               <StepNumber n={2} done={step > 2 && !!resumeId} /> Candidate CV
             </CardTitle>
           </CardHeader>
-          <CardContent className="px-6 pb-6 pt-0">
+          <CardContent className="px-(--panel-gutter) pb-6 pt-0">
             <input
               ref={fileRef}
               type="file"
@@ -456,9 +456,9 @@ export default function AnalysisPage() {
               <button
                 type="button"
                 onClick={() => fileRef.current?.click()}
-                className="block w-full cursor-pointer rounded-lg border-2 border-dashed border-border bg-background/60 p-10 text-center transition-colors hover:border-foreground/30"
+                className="group block w-full cursor-pointer rounded-lg border border-dashed border-input bg-background/60 px-4 py-8 text-center transition-colors hover:border-primary/60 hover:bg-primary/5 sm:py-12"
               >
-                <span className="mx-auto mb-3 flex size-12 items-center justify-center rounded-full bg-secondary text-foreground">
+                <span className="mx-auto mb-3 flex size-12 items-center justify-center rounded-full bg-primary/10 text-primary motion-safe:transition-transform motion-safe:group-hover:-translate-y-0.5">
                   <Upload className="h-5 w-5" aria-hidden="true" />
                 </span>
                 <span className="block text-sm font-medium text-foreground">Choose a CV to upload</span>
@@ -472,15 +472,16 @@ export default function AnalysisPage() {
       </div>
 
       {/* Run panel: what is still missing, the one primary action, and the engines while they run. */}
-      <aside aria-labelledby="run-heading" className="rounded-card bg-ink p-6 text-ink-foreground shadow-card lg:sticky lg:top-6">
-        <p className="label-mono text-ink-muted">Ready check</p>
-        <h2 id="run-heading" className="mt-2 font-display text-xl font-semibold">Run hiring intelligence</h2>
-        <ol className="mt-5 space-y-3" aria-label="Progress">
+      <aside aria-labelledby="run-heading" className="pie-ink min-w-0 rounded-card bg-ink p-(--panel-gutter) text-ink-foreground shadow-card lg:sticky lg:top-6">
+        <p className="label-mono text-coral">Ready check</p>
+        <h2 id="run-heading" className="mt-2 font-display text-2xl font-semibold tracking-tight">Analysis checklist</h2>
+        <ol className="mt-5" aria-label="Progress">
           {["Select JD", "Upload CV", "Analyze"].map((s, i) => {
             const done = i + 1 < step || (i === 1 && !!resumeId);
             return (
-              <li key={s} className="flex items-center gap-3" aria-current={i + 1 === step ? "step" : undefined}>
-                <span className={`flex size-7 shrink-0 items-center justify-center rounded-full font-mono text-xs font-semibold ${
+              <li key={s} className="relative flex items-center gap-3 pb-4 last:pb-0" aria-current={i + 1 === step ? "step" : undefined}>
+                {i < 2 && <span aria-hidden="true" className={`absolute bottom-0 left-3.5 h-4 w-px ${done ? "bg-coral" : "bg-white/20"}`} />}
+                <span className={`flex size-7 shrink-0 items-center justify-center rounded-full font-mono text-xs font-semibold motion-safe:transition-colors ${
                   done ? "bg-success text-success-foreground" : i + 1 === step ? "bg-primary text-primary-foreground" : "bg-white/10 text-ink-muted"
                 }`}>
                   {done ? <CheckCircle className="h-3.5 w-3.5" aria-label="Done" /> : String(i + 1).padStart(2, "0")}
@@ -511,9 +512,9 @@ export default function AnalysisPage() {
             {["Skill Intelligence", "Role Compatibility", "Level Fit", "Must-Have Match", "Risk Prediction", "Authenticity Engine"].map((engine) => (
               <li key={engine} className="flex items-center gap-2.5 text-sm text-ink-foreground/90">
                 {analyzeMutation.isPending ? (
-                  <Loader2 className="h-3.5 w-3.5 animate-spin text-primary" aria-hidden="true" />
+                  <Loader2 className="size-3.5 animate-spin text-coral" aria-hidden="true" />
                 ) : (
-                  <span className="size-1.5 rounded-full bg-primary" aria-hidden="true" />
+                  <span className="size-1.5 rounded-full bg-coral" aria-hidden="true" />
                 )}
                 <span className="flex-1">{engine}</span>
                 {analyzeMutation.isPending && <span className="font-mono text-xs text-ink-muted">Processing…</span>}
@@ -526,134 +527,129 @@ export default function AnalysisPage() {
 
       <Dialog open={showModal} onOpenChange={(open) => !analyzeMutation.isPending && setShowModal(open)}>
         <DialogContent 
-          className="max-w-2xl max-h-[90vh] overflow-y-auto p-0 gap-0 bg-background/95 backdrop-blur-xs border-border shadow-2xl"
+          className="max-h-[90dvh] max-w-2xl gap-0 overflow-y-auto p-0"
           onInteractOutside={(e) => e.preventDefault()}
         >
-          <div className="sticky top-0 z-10 bg-card border-b border-border px-6 py-5 shadow-xs flex items-start justify-between">
-            <DialogHeader>
-              <DialogTitle className="text-2xl font-bold flex items-center gap-2">
-                <Brain className="h-6 w-6 text-primary" />
-                Additional Candidate Context
+          <div className="border-b border-border px-(--panel-gutter) py-5">
+            <DialogHeader className="pr-7 text-left">
+              <DialogTitle className="flex items-center gap-2 font-display text-xl font-semibold">
+                <Brain className="size-5 shrink-0 text-primary" aria-hidden="true" />
+                Candidate context
               </DialogTitle>
               <DialogDescription className="text-sm mt-1.5 w-full text-muted-foreground">
-                Adding negotiation context helps the AI provide a much more accurate evaluation of offer acceptance and compensation alignment. You can skip this step if you just want a standard resume analysis.
+                Add salary and availability details to assess offer acceptance, or skip this step to analyse the CV alone.
               </DialogDescription>
             </DialogHeader>
-            <button aria-label="Close" 
-              onClick={() => setShowModal(false)}
-              className="p-2 rounded-md hover:bg-secondary text-muted-foreground hover:text-foreground transition-colors"
-            >
-              <X className="h-5 w-5" />
-            </button>
           </div>
 
-          <div className="p-6 bg-secondary/5">
-            {/* Negotiation Intelligence */}
-            <div className="bg-card rounded-xl border border-border shadow-xs overflow-hidden">
-              <div className="bg-primary/10 border-b border-primary/20 px-4 py-3 flex items-center gap-2">
-                <Briefcase className="h-4 w-4 text-primary" />
-                <h3 className="text-sm font-semibold text-foreground">Negotiation Intelligence</h3>
+          <div className="min-w-0 px-(--panel-gutter) py-5">
+            <div className="mb-4 flex items-center gap-2">
+              <Briefcase className="h-4 w-4 text-primary" />
+              <h3 className="text-sm font-semibold text-foreground">Negotiation Intelligence</h3>
+            </div>
+            <div className="space-y-4">
+              <div className="grid gap-4 sm:grid-cols-2">
+                <div className="space-y-1.5">
+                  <Label htmlFor="offers-in-hand">Offers in hand</Label>
+                  <Input
+                    id="offers-in-hand"
+                    type="number"
+                    min="0"
+                    placeholder="Number of offers"
+                    className="bg-background"
+                    value={modalState.offers_in_hand}
+                    onChange={e => setModalState(p => ({ ...p, offers_in_hand: e.target.value }))}
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <Label htmlFor="notice-period">Notice period</Label>
+                  <Input
+                    id="notice-period"
+                    placeholder="e.g. 30 Days"
+                    className="bg-background"
+                    value={modalState.notice_period}
+                    onChange={e => setModalState(p => ({ ...p, notice_period: e.target.value }))}
+                  />
+                </div>
               </div>
-              <div className="p-4 space-y-4">
-                <div className="grid grid-cols-2 gap-4">
-                  <div className="space-y-1.5">
-                    <Label className="text-xs font-semibold text-foreground">Offers in Hand</Label>
-                    <Input 
-                      type="number"
-                      min="0"
-                      placeholder="Number of offers" 
-                      className="h-9 text-sm bg-background"
-                      value={modalState.offers_in_hand}
-                      onChange={e => setModalState(p => ({ ...p, offers_in_hand: e.target.value }))}
-                    />
-                  </div>
-                  <div className="space-y-1.5">
-                    <Label className="text-xs font-semibold text-foreground">Notice Period</Label>
-                    <Input 
-                      placeholder="e.g. 30 Days" 
-                      className="h-9 text-sm bg-background"
-                      value={modalState.notice_period}
-                      onChange={e => setModalState(p => ({ ...p, notice_period: e.target.value }))}
-                    />
-                  </div>
+              <div className="grid gap-4 sm:grid-cols-2">
+                <div className="space-y-1.5">
+                  <Label htmlFor="current-ctc">Current CTC</Label>
+                  <Input
+                    id="current-ctc"
+                    placeholder="e.g. $100k or 20 LPA"
+                    className="bg-background"
+                    value={modalState.current_ctc}
+                    onChange={e => setModalState(p => ({ ...p, current_ctc: e.target.value }))}
+                  />
                 </div>
-                <div className="grid grid-cols-2 gap-4">
-                  <div className="space-y-1.5">
-                    <Label className="text-xs font-semibold text-foreground">Current CTC</Label>
-                    <Input 
-                      placeholder="e.g. $100k or 20 LPA" 
-                      className="h-9 text-sm bg-background"
-                      value={modalState.current_ctc}
-                      onChange={e => setModalState(p => ({ ...p, current_ctc: e.target.value }))}
-                    />
-                  </div>
-                  <div className="space-y-1.5">
-                    <Label className="text-xs font-semibold text-foreground">Expected CTC</Label>
-                    <Input 
-                      placeholder="e.g. $130k or 30 LPA" 
-                      className="h-9 text-sm bg-background"
-                      value={modalState.expected_ctc}
-                      onChange={e => setModalState(p => ({ ...p, expected_ctc: e.target.value }))}
-                    />
-                  </div>
+                <div className="space-y-1.5">
+                  <Label htmlFor="expected-ctc">Expected CTC</Label>
+                  <Input
+                    id="expected-ctc"
+                    placeholder="e.g. $130k or 30 LPA"
+                    className="bg-background"
+                    value={modalState.expected_ctc}
+                    onChange={e => setModalState(p => ({ ...p, expected_ctc: e.target.value }))}
+                  />
                 </div>
-                <div className="space-y-2 pt-2 border-t border-border flex items-center justify-between">
-                  <Label className="text-xs font-semibold text-foreground">Actively Interviewing?</Label>
-                  <Select 
-                    value={modalState.actively_interviewing ? "Yes" : "No"} 
-                    onValueChange={v => setModalState(p => ({ ...p, actively_interviewing: v === "Yes" }))}
-                  >
-                    <SelectTrigger className="h-9 w-32 text-sm bg-background"><SelectValue /></SelectTrigger>
+              </div>
+              <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border pt-4">
+                <Label htmlFor="actively-interviewing">Actively interviewing?</Label>
+                <Select
+                  value={modalState.actively_interviewing ? "Yes" : "No"}
+                  onValueChange={v => setModalState(p => ({ ...p, actively_interviewing: v === "Yes" }))}
+                >
+                  <SelectTrigger id="actively-interviewing" className="w-32 bg-background"><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="Yes">Yes</SelectItem>
+                    <SelectItem value="No">No</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="grid gap-4 border-t border-border pt-4 sm:grid-cols-2">
+                <div className="space-y-1.5">
+                  <Label htmlFor="expected-range">Expected salary range</Label>
+                  <Input
+                    id="expected-range"
+                    placeholder="e.g. 35-45 LPA"
+                    className="bg-background"
+                    value={modalState.expected_salary_range}
+                    onChange={e => setModalState(p => ({ ...p, expected_salary_range: e.target.value }))}
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <Label htmlFor="salary-alignment">Salary alignment</Label>
+                  <Select value={modalState.salary_alignment_label} onValueChange={v => setModalState(p => ({ ...p, salary_alignment_label: v }))}>
+                    <SelectTrigger id="salary-alignment" className="bg-background"><SelectValue placeholder="Select alignment…" /></SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="Yes">Yes</SelectItem>
-                      <SelectItem value="No">No</SelectItem>
+                      <SelectItem value="Aligned">Aligned</SelectItem>
+                      <SelectItem value="Underpaid">Underpaid</SelectItem>
+                      <SelectItem value="Overpaid">Overpaid</SelectItem>
+                      <SelectItem value="Highly Overpaid">Highly Overpaid</SelectItem>
                     </SelectContent>
                   </Select>
-                </div>
-                <div className="grid grid-cols-2 gap-4 pt-2 border-t border-border">
-                  <div className="space-y-1.5">
-                    <Label className="text-xs font-semibold text-foreground">Expected Salary Range</Label>
-                    <Input 
-                      placeholder="e.g. 35-45 LPA" 
-                      className="h-9 text-sm bg-background"
-                      value={modalState.expected_salary_range}
-                      onChange={e => setModalState(p => ({ ...p, expected_salary_range: e.target.value }))}
-                    />
-                  </div>
-                  <div className="space-y-1.5">
-                    <Label className="text-xs font-semibold text-foreground">Salary Alignment Label</Label>
-                    <Select value={modalState.salary_alignment_label} onValueChange={v => setModalState(p => ({ ...p, salary_alignment_label: v }))}>
-                      <SelectTrigger className="h-9 text-sm bg-background"><SelectValue placeholder="Select alignment..." /></SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="Aligned">Aligned</SelectItem>
-                        <SelectItem value="Underpaid">Underpaid</SelectItem>
-                        <SelectItem value="Overpaid">Overpaid</SelectItem>
-                        <SelectItem value="Highly Overpaid">Highly Overpaid</SelectItem>
-                      </SelectContent>
-                    </Select>
-                  </div>
                 </div>
               </div>
             </div>
           </div>
 
-          <div className="sticky bottom-0 z-10 bg-card border-t border-border px-6 py-4 shadow-[0_-4px_6px_-1px_rgba(0,0,0,0.05)]">
-            <DialogFooter className="flex items-center gap-3 sm:justify-between w-full">
+          <div className="border-t border-border bg-card px-(--panel-gutter) py-4 sm:sticky sm:bottom-0">
+            <DialogFooter className="gap-2">
               <Button 
                 variant="ghost" 
                 onClick={() => submitAnalysis(true)}
                 disabled={analyzeMutation.isPending}
                 className="text-muted-foreground hover:text-foreground"
               >
-                Skip (Just Analyze CV)
+                Analyse CV only
               </Button>
               <Button 
                 onClick={() => submitAnalysis(false)}
                 disabled={analyzeMutation.isPending}
-                size="lg"
-                className="min-w-[160px] font-semibold shadow-md"
+                loading={analyzeMutation.isPending}
               >
-                {analyzeMutation.isPending ? <Loader2 className="h-5 w-5 animate-spin" /> : "Submit Context & Analyze"}
+                Analyse with context
               </Button>
             </DialogFooter>
           </div>
@@ -662,11 +658,11 @@ export default function AnalysisPage() {
 
       <Dialog open={showSuccessModal} onOpenChange={handleSuccessModalClose}>
         <DialogContent 
-          className="max-w-md p-6 bg-background/95 backdrop-blur-md border-border shadow-2xl rounded-2xl animate-in fade-in zoom-in-95 duration-200"
+          className="max-h-[90dvh] max-w-md overflow-y-auto"
           onInteractOutside={(e) => e.preventDefault()}
         >
-          <DialogHeader className="flex flex-col items-center text-center space-y-4">
-            <div className="h-16 w-16 rounded-full bg-success/10 flex items-center justify-center border border-success/30 shadow-[0_0_20px_rgba(34,197,94,0.15)] animate-pulse">
+          <DialogHeader className="flex flex-col items-center space-y-3 text-center sm:text-center">
+            <div className="flex size-14 items-center justify-center rounded-full border border-success/30 bg-success/10">
               <CheckCircle className="h-8 w-8 text-success" />
             </div>
             <DialogTitle className="text-xl font-bold text-foreground tracking-tight">
@@ -677,24 +673,24 @@ export default function AnalysisPage() {
             </DialogDescription>
           </DialogHeader>
 
-          <div className="my-6 p-4 rounded-xl bg-secondary/30 border border-border/80 space-y-3.5">
+          <div className="space-y-4 rounded-lg border border-border bg-secondary/30 p-4">
             <div className="flex items-center gap-3">
-              <div className="h-8 w-8 rounded-lg bg-primary/10 flex items-center justify-center text-primary border border-primary/20">
+              <div className="flex size-8 shrink-0 items-center justify-center rounded-lg border border-primary/20 bg-primary/10 text-primary">
                 <Clock className="h-4 w-4" />
               </div>
               <div className="text-left">
                 <p className="text-xs font-semibold text-foreground">Processing Time</p>
-                <p className="text-[11px] text-muted-foreground">Takes about <span className="font-bold text-foreground">30 seconds</span> to analyze & compile.</p>
+                <p className="text-xs text-muted-foreground">Takes about <span className="font-bold text-foreground">30 seconds</span> to analyze & compile.</p>
               </div>
             </div>
 
             <div className="flex items-center gap-3">
-              <div className="h-8 w-8 rounded-lg bg-yellow-500/10 flex items-center justify-center text-yellow-600 dark:text-yellow-500 border border-yellow-500/20">
+              <div className="flex size-8 shrink-0 items-center justify-center rounded-lg border border-warning/20 bg-warning/10 text-warning">
                 <Coins className="h-4 w-4" />
               </div>
               <div className="text-left">
                 <p className="text-xs font-semibold text-foreground">Credits Deducted</p>
-                <p className="text-[11px] text-muted-foreground"><span className="font-bold text-foreground">1 credit</span> has been used for this profile.</p>
+                <p className="text-xs text-muted-foreground"><span className="font-bold text-foreground">1 credit</span> has been used for this profile.</p>
               </div>
             </div>
           </div>
@@ -702,7 +698,6 @@ export default function AnalysisPage() {
           <DialogFooter>
             <Button
               onClick={handleSuccessModalClose}
-              className="w-full font-semibold shadow-md bg-primary hover:bg-primary/95 text-primary-foreground py-2.5 rounded-xl transition-all"
             >
               Go to Candidates
             </Button>
