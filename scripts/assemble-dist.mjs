@@ -57,17 +57,26 @@ const { markup, client } = await buildPublic(rootDist);
 const html = readFileSync(htmlPath, "utf8")
   .replace(/<link data-modulepreload="([^"]+)">/g, '<link rel="modulepreload" crossorigin href="$1">')
   .replace(/<script id="route-hints">[\s\S]*?<\/script>/, "")
+  .replace(/<style id="website-css">[\s\S]*?<\/style>\s*<script id="website-css-scope">[\s\S]*?<\/script>/, "")
   .replace(/<!--home:start-->[\s\S]*?<!--home:end-->/, '<div id="root"></div>');
 const shell = html.match(/<script type="module" crossorigin (?:src|data-shell)="([^"]+)"><\/script>/);
 if (!shell || !html.includes('<div id="root"></div>')) throw new Error("Missing shell bootstrap");
 const css = pages.filter(url => url.endsWith(".css"));
 if (!css.length || !markup.includes("hero-title")) throw new Error("Missing public page assets");
+// Inline the website CSS so the prerendered homepage is styled on the first paint.
+// A <link> added later by JavaScript does not block painting, which showed the page unstyled.
+const websiteCss = css.map(url => readFileSync(path.join(rootDist, url), "utf8")).join("\n");
+if (/<\/style/i.test(websiteCss)) throw new Error("Website CSS cannot be inlined");
+const websiteStyle = `<style id="website-css">${websiteCss}</style>
+<script id="website-css-scope">
+  if (location.pathname !== "/") document.getElementById("website-css").remove();
+</script>`;
 const shellHints = Array.from(html.matchAll(/<link rel="modulepreload" crossorigin href="([^"]+)">/g), m => m[1]);
 const script = `<script id="route-hints">
   const home = location.pathname === "/";
   const routeAssets = ["/old", "/new", "/new2"].includes(location.pathname)
     ? ${JSON.stringify(pages)} : location.pathname === "/login" ? ${JSON.stringify(login)} : [];
-  for (const url of home ? ${JSON.stringify([...css, client])} : ${JSON.stringify([...shared, ...shellHints, shell[1]])}.concat(routeAssets)) {
+  for (const url of home ? ${JSON.stringify([client])} : ${JSON.stringify([...shared, ...shellHints, shell[1]])}.concat(routeAssets)) {
     const link = document.createElement('link');
     link.rel = url.endsWith('.css') ? (home ? 'stylesheet' : 'preload') : 'modulepreload';
     if (link.rel === 'preload') link.as = 'style';
@@ -90,6 +99,6 @@ const body = `<!--home:start--><div id="root"></div>
 writeFileSync(htmlPath, html
   .replace(shell[0], shell[0].replace(" src=", " data-shell="))
   .replace(/<link rel="modulepreload" crossorigin href="([^"]+)">/g, '<link data-modulepreload="$1">')
-  .replace("</head>", () => script + "</head>")
+  .replace("</head>", () => websiteStyle + script + "</head>")
   .replace('<div id="root"></div>', () => body));
 console.log("copied customHttp.yml -> root/dist/customHttp.yml");
