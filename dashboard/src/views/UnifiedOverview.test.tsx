@@ -22,7 +22,7 @@ vi.mock("@pie/api-client", async (importOriginal) => {
 
 import { UnifiedOverview } from "./UnifiedOverview";
 
-const wallet = (credit_type: "pie_report" | "ai_screening" | "ai_interview", label: string, feature: "PIE" | "HIRE", balance: number) =>
+const wallet = (credit_type: "pie_report" | "hire", label: string, feature: "PIE" | "HIRE", balance: number) =>
   ({ credit_type, label, feature, enabled: true, balance, monthly_allowance: 0, updated_at: null });
 
 const payload: UnifiedDashboard = {
@@ -31,7 +31,7 @@ const payload: UnifiedDashboard = {
   shared: {
     job_descriptions: { total: 4, open: 3 },
     candidate_pool: { total: 12 },
-    credits: [wallet("pie_report", "PIE Report", "PIE", 50), wallet("ai_screening", "AI Screening", "HIRE", 7), wallet("ai_interview", "AI Interview", "HIRE", 0)],
+    credits: [wallet("pie_report", "Pie", "PIE", 50), wallet("hire", "Hire", "HIRE", 7)],
   },
   pie: {
     analyses: { total: 9, completed: 8, pending: 1, failed: 0 },
@@ -72,7 +72,7 @@ describe("unified admin dashboard", () => {
     const ui = mount();
     expect(await ui.findByTestId("unified-shared")).toBeTruthy();
     expect(ui.getByTestId("unified-shared").textContent).toContain("Candidate Pool");
-    expect(ui.getByText("AI Screening credits")).toBeTruthy();
+    expect(ui.getByText("Hire credits")).toBeTruthy();
     expect(ui.getByTestId("unified-pie").textContent).toContain("Asha Rao");
     expect(ui.getByTestId("unified-hire").textContent).toContain("Moved to interview");
     expect(ui.getByTestId("unified-quick-links").textContent).toContain("ATS");
@@ -83,8 +83,8 @@ describe("unified admin dashboard", () => {
     const ui = mount();
     expect(await ui.findByTestId("unified-pie")).toBeTruthy();
     expect(ui.queryByTestId("unified-hire")).toBeNull();
-    expect(ui.queryByText("AI Screening credits")).toBeNull();
-    expect(ui.getByText("PIE Report credits")).toBeTruthy();
+    expect(ui.queryByText("Hire credits")).toBeNull();
+    expect(ui.getByText("Pie credits")).toBeTruthy();
   });
 
   it("hides the PIE section from a Hire-only Admin", async () => {
@@ -92,7 +92,7 @@ describe("unified admin dashboard", () => {
     const ui = mount();
     expect(await ui.findByTestId("unified-hire")).toBeTruthy();
     expect(ui.queryByTestId("unified-pie")).toBeNull();
-    expect(ui.queryByText("PIE Report credits")).toBeNull();
+    expect(ui.queryByText("Pie credits")).toBeNull();
     expect(ui.getByTestId("unified-quick-links").textContent).not.toContain("New CV Analysis");
   });
 

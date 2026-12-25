@@ -5,5 +5,6 @@ export * from "./superAdmin";
 export * from "./candidates";
 export * from "./credits";
 export * from "./planRequests";
+export * from "./contact";
 export * from "./types";
 export * from "./hire";

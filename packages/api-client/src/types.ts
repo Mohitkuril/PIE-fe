@@ -83,6 +83,10 @@ export interface AdminAccount {
 
 export interface CreditHistoryEntry {
   id?: number | string;
+  /** Wallet the entry belongs to: "pie_report" or "hire". */
+  credit_type?: string;
+  /** Wallet label: "Pie" or "Hire". */
+  credit?: string;
   amount?: number | string;
   created_at?: string;
   date?: string;
@@ -122,8 +126,7 @@ export interface SubscriptionPlan {
   is_popular?: boolean;
   product_scope?: "PIE" | "HIRE" | "BOTH";
   pie_report_credits?: number;
-  ai_screening_credits?: number;
-  ai_interview_credits?: number;
+  hire_credits?: number;
 }
 
 export interface AnalysisRecord {

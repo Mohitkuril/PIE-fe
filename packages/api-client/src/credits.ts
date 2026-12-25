@@ -2,32 +2,29 @@
 import { BASE_URL } from "./auth";
 import { jsonRequest, requestJson } from "./http";
 
-export type CreditType = "pie_report" | "ai_screening" | "ai_interview";
+export type CreditType = "pie_report" | "hire";
 export type ProductScope = "PIE" | "HIRE" | "BOTH";
 
 export const CREDIT_TYPE_LABEL: Record<CreditType, string> = {
-  pie_report: "PIE Report",
-  ai_screening: "AI Screening",
-  ai_interview: "AI Interview",
+  pie_report: "Pie",
+  hire: "Hire",
 };
 
 export const CREDIT_TYPE_FEATURE: Record<CreditType, "PIE" | "HIRE"> = {
   pie_report: "PIE",
-  ai_screening: "HIRE",
-  ai_interview: "HIRE",
+  hire: "HIRE",
 };
 
-/** Credit allowances a plan of each product scope carries (PIE -> PIE Report; Hire -> AI Screening + AI Interview). */
+/** Credit allowances a plan of each product scope carries (PIE -> Pie; Hire -> Hire; PieHire -> both). */
 export const SCOPE_CREDIT_TYPES: Record<ProductScope, CreditType[]> = {
   PIE: ["pie_report"],
-  HIRE: ["ai_screening", "ai_interview"],
-  BOTH: ["pie_report", "ai_screening", "ai_interview"],
+  HIRE: ["hire"],
+  BOTH: ["pie_report", "hire"],
 };
 
-export const PLAN_CREDIT_FIELD: Record<CreditType, "pie_report_credits" | "ai_screening_credits" | "ai_interview_credits"> = {
+export const PLAN_CREDIT_FIELD: Record<CreditType, "pie_report_credits" | "hire_credits"> = {
   pie_report: "pie_report_credits",
-  ai_screening: "ai_screening_credits",
-  ai_interview: "ai_interview_credits",
+  hire: "hire_credits",
 };
 
 export const PRODUCT_SCOPE_LABEL: Record<ProductScope, string> = { PIE: "PIE", HIRE: "Hire", BOTH: "PieHire" };

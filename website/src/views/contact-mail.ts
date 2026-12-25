@@ -1,6 +1,6 @@
-import { CONTACT_EMAIL } from "@/components/site-links";
+import { contactApi } from "@pie/api-client";
 
-export type Form = { name: string; email: string; company: string; message: string };
+export type Form = { name: string; email: string; phone: string; company: string; message: string };
 export type Errors = Partial<Record<keyof Form, string>>;
 
 export function validate(form: Form): Errors {
@@ -10,9 +10,13 @@ export function validate(form: Form): Errors {
   return errors;
 }
 
-/** Builds the mailto link the contact form opens in the visitor's mail app. */
-export function enquiryMailto(form: Form, to = CONTACT_EMAIL) {
-  const subject = encodeURIComponent(`PieHire enquiry: ${form.company.trim() || form.name.trim()}`);
-  const body = encodeURIComponent(`Name: ${form.name}\nEmail: ${form.email}\nCompany: ${form.company}\n\n${form.message}`);
-  return `mailto:${to}?subject=${subject}&body=${body}`;
+/** Sends the contact form to the PIE API, which saves the enquiry and emails it to the PIE team. */
+export async function sendEnquiry(form: Form) {
+  return contactApi.sendEnquiry({
+    name: form.name.trim(),
+    email: form.email.trim(),
+    phone: form.phone.trim() || undefined,
+    company: form.company.trim() || undefined,
+    message: form.message.trim() || undefined,
+  });
 }

@@ -117,6 +117,7 @@ declare module "platform-dashboard/pages" {
 declare module "admins/pages" {
   import type { ComponentType } from "react";
   export const AdminsPage: ComponentType;
+  export const WebsiteEnquiriesPage: ComponentType;
 }
 
 declare module "analytics/pages" {

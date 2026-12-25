@@ -26,6 +26,7 @@ dist-ssr
 
 # Local dev builds served by `pnpm dev` (scripts/dev.mjs)
 dist-dev
+vite.config.*.timestamp-*.mjs
 
 # ui-ux-design-pro skill installed for the website redesign (local only)
 .agents/

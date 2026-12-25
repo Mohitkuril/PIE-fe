@@ -65,7 +65,7 @@ export default function SuperAdminDashboard() {
           </InkPanel>
 
           <div className="grid gap-6 xl:grid-cols-3">
-            <SectionCard title="Credits" description="PIE Report credits added and used across all companies" className="xl:col-span-2">
+            <SectionCard title="Credits" description="Pie credits added and used across all companies" className="xl:col-span-2">
               <MetricGrid loading={isLoading} className="border-b border-border" items={[
                 { label: "Added", value: added },
                 { label: "Used", value: used },

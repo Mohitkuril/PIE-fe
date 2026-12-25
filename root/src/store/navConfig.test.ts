@@ -93,7 +93,7 @@ describe("User (team member) sidebar config", () => {
 describe("Super Admin sidebar config", () => {
   it("is platform administration plus the Hire platform console", () => {
     expect(superAdminNavSections.map((s) => [s.title, s.items.map((i) => i.title)])).toEqual([
-      ["Platform", ["Dashboard", "Admins", "Subscriptions", "Analytics", "Global Database", "Features", "Audit logs"]],
+      ["Platform", ["Dashboard", "Admins", "Subscriptions", "Analytics", "Global Database", "Features", "Audit logs", "Website Enquiries"]],
       ["PIE Hire", ["Hire Admin"]],
       ["Workspace", ["Settings"]],
     ]);

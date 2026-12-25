@@ -7,7 +7,7 @@ import { REMOTES } from "./apps.mjs";
 import { buildPublic } from "../website/build-public.mjs";
 
 const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const rootDist = path.join(repo, "root", "dist");
+const rootDist = path.resolve(repo, process.argv.includes("--qa") ? "node_modules/.cache/pie-final-shell" : "root/dist");
 if (!existsSync(rootDist)) throw new Error("root/dist is missing; build the root app first");
 
 for (const name of REMOTES) {
@@ -16,7 +16,7 @@ for (const name of REMOTES) {
   const to = path.join(rootDist, "remotes", name);
   rmSync(to, { recursive: true, force: true });
   cpSync(from, to, { recursive: true });
-  console.log(`copied ${name}/dist -> root/dist/remotes/${name}`);
+  console.log(`copied ${name}/dist -> ${path.relative(repo, to)}`);
 }
 
 cpSync(path.join(repo, "customHttp.yml"), path.join(rootDist, "customHttp.yml"));
@@ -101,4 +101,4 @@ writeFileSync(htmlPath, html
   .replace(/<link rel="modulepreload" crossorigin href="([^"]+)">/g, '<link data-modulepreload="$1">')
   .replace("</head>", () => websiteStyle + script + "</head>")
   .replace('<div id="root"></div>', () => body));
-console.log("copied customHttp.yml -> root/dist/customHttp.yml");
+console.log("Assembled", path.relative(repo, rootDist));

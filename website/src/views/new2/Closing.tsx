@@ -5,7 +5,7 @@ import {
 } from "lucide-react";
 import { CONTACT_EMAIL } from "@/components/site-links";
 import { PLAN_OPTIONS, type PlanOption } from "../content";
-import { enquiryMailto, validate, type Errors, type Form } from "../contact-mail";
+import { sendEnquiry, validate, type Errors, type Form } from "../contact-mail";
 import "./closing.css";
 
 const products = {
@@ -101,28 +101,40 @@ function BriefIllustration() {
 
 function EnquiryForm() {
   const [errors, setErrors] = useState<Errors>({});
-  const [opened, setOpened] = useState(false);
+  const [sending, setSending] = useState(false);
+  const [sent, setSent] = useState(false);
+  const [sendError, setSendError] = useState("");
 
-  function submit(event: FormEvent<HTMLFormElement>) {
+  async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const data = new FormData(event.currentTarget);
+    const formElement = event.currentTarget;
+    const data = new FormData(formElement);
     const form: Form = {
-      name: String(data.get("name")), email: String(data.get("email")),
+      name: String(data.get("name")), email: String(data.get("email")), phone: String(data.get("phone") ?? ""),
       company: String(data.get("company")), message: String(data.get("message")),
     };
     const issues = validate(form);
     setErrors(issues);
     if (issues.name || issues.email) {
-      event.currentTarget.querySelector<HTMLInputElement>(issues.name ? "[name=name]" : "[name=email]")?.focus();
+      formElement.querySelector<HTMLInputElement>(issues.name ? "[name=name]" : "[name=email]")?.focus();
       return;
     }
-    window.location.href = enquiryMailto(form);
-    setOpened(true);
+    setSending(true);
+    setSendError("");
+    try {
+      await sendEnquiry(form);
+      setSent(true);
+      formElement.reset();
+    } catch (error) {
+      setSendError(error instanceof Error ? error.message : "Could not send your enquiry. Please try again.");
+    } finally {
+      setSending(false);
+    }
   }
 
   return (
     <form className="ph-enquiry" aria-label="Hiring enquiry" data-rise onSubmit={submit} noValidate
-      onInput={() => setOpened(false)}>
+      onInput={() => { setSent(false); setSendError(""); }}>
       {(["name", "email"] as const).map(field => (
         <div key={field}>
           <label htmlFor={`ph-${field}`}>{field === "name" ? "Name" : "Work email"}</label>
@@ -136,6 +148,10 @@ function EnquiryForm() {
         </div>
       ))}
       <div className="ph-enquiry-row">
+        <label htmlFor="ph-phone">Phone <span>(optional)</span></label>
+        <input id="ph-phone" name="phone" type="tel" autoComplete="tel" />
+      </div>
+      <div className="ph-enquiry-row">
         <label htmlFor="ph-company">Company <span>(optional)</span></label>
         <input id="ph-company" name="company" autoComplete="organization" />
       </div>
@@ -144,8 +160,12 @@ function EnquiryForm() {
         <textarea id="ph-message" name="message" rows={3} placeholder="Roles, hiring volume or a question about pricing…" />
       </div>
       <div className="ph-enquiry-row ph-enquiry-action">
-        <button className="ph-primary" type="submit">Draft enquiry <Send size={16} aria-hidden="true" /></button>
-        <p role="status">{opened ? `Send the draft from your email app. If it didn’t open, write to ${CONTACT_EMAIL}.` : "Review and send in your email app."}</p>
+        <button className="ph-primary" type="submit" disabled={sending}>{sending ? "Sending…" : "Send enquiry"} <Send size={16} aria-hidden="true" /></button>
+        {sendError ? (
+          <p role="alert">{sendError} You can also write to {CONTACT_EMAIL}.</p>
+        ) : (
+          <p role="status">{sent ? "Thanks, your enquiry was sent. We’ll get back to you soon." : "We’ll reply to your work email."}</p>
+        )}
       </div>
     </form>
   );

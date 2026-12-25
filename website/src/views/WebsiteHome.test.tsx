@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { ThemeProvider } from "@pie/ui";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { afterEach, expect, it, vi } from "vitest";
@@ -72,14 +72,41 @@ it("lets visitors inspect sample evidence and step through the interview without
   expect(screen.getByText("Follow-up")).toBeTruthy();
 }, 30000);
 
-it("switches products and checks the enquiry before launching email", async () => {
+it("switches products and checks the enquiry before sending it", async () => {
+  const fetchMock = vi.fn();
+  vi.stubGlobal("fetch", fetchMock);
   await mount();
   const plans = within(screen.getByRole("group", {name: "Compare plans"}));
   fireEvent.click(plans.getByRole("radio", {name: /^PIE /}));
   expect(screen.getByRole("link", {name: "Get started with PIE"}).getAttribute("href")).toBe("/login");
-  fireEvent.click(screen.getByRole("button", {name: "Draft enquiry"}));
+  fireEvent.click(screen.getByRole("button", {name: "Send enquiry"}));
   expect(screen.getByText("Add your name")).toBeTruthy();
   expect(screen.getByLabelText("Work email").getAttribute("aria-invalid")).toBe("true");
+  expect(fetchMock).not.toHaveBeenCalled();
+}, 30000);
+
+it("sends the enquiry to the API and shows a thank-you message", async () => {
+  const fetchMock = vi.fn().mockResolvedValue({ ok: true, status: 200, json: async () => ({ success: true, message: "Thanks", data: { id: 1 } }) });
+  vi.stubGlobal("fetch", fetchMock);
+  await mount();
+  fireEvent.change(screen.getByLabelText("Name"), { target: { value: "Asha" } });
+  fireEvent.change(screen.getByLabelText("Work email"), { target: { value: "asha@acme.com" } });
+  fireEvent.change(screen.getByLabelText(/Company/), { target: { value: "Acme" } });
+  fireEvent.click(screen.getByRole("button", {name: "Send enquiry"}));
+  expect(await screen.findByText(/Thanks, your enquiry was sent/)).toBeTruthy();
+  expect(String(fetchMock.mock.calls[0][0]).endsWith("/contact")).toBe(true);
+  expect(JSON.parse(fetchMock.mock.calls[0][1].body)).toMatchObject({ name: "Asha", email: "asha@acme.com", company: "Acme" });
+  await waitFor(() => expect((screen.getByLabelText("Name") as HTMLInputElement).value).toBe(""));
+}, 30000);
+
+it("shows an error when the enquiry cannot be sent", async () => {
+  vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ ok: false, status: 500, json: async () => null }));
+  await mount();
+  fireEvent.change(screen.getByLabelText("Name"), { target: { value: "Asha" } });
+  fireEvent.change(screen.getByLabelText("Work email"), { target: { value: "asha@acme.com" } });
+  fireEvent.click(screen.getByRole("button", {name: "Send enquiry"}));
+  expect(await screen.findByRole("alert")).toHaveTextContent(/Could not send your enquiry/);
+  expect((screen.getByLabelText("Name") as HTMLInputElement).value).toBe("Asha");
 }, 30000);
 
 it("switches product previews and searches the sample pool", async () => {

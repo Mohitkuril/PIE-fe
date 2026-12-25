@@ -1,5 +1,11 @@
 # PieHire pre-release issue tracker
 
+## Paused on 25 December 2026 — resume after backend deployment
+
+- Frontend base `d2738be`. The isolated shell uses `/api/v1`, disables Vercel analytics outside Vercel unless explicitly enabled, and passed typechecking, targeted lint and distribution checks for the homepage, shell and 28 remotes. The largest shell chunk measured 488 KB. Both simulated daily backups and the restore check passed.
+- The previous build called localhost:8000 and requested an unavailable analytics script. The replacement browser suite was paused before verification. Do not count login, the full browser rerun or mobile timings as signed off. Keep mixed-load latency open. The last local three-minute run validated 4,536 reads and 138 writes, with p95 dashboard 1,459 ms, list 624 ms and search 1,150 ms under host contention.
+- Resume with the deployed API URL and release revision. Verify health, readiness, migration state, frontend API settings, CORS, cookies and session refresh. Rerun browser journeys, mobile timing and authorized load tests on a test environment. Keep media simulated and do not repeat the one-time email. Docker Desktop was unavailable locally.
+
 17 December 2026 · [PIE-fe](../) at `1e926ed` · [pie-backend](../../pie-backend/) at `373f77f`
 
 **Release status — local verification completed with open performance and infrastructure items.** See the [latest results](#release-rehearsal) for performance, integrations and outstanding deployment work. Four migrations are required. Earlier test runs are retained for comparison. No hosted environment was available.

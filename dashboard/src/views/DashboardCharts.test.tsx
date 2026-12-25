@@ -43,11 +43,11 @@ describe("dashboard chart data", () => {
       { credit_type: "pie_report", action_type: "cv_analysis", delta: -1 },
       { credit_type: "pie_report", action_type: "cv_analysis", delta: -1 },
       { credit_type: "pie_report", action_type: "refund", delta: 1 },
-      { credit_type: "ai_screening", action_type: "screening", delta: -4 },
+      { credit_type: "hire", action_type: "ai_screening", delta: -4 },
     ];
     expect(creditsUsed(entries, "pie_report")).toBe(1);
-    expect(creditsUsed(entries, "ai_screening")).toBe(4);
-    expect(creditsUsed(entries, "ai_interview")).toBe(0);
+    expect(creditsUsed(entries, "hire")).toBe(4);
+    expect(creditsUsed(entries, "pie_report")).toBe(1);
   });
 
   it("bands only completed, scored analyses", () => {
@@ -88,7 +88,7 @@ describe("dashboard charts", () => {
 
   it("says how much of the ledger the usage covers", async () => {
     mocks.ledger.mockResolvedValue({ items: [{ credit_type: "pie_report", action_type: "cv_analysis", delta: -3 }], total: 250, page: 1, page_size: 100 });
-    mount(<CreditsChart wallets={[{ credit_type: "pie_report", label: "PIE Report", feature: "PIE", enabled: true, balance: 10, monthly_allowance: 0, updated_at: null }]} />);
+    mount(<CreditsChart wallets={[{ credit_type: "pie_report", label: "Pie", feature: "PIE", enabled: true, balance: 10, monthly_allowance: 0, updated_at: null }]} />);
     expect(await screen.findByText("Used counts the latest 1 of 250 ledger entries")).toBeTruthy();
   });
 

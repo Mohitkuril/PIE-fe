@@ -1,4 +1,4 @@
-import { Brain, CalendarClock, FileSearch, Wallet, History, ShoppingCart, ChevronLeft, ChevronRight, Receipt } from "lucide-react";
+import { Brain, FileSearch, Wallet, History, ShoppingCart, ChevronLeft, ChevronRight, Receipt } from "lucide-react";
 import { useState } from "react";
 import { hasFeature, useAuth } from "@pie/auth";
 import {
@@ -84,7 +84,7 @@ export default function CreditManagementPage() {
           <InkPanel
             eyebrow={walletData?.plan ? `Plan · ${walletData.plan.name} · ${scope}` : "Wallet"}
             title={empty.length ? `${empty.map((w) => w.label).join(" and ")} ${empty.length === 1 ? "is" : "are"} out of credits` : "Your balances"}
-            description="PIE Reports are used per CV analysis, AI Screening per Hire CV screening, and AI Interview per assessment start. Top-ups are managed by Sales."
+            description="1 Pie credit is used per candidate report. 1 Hire credit covers screening and AI interview for 1 candidate. Top-ups are managed by Sales."
             labelledBy="wallet-heading"
           >
             <MetricGrid
@@ -93,13 +93,13 @@ export default function CreditManagementPage() {
               items={[
                 ...wallets.map((w) => ({
                   label: `${w.label} credits`,
-                  icon: w.credit_type === "ai_interview" ? CalendarClock : w.credit_type === "ai_screening" ? Brain : FileSearch,
+                  icon: w.credit_type === "hire" ? Brain : FileSearch,
                   value: w.balance,
                   hint: w.balance <= 0 ? "out of credits" : w.monthly_allowance > 0 ? `${w.monthly_allowance} per month from your plan` : "balance",
                   tone: w.balance <= 0 ? ("warn" as const) : undefined,
                   testId: `wallet-${w.credit_type}`,
                 })),
-                ...(allocation !== undefined ? [{ label: "Your allocation", icon: Wallet, value: allocation, hint: "PIE Report credits assigned to you" }] : []),
+                ...(allocation !== undefined ? [{ label: "Your allocation", icon: Wallet, value: allocation, hint: "Pie credits assigned to you" }] : []),
               ]}
             />
           </InkPanel>
@@ -213,7 +213,7 @@ export default function CreditManagementPage() {
                         </TableCell>
                         <TableCell className="text-foreground">{purchase.description || purchase.plan || purchase.plan_name || "Custom"}</TableCell>
                         <TableCell className="text-right font-semibold text-foreground">{purchase.credits ?? purchase.amount}</TableCell>
-                        <TableCell className="text-right text-foreground">{purchase.price || purchase.cost ? `$${purchase.price || purchase.cost}` : "—"}</TableCell>
+                        <TableCell className="text-right text-foreground">{purchase.price || purchase.cost ? `₹${purchase.price || purchase.cost}` : "—"}</TableCell>
                       </TableRow>
                     ))}
                   </TableBody>

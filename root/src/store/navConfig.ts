@@ -139,6 +139,7 @@ export const superAdminNavSections: NavSection[] = [
       { title: "Global Database", path: "/super-admin/global-database", icon: Database },
       { title: "Features", path: "/super-admin/features", icon: ToggleRight },
       { title: "Audit logs", path: "/super-admin/audit-logs", icon: ClipboardList },
+      { title: "Website Enquiries", path: "/super-admin/website-enquiries", icon: Mail },
     ],
   },
   { id: "hire-platform", title: "PIE Hire", items: [hire("/hire/admin")] },

@@ -10,7 +10,7 @@ import path from "node:path";
 import { REMOTES } from "./apps.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const dist = path.join(root, "root", "dist");
+const dist = path.resolve(root, process.argv.includes("--qa") ? "node_modules/.cache/pie-final-shell" : "root/dist");
 const remotes = REMOTES;
 const errors = [];
 
@@ -137,6 +137,15 @@ if (!existsSync(indexPath) || sizeOf(indexPath) === 0) {
   if (!looksLikeHtml(html)) fail("root/dist/index.html is not valid HTML");
   if (LOCALHOST.test(html)) fail("root/dist/index.html contains localhost URLs; this build would break in production");
   checkRefs([...html.matchAll(/\b(?:src|href)=["']([^"']+)["']/gi)].map((m) => m[1]), dist, "root/dist/index.html");
+  const entries = [...html.matchAll(/await import\("([^"]+\.js)"\)/g)].map(m => m[1]);
+  const shell = html.match(/data-shell="([^"]+)"/)?.[1];
+  if (!entries.includes(shell) || !entries.some(url => url.startsWith("/landing/"))) {
+    fail("Missing shell or public homepage bootstrap in root/dist/index.html");
+  }
+  checkRefs(entries, dist, "homepage and shell bootstrap");
+  if (!html.includes('id="public-markup"') || !html.includes('id="hero-title"') || !html.includes('id="website-css"')) {
+    fail("Missing prerendered homepage or its styles");
+  }
 }
 checkEntry(path.join(dist, "remoteEntry.js"), "root/dist/remoteEntry.js", { remote: false });
 // Every built JS file (shell + remotes) must have had its federation placeholders filled in.

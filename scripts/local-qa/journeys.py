@@ -94,7 +94,7 @@ def portal(staff, public, tag):
 def balance(staff):
     credits = call(staff, "dashboard/unified")["shared"]["credits"]
     return next(
-        row["balance"] for row in credits if row["credit_type"] == "ai_interview"
+        row["balance"] for row in credits if row["credit_type"] == "hire"
     )
 
 

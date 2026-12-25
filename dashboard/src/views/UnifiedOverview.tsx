@@ -61,7 +61,7 @@ export function UnifiedOverview({ base, canAnalyze }: { base: "/admin" | "/user"
     { label: "Candidate Pool", icon: Users, value: pool, hint: "All candidates", onClick: () => navigate(`${base}/candidates`) },
     ...wallets.map<Metric>((w) => ({
       label: `${w.label} credits`,
-      icon: w.credit_type === "ai_interview" ? CalendarClock : w.credit_type === "ai_screening" ? Brain : FileSearch,
+      icon: w.credit_type === "hire" ? Brain : FileSearch,
       value: w.balance,
       hint: w.balance <= 0 ? "out of credits" : w.monthly_allowance ? `${w.monthly_allowance}/month allowance` : "balance",
       tone: w.balance <= 0 ? "warn" : undefined,

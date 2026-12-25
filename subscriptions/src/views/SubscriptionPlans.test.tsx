@@ -4,7 +4,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter } from "react-router-dom";
 
 const mocks = vi.hoisted(() => ({
-  list: vi.fn(), create: vi.fn(), wallets: vi.fn(), role: "super_admin",
+  list: vi.fn(), create: vi.fn(), update: vi.fn(), wallets: vi.fn(), role: "super_admin",
   request: vi.fn(), mine: vi.fn(), pending: vi.fn(), assign: vi.fn(), toast: { success: vi.fn(), error: vi.fn() },
 }));
 
@@ -14,7 +14,7 @@ vi.mock("@pie/api-client", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@pie/api-client")>();
   return {
     ...actual,
-    superAdminApi: { ...actual.superAdminApi, getSubscriptions: mocks.list, createSubscription: mocks.create },
+    superAdminApi: { ...actual.superAdminApi, getSubscriptions: mocks.list, createSubscription: mocks.create, updateSubscription: mocks.update },
     creditsApi: { ...actual.creditsApi, getWallets: mocks.wallets, assignPlan: mocks.assign },
     planRequestsApi: { request: mocks.request, getMine: mocks.mine, listPending: mocks.pending },
   };
@@ -32,9 +32,10 @@ beforeEach(() => {
   vi.clearAllMocks();
   mocks.role = "super_admin";
   mocks.list.mockResolvedValue([
-    { id: 1, name: "Starter", price: 49, description: "", features: [], is_popular: false, product_scope: "HIRE", pie_report_credits: 0, ai_screening_credits: 100, ai_interview_credits: 20 },
+    { id: 1, name: "Starter", price: 49, description: "", features: [], is_popular: false, product_scope: "HIRE", pie_report_credits: 0, hire_credits: 100 },
   ]);
   mocks.create.mockResolvedValue({});
+  mocks.update.mockResolvedValue({});
   mocks.mine.mockResolvedValue({ success: true, data: null });
   mocks.pending.mockResolvedValue({ success: true, data: { items: [], total: 0 } });
 });
@@ -44,9 +45,19 @@ describe("Super Admin subscription plans", () => {
     const ui = mount();
     expect((await ui.findByTestId("plan-scope-badge")).textContent).toBe("Hire");
     const credits = ui.getByTestId("plan-credits").textContent || "";
-    expect(credits).toContain("AI Screening");
+    expect(credits).toContain("Hire");
     expect(credits).toContain("100/mo");
-    expect(credits).not.toContain("PIE Report");
+    expect(credits).not.toContain("Pie");
+    expect(ui.getByText("₹49")).toBeTruthy();
+    expect(ui.container.textContent).not.toContain("$49");
+    expect(ui.container.textContent).not.toContain("/ month");
+  });
+
+  it("labels the plan price field in rupees", async () => {
+    const ui = mount();
+    await ui.findByTestId("plan-scope-badge");
+    fireEvent.click(ui.getByRole("button", { name: /add plan/i }));
+    expect(ui.getByLabelText("Price (₹)")).toBeTruthy();
   });
 
   it("switches credit inputs with the PIE | Hire | PieHire toggle and sends only in-scope credits", async () => {
@@ -54,25 +65,68 @@ describe("Super Admin subscription plans", () => {
     await ui.findByTestId("plan-scope-badge");
     fireEvent.click(ui.getByRole("button", { name: /add plan/i }));
     const inputs = () => ui.getByTestId("plan-credit-inputs");
-    expect(inputs().querySelectorAll("input")).toHaveLength(3); // PieHire (BOTH) by default
+    expect(inputs().querySelectorAll("input")).toHaveLength(2); // PieHire (BOTH) by default
 
     fireEvent.click(ui.getByRole("radio", { name: "PIE" }));
     expect(inputs().querySelectorAll("input")).toHaveLength(1);
-    expect(ui.getByLabelText("PIE Report credits / month")).toBeTruthy();
+    expect(ui.getByLabelText("Pie credits / month")).toBeTruthy();
 
     fireEvent.click(ui.getByRole("radio", { name: "PieHire" }));
-    fireEvent.change(ui.getByLabelText("AI Screening credits / month"), { target: { value: "40" } });
-    fireEvent.change(ui.getByLabelText("PIE Report credits / month"), { target: { value: "25" } });
+    fireEvent.change(ui.getByLabelText("Hire credits / month"), { target: { value: "40" } });
+    fireEvent.change(ui.getByLabelText("Pie credits / month"), { target: { value: "25" } });
     fireEvent.click(ui.getByRole("radio", { name: "Hire" }));
-    expect(ui.queryByLabelText("PIE Report credits / month")).toBeNull();
-    expect(ui.getByLabelText("AI Interview credits / month")).toBeTruthy();
+    expect(ui.queryByLabelText("Pie credits / month")).toBeNull();
+    expect(ui.getByLabelText("Hire credits / month")).toBeTruthy();
 
     fireEvent.change(ui.getByLabelText(/Name/), { target: { value: "Professional" } });
     fireEvent.click(ui.getByRole("button", { name: /create plan/i }));
     await waitFor(() => expect(mocks.create).toHaveBeenCalled());
     expect(mocks.create.mock.calls[0][0]).toMatchObject({
-      name: "Professional", product_scope: "HIRE", pie_report_credits: 0, ai_screening_credits: 40, ai_interview_credits: 0,
+      name: "Professional", product_scope: "HIRE", pie_report_credits: 0, hire_credits: 40,
     });
+  });
+});
+
+describe("Super Admin editing an existing plan", () => {
+  beforeEach(() => {
+    mocks.list.mockResolvedValue([
+      { id: 7, name: "Pie", price: 499, description: "", features: [], is_popular: false, product_scope: "BOTH", pie_report_credits: 10, hire_credits: 10 },
+    ]);
+  });
+
+  async function openEdit(ui: ReturnType<typeof mount>) {
+    fireEvent.click(await ui.findByRole("button", { name: "Edit Pie plan" }));
+    return ui.findByRole("dialog");
+  }
+
+  it("shows the current name, price and credits and saves the new price and credits", async () => {
+    const ui = mount();
+    const dialog = await openEdit(ui);
+    const name = within(dialog).getByLabelText(/Name/) as HTMLInputElement;
+    expect(name.tagName).toBe("INPUT");
+    expect(name.value).toBe("Pie");
+    expect((within(dialog).getByLabelText("Price (₹)") as HTMLInputElement).value).toBe("499");
+    expect((within(dialog).getByLabelText("Pie credits / month") as HTMLInputElement).value).toBe("10");
+    expect((within(dialog).getByLabelText("Hire credits / month") as HTMLInputElement).value).toBe("10");
+
+    fireEvent.change(within(dialog).getByLabelText("Price (₹)"), { target: { value: "599" } });
+    fireEvent.change(within(dialog).getByLabelText("Pie credits / month"), { target: { value: "12" } });
+    fireEvent.change(within(dialog).getByLabelText("Hire credits / month"), { target: { value: "8" } });
+    fireEvent.click(within(dialog).getByRole("button", { name: /save changes/i }));
+    await waitFor(() => expect(mocks.update).toHaveBeenCalled());
+    expect(mocks.update.mock.calls[0][0]).toBe(7);
+    expect(mocks.update.mock.calls[0][1]).toMatchObject({ name: "Pie", price: 599, pie_report_credits: 12, hire_credits: 8 });
+  });
+
+  it("does not save a negative price or fractional credits", async () => {
+    const ui = mount();
+    const dialog = await openEdit(ui);
+    fireEvent.change(within(dialog).getByLabelText("Price (₹)"), { target: { value: "-1" } });
+    fireEvent.change(within(dialog).getByLabelText("Pie credits / month"), { target: { value: "2.5" } });
+    fireEvent.click(within(dialog).getByRole("button", { name: /save changes/i }));
+    expect(await within(dialog).findByText("Price must be 0 or more")).toBeTruthy();
+    expect(within(dialog).getByText("Pie credits must be a whole number, 0 or more")).toBeTruthy();
+    expect(mocks.update).not.toHaveBeenCalled();
   });
 });
 
@@ -81,12 +135,12 @@ describe("Company admin subscription page", () => {
     mocks.role = "admin";
     mocks.wallets.mockResolvedValue({
       plan: { id: 1, name: "Starter", product_scope: "HIRE" },
-      wallets: [{ credit_type: "ai_screening", label: "AI Screening", feature: "HIRE", enabled: true, balance: 0, monthly_allowance: 100, updated_at: null }],
+      wallets: [{ credit_type: "hire", label: "Hire", feature: "HIRE", enabled: true, balance: 0, monthly_allowance: 100, updated_at: null }],
       user_allocation: null,
     });
     const ui = mount();
     expect(await ui.findByText("Current plan")).toBeTruthy();
-    expect(ui.getByText("AI Screening credits")).toBeTruthy();
+    expect(ui.getByText("Hire credits")).toBeTruthy();
     expect(ui.getByText("Your plan")).toBeTruthy();
     expect(ui.queryByRole("button", { name: /add plan/i })).toBeNull();
     expect(ui.queryByRole("button", { name: /choose plan/i })).toBeNull();
@@ -95,8 +149,8 @@ describe("Company admin subscription page", () => {
 
 describe("Request this plan (company Admin)", () => {
   const plans = [
-    { id: 1, name: "Starter", price: 49, description: "", features: [], is_popular: false, product_scope: "HIRE", pie_report_credits: 0, ai_screening_credits: 100, ai_interview_credits: 20 },
-    { id: 2, name: "Everything", price: 199, description: "", features: [], is_popular: false, product_scope: "BOTH", pie_report_credits: 50, ai_screening_credits: 100, ai_interview_credits: 20 },
+    { id: 1, name: "Starter", price: 49, description: "", features: [], is_popular: false, product_scope: "HIRE", pie_report_credits: 0, hire_credits: 100 },
+    { id: 2, name: "Everything", price: 199, description: "", features: [], is_popular: false, product_scope: "BOTH", pie_report_credits: 50, hire_credits: 100 },
   ];
   const wallets = { plan: { id: 1, name: "Starter", product_scope: "HIRE" }, wallets: [], user_allocation: null };
   const mineRequest = { company_id: 9, plan_id: 2, plan_name: "Everything", product_scope: "BOTH", requested_by: "a@x.io", requested_at: "2026-12-07T10:00:00Z" };

@@ -13,6 +13,11 @@ const isLocal = process.env.LOCAL_DEV === "1";
 
 export default defineConfig({
   envDir: "..",
+  define: {
+    "import.meta.env.VITE_ENABLE_VERCEL_ANALYTICS": JSON.stringify(
+      process.env.VITE_ENABLE_VERCEL_ANALYTICS ?? String(process.env.VERCEL === "1"),
+    ),
+  },
   plugins: [
     react(),
     tailwindcss(),

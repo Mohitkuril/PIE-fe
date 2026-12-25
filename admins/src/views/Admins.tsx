@@ -53,6 +53,7 @@ export default function AdminsPage() {
   const [showDetails, setShowDetails] = useState(false);
   const [showEdit, setShowEdit] = useState(false);
   const [editForm, setEditForm] = useState({ name: "", is_active: true, is_blocked: false });
+  const [grantActivationCredits, setGrantActivationCredits] = useState(true);
   const [showCredits, setShowCredits] = useState(false);
   const [creditForm, setCreditForm] = useState({ amount: 0, notes: "" });
   const [creditType, setCreditType] = useState<CreditType>("pie_report");
@@ -82,9 +83,11 @@ export default function AdminsPage() {
 
   const updateMutation = useMutation({
     mutationFn: ({ id, data }: { id: number; data: Parameters<typeof superAdminApi.updateCompany>[1] }) => superAdminApi.updateCompany(id, data),
-    onSuccess: (_, variables) => {
+    onSuccess: (res, variables) => {
       queryClient.invalidateQueries({ queryKey: ["super-admin-admins"] });
-      toast.success("Admin updated successfully");
+      queryClient.invalidateQueries({ queryKey: ["sa-company-wallets"] });
+      queryClient.invalidateQueries({ queryKey: ["company-details"] });
+      toast.success(res?.data?.activation_credits_granted ? "Admin activated with 1 Pie + 1 Hire credit" : "Admin updated successfully");
       setShowEdit(false);
       if (selectedAdmin && selectedAdmin.id === variables.id) {
         setSelectedAdmin((prev: AdminAccount | null) => ({ ...prev, ...variables.data }));
@@ -240,10 +243,19 @@ export default function AdminsPage() {
   const openEdit = () => {
     if (!selectedAdmin) return;
     setEditForm({ name: selectedAdmin.name || "", is_active: !!selectedAdmin.is_active, is_blocked: !!selectedAdmin.is_blocked });
+    setGrantActivationCredits(true);
     setShowEdit(true);
   };
 
   const plan = companyWallets?.plan;
+  // The credit option only applies when this save activates a company that is inactive now.
+  const activating = !!selectedAdmin && !selectedAdmin.is_active && editForm.is_active;
+
+  const saveEdit = () => {
+    if (!selectedAdmin?.id) return;
+    const data = activating ? { ...editForm, grant_activation_credits: grantActivationCredits } : editForm;
+    updateMutation.mutate({ id: selectedAdmin.id, data });
+  };
 
   return (
     <Page>
@@ -361,10 +373,25 @@ export default function AdminsPage() {
                 {editForm.is_blocked ? "Unblock now" : "Block now"}
               </Button>
             </div>
+            {activating && (
+              <div className="flex items-start gap-3 rounded-xl border border-border p-4">
+                <input
+                  type="checkbox"
+                  id="edit-company-activation-credits"
+                  className="mt-0.5 h-4 w-4 cursor-pointer rounded border-input accent-primary"
+                  checked={grantActivationCredits}
+                  onChange={(e) => setGrantActivationCredits(e.target.checked)}
+                />
+                <div>
+                  <Label htmlFor="edit-company-activation-credits" className="text-sm font-medium cursor-pointer">Give 1 Pie + 1 Hire credit</Label>
+                  <p className="text-xs text-muted-foreground">Added once, when this company is activated.</p>
+                </div>
+              </div>
+            )}
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setShowEdit(false)}>Cancel</Button>
-            <Button onClick={() => selectedAdmin?.id && updateMutation.mutate({ id: selectedAdmin.id, data: editForm })} loading={updateMutation.isPending}>
+            <Button onClick={saveEdit} loading={updateMutation.isPending}>
               Save changes
             </Button>
           </DialogFooter>
@@ -549,17 +576,18 @@ export default function AdminsPage() {
                     <TabsContent value="credits" className="mt-0 outline-hidden">
                       <div className="overflow-hidden rounded-xl border border-border">
                         <table className="data-table text-sm">
-                          <thead><tr><th>Date</th><th>Description</th><th>Type</th><th className="!text-right">Amount</th></tr></thead>
+                          <thead><tr><th>Date</th><th>Credit</th><th>Description</th><th>Type</th><th className="!text-right">Amount</th></tr></thead>
                           <tbody>
                             {isLoadingDetails ? (
-                              <SpanRow cols={4}><Loader2 className="mx-auto mb-2 h-5 w-5 animate-spin" />Loading credit history…</SpanRow>
+                              <SpanRow cols={5}><Loader2 className="mx-auto mb-2 h-5 w-5 animate-spin" />Loading credit history…</SpanRow>
                             ) : creditHistory.length === 0 ? (
-                              <SpanRow cols={4}>No credit history available</SpanRow>
+                              <SpanRow cols={5}>No credit history available</SpanRow>
                             ) : creditHistory.map((c, idx) => {
                               const added = c.type === "Purchased";
                               return (
                                 <tr key={c.id || idx}>
                                   <td className="whitespace-nowrap font-mono text-xs text-muted-foreground">{c.date}</td>
+                                  <td><Badge variant="muted">{c.credit || "—"}</Badge></td>
                                   <td className="font-medium text-foreground">{c.description}</td>
                                   <td><Badge variant={added ? "success" : "muted"}>{c.type}</Badge></td>
                                   <td className={cn("text-right font-mono font-semibold", added ? "text-success" : "text-destructive-text")}>

@@ -1,4 +1,4 @@
-import { ArrowRight, Brain, CalendarClock, FileSearch, Check, Clock, Plus, Edit2, Trash2, Layers } from "lucide-react";
+import { ArrowRight, Brain, FileSearch, Check, Clock, Plus, Edit2, Trash2, Layers } from "lucide-react";
 import { toast } from "sonner";
 import { useState } from "react";
 import { BlockSkeleton, Button, collectErrors, ConfirmModal, EmptyState, ErrorState, Field, focusFirstError, InkPanel, MetricGrid, Page, PageHeader, requiredError, SectionCard, Textarea } from "@pie/ui";
@@ -26,8 +26,7 @@ const EMPTY_FORM = {
   is_popular: false,
   product_scope: "BOTH" as ProductScope,
   pie_report_credits: 0,
-  ai_screening_credits: 0,
-  ai_interview_credits: 0,
+  hire_credits: 0,
 };
 
 const scopeBadgeClass: Record<ProductScope, string> = {
@@ -124,8 +123,7 @@ export default function SubscriptionPlans() {
         is_popular: plan.is_popular || false,
         product_scope: plan.product_scope || "BOTH",
         pie_report_credits: plan.pie_report_credits ?? 0,
-        ai_screening_credits: plan.ai_screening_credits ?? 0,
-        ai_interview_credits: plan.ai_interview_credits ?? 0,
+        hire_credits: plan.hire_credits ?? 0,
       });
     } else {
       setEditingId(null);
@@ -139,7 +137,9 @@ export default function SubscriptionPlans() {
     e.preventDefault();
     const found = collectErrors({
       name: requiredError(formData.name, "Name"),
-      price: formData.price < 0 ? "Price can't be negative" : null,
+      price: !Number.isFinite(formData.price) || formData.price < 0 ? "Price must be 0 or more" : null,
+      pie_report_credits: !Number.isInteger(formData.pie_report_credits) || formData.pie_report_credits < 0 ? "Pie credits must be a whole number, 0 or more" : null,
+      hire_credits: !Number.isInteger(formData.hire_credits) || formData.hire_credits < 0 ? "Hire credits must be a whole number, 0 or more" : null,
     });
     setPlanErrors(found);
     if (Object.keys(found).length) {
@@ -182,7 +182,7 @@ export default function SubscriptionPlans() {
           {wallets.length > 0 ? (
             <MetricGrid tone="ink" className="mt-6" items={wallets.map((w) => ({
               label: `${w.label} credits`,
-              icon: w.credit_type === "ai_interview" ? CalendarClock : w.credit_type === "ai_screening" ? Brain : FileSearch,
+              icon: w.credit_type === "hire" ? Brain : FileSearch,
               value: w.balance,
               hint: w.monthly_allowance > 0 ? `${w.monthly_allowance} per month` : undefined,
               tone: w.balance <= 0 ? ("warn" as const) : undefined,
@@ -243,8 +243,7 @@ export default function SubscriptionPlans() {
                 </div>
 
                 <div className="mt-4">
-                  <span className="font-display text-[40px] font-semibold leading-none tracking-tight tabular-nums text-foreground">${plan.price}</span>
-                  <span className="text-sm text-muted-foreground"> / month</span>
+                  <span className="font-display text-[40px] font-semibold leading-none tracking-tight tabular-nums text-foreground">₹{plan.price}</span>
                 </div>
                 {plan.description && <p className="mt-3 text-sm text-muted-foreground">{plan.description}</p>}
 
@@ -294,18 +293,13 @@ export default function SubscriptionPlans() {
           </DialogHeader>
           <form onSubmit={handleSubmit} noValidate className="grid gap-4 py-4">
             <Field id="plan-name" label="Name" error={planErrors.name} required>
-              <select
+              <Input
                 value={formData.name}
                 onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                className="flex h-10 w-full rounded-lg border border-input bg-card px-3 py-2 text-sm ring-offset-background focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
-              >
-                <option value="" disabled>Select a plan</option>
-                <option value="Starter">Starter</option>
-                <option value="Professional">Professional</option>
-                <option value="Enterprise">Enterprise</option>
-              </select>
+                placeholder="Plan name"
+              />
             </Field>
-            <Field id="plan-price" label="Price per month ($)" error={planErrors.price}>
+            <Field id="plan-price" label="Price (₹)" error={planErrors.price}>
               <Input
                 type="number"
                 min={0}
@@ -343,9 +337,11 @@ export default function SubscriptionPlans() {
                       id={field}
                       type="number"
                       min={0}
+                      step={1}
                       value={formData[field]}
-                      onChange={(e) => setFormData({ ...formData, [field]: Math.max(0, Number(e.target.value) || 0) })}
+                      onChange={(e) => setFormData({ ...formData, [field]: e.target.value === "" ? 0 : Number(e.target.value) })}
                     />
+                    {planErrors[field] && <p className="text-xs text-destructive-text">{planErrors[field]}</p>}
                   </div>
                 );
               })}

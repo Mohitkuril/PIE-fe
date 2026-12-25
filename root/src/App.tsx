@@ -27,7 +27,7 @@ const App = () => (
       <AuthProvider>
         <ScopedRoutes />
       </AuthProvider>
-      <Analytics />
+      {import.meta.env.VITE_ENABLE_VERCEL_ANALYTICS === "true" && <Analytics />}
     </TooltipProvider>
   </ThemeProvider>
 );

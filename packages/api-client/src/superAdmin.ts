@@ -10,8 +10,7 @@ export type SubscriptionPayload = {
   is_popular: boolean;
   product_scope?: "PIE" | "HIRE" | "BOTH";
   pie_report_credits?: number;
-  ai_screening_credits?: number;
-  ai_interview_credits?: number;
+  hire_credits?: number;
 };
 
 export type CandidatePayload = Record<string, unknown>;
@@ -131,7 +130,7 @@ export const superAdminApi = {
     }
     return response.blob();
   },
-  updateCompany: async (companyId: number, data: { name: string; is_active: boolean; is_blocked: boolean }) => {
+  updateCompany: async (companyId: number, data: { name: string; is_active: boolean; is_blocked: boolean; grant_activation_credits?: boolean }) => {
     return requestJson(`${BASE_URL}/super-admin/companies/${companyId}`, jsonRequest("PUT", data), "Failed to update company");
   },
   assignCredits: async (companyId: number, data: { amount: number; notes: string }) => {

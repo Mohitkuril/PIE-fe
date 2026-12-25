@@ -637,6 +637,7 @@ if __name__ == "__main__":
         help="Use the complete assembled root/dist build",
     )
     parser.add_argument("--offline-interviews", action="store_true")
+    parser.add_argument("--qa", action="store_true", help="Serve the isolated assembled shell")
     parser.add_argument(
         "--postgres-tests",
         action="store_true",
@@ -645,6 +646,8 @@ if __name__ == "__main__":
     options = parser.parse_args()
     if options.release:
         web = repo / "root/dist"
+    if options.qa:
+        web = repo / "node_modules/.cache/pie-final-shell"
     if not options.postgres_tests:
         if not (web / "index.html").is_file():
             raise SystemExit("Build the frontend first. See scripts/local-qa/README.md")

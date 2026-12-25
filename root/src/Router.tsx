@@ -34,6 +34,7 @@ const ComparisonPage = remotePage(() => import("compare/pages"), "ComparisonPage
 
 const PlatformDashboard = remotePage(() => import("platform-dashboard/pages"), "PlatformDashboard");
 const AdminsPage = remotePage(() => import("admins/pages"), "AdminsPage");
+const WebsiteEnquiriesPage = remotePage(() => import("admins/pages"), "WebsiteEnquiriesPage");
 const SubscriptionPlans = remotePage(() => import("subscriptions/pages"), "SubscriptionPlans");
 const AnalyticsPage = remotePage(() => import("analytics/pages"), "AnalyticsPage");
 const GlobalDatabase = remotePage(() => import("global-database/pages"), "GlobalDatabase");
@@ -88,6 +89,7 @@ const Router = () => (
           <Route path="global-database" element={<RemotePage><GlobalDatabase /></RemotePage>} />
           <Route path="features" element={<RemotePage><FeaturesPage /></RemotePage>} />
           <Route path="audit-logs" element={<RemotePage><AuditLogsPage /></RemotePage>} />
+          <Route path="website-enquiries" element={<RemotePage><WebsiteEnquiriesPage /></RemotePage>} />
           <Route path="settings" element={<RemotePage><SettingsPage /></RemotePage>} />
           <Route path="report/:id/:jdId?" element={<RemotePage><AnalysisReportPage /></RemotePage>} />
         </Route>
